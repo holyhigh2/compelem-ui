@@ -6,6 +6,8 @@
   --color: initial;
   color: fn.color(--ce-color-text-header-rgb);
   overflow: hidden;
+  box-sizing: border-box;
+  min-width: var(--ce-list-picker-min-width, 100px);
   padding-inline: var(--ce-spacing-sm);
   background: var(--ce-color-bg, #fff);
   display: block;
@@ -32,13 +34,10 @@
     overflow: hidden;
     position: relative;
     // height: 100%;
-    padding-right: .5rem;
 
-    // 横向最小宽度：虚拟列表的行是回收复用的，横向没有内容把 ce-list 撑开，
-    // 缺了下限会塌成约 9px 导致选项文字全被裁切（实测）。默认 100px 只求
-    // 保证最短选项显示全；可用 --ce-list-picker-min-width 覆盖（如 Select
-    // 的 minWidth prop 场景）。不要把此值等同于触发器输入框宽度。
-    min-width: var(--ce-list-picker-min-width, 100px);
+    // 最小宽度由宿主统一承担，列表只适应宿主扣除内边距后的内容区。
+    width: 100%;
+    min-width: 0;
 
     @include mixins.virtual-pillar;
 
@@ -112,7 +111,7 @@
       display: flex;
       width: 1rem;
       font-size: var(--ce-font-md);
-      margin-right: var(--ce-spacing-lg);
+      margin-right: 0;
 
       ce-checkbox {
         pointer-events: none;

@@ -34,7 +34,7 @@
 //todo 跟踪鼠标所在列，需要增加tracking控制
 ::slotted(ce-column.tracking):before {
   color: var(--table-color-selector);
-  background-color: #dbdbdb !important;
+  background-color: rgb(var(--ce-color-text-rgb) / 0.12) !important;
   border-bottom: 2px solid var(--table-color-selector) !important;
 }
 
@@ -92,7 +92,7 @@ header[role="rowgroup"] {
       border-top: 4px solid transparent;
       border-right: 4px solid #777;
       border-bottom: 4px solid #777;
-      border-radius: 2px;
+      border-radius: var(--ce-round-field);
     }
 
     &:hover .ce-table-triangle {
@@ -129,7 +129,7 @@ header[role="rowgroup"] {
       border-top: 4px solid transparent;
       border-right: 4px solid #777;
       border-bottom: 4px solid #777;
-      border-radius: 2px;
+      border-radius: var(--ce-round-field);
       z-index: 1;
     }
   }
@@ -216,7 +216,7 @@ header[role="rowgroup"] {
     cursor: pointer;
     background-color: var(--ce-color-bg, #fff);
     border: 1px solid #999;
-    border-radius: 1px;
+    border-radius: var(--ce-round-field);
     text-align: center;
     z-index: 1;
     pointer-events: auto;
@@ -379,7 +379,7 @@ header[role="rowgroup"] {
       height: 100%;
       position: absolute;
       text-align: center;
-      background: #eee;
+      background: var(--ce-color-bg-secondary);
       box-sizing: border-box;
       border-right: thin solid var(--ce-color-border);
       border-bottom: thin solid var(--ce-color-border);
@@ -399,7 +399,7 @@ header[role="rowgroup"] {
       flex-direction: column;
       width: 100%;
       text-align: center;
-      background: #eee;
+      background: var(--ce-color-bg-secondary);
       box-sizing: border-box;
       border-bottom: thin solid var(--ce-color-border);
     }
@@ -425,7 +425,7 @@ header[role="rowgroup"] {
   &.ce-table-track-indicator {
     .ce-table-body-container .ce-table-row:hover::before {
       color: var(--table-color-selector);
-      background-color: #dbdbdb;
+      background-color: rgb(var(--ce-color-text-rgb) / 0.12);
       border-right: 2px solid var(--table-color-selector);
     }
   }

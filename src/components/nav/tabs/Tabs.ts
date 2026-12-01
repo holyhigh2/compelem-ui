@@ -97,6 +97,7 @@ export class Tabs extends AppearanceElem implements ICloseable {
 
   mounted(): void {
     this.updateSlide()
+    this.nextTick(() => this.changeTab(this.value))
   }
   //////////////////////////////////// methods
   updateSlide() {

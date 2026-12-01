@@ -23,7 +23,7 @@ export const tooltip = directive((function TooltipD(option?: TooltipOption) {
     let oldOpt = ToolOptionMap.get(node)
     ToolOptionMap.set(node, clone(option))
 
-    if (oldArgs && oldArgs[0].content) {
+    if (oldArgs && oldArgs[0]) {
       // 缓存里的实例可能已被销毁（目标节点被永久卸载后，组件侧的存活心跳
       // 会 `__dispose()` 掉它）。这时必须**落到下面的新建分支**，否则该目标节点
       // 永久失去提示框（更新分支直接 return，且 `TooltipMap.has(node)` 仍为真）。

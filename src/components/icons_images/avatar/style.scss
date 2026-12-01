@@ -54,7 +54,7 @@
   transition: all 0.3s;
 
   .ce-avatar-default {
-    background-color: #f3f4f6;
+    background-color: var(--ce-color-bg-secondary);
     position: absolute;
     left: 0;
     top: 0;

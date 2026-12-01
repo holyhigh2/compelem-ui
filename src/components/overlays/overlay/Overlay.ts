@@ -933,7 +933,7 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     // 不过滤会导致 triggerMode=click 时右键也误开浮层（右键打开 Dialog 缺陷）
     if ((e as MouseEvent).button !== 0) return;
     this.triggerPressing = true
-    this.openBy(this.triggerEl, 'bottom-start')
+    this.openBy(this.triggerEl, this.placement)
   }
   onPointerDownTrigger() {
     if (this.triggerMode !== TriggerMode.POINTERDOWN) return;

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { Tabs } from '../src/components/nav/tabs/Tabs'
+import { Tab } from '../src/components/nav/tabs/Tab'
 import '../.generated/entries/ce-tabs'
 import '../.generated/entries/ce-tab'
 import '../.generated/entries/ce-nav'
@@ -36,6 +38,17 @@ describe('ce-tabs 选中行为', () => {
     expect(tabs.map(t => t.classList.contains('active'))).toEqual([false, true, false])
     expect(tabs.map(t => t.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false'])
     expect(tabs.map(t => t.getAttribute('tabindex'))).toEqual(['-1', '0', '-1'])
+  })
+
+  it('动态挂载后校正创建时已设置的 value', async () => {
+    const el = new Tabs()
+    el.value = 'b'
+    document.body.append(el)
+    const tabs = [new Tab({ index: 'a', label: '甲' }), new Tab({ index: 'b', label: '乙' })]
+    el.append(...tabs)
+    await flush()
+    expect(tabs.map(t => t.getAttribute('aria-selected'))).toEqual(['false', 'true'])
+    expect(tabs.map(t => t.getAttribute('tabindex'))).toEqual(['-1', '0'])
   })
 
   it('点击页签更新 value 并派发 select({label,index})', async () => {

@@ -1,8 +1,11 @@
 import { bind, classes, CompElem, csscope, Csscope, emits, forEach, h, html, prop, state, styles, tag, Template, watch } from "compelem";
 import { capitalize, concat, each, filter, get, isArray, isFunction, isNil, isObject, join, map, split, trim } from "myfx";
 import { getBox } from "uiik";
+import { CONTROL_SIZE_TOKENS } from "../../../base/Appearance";
 import { measureRowColumn, RowColumnFlags, rowColumnVars } from "../../../base/RowColumns";
 import { CaretRight, Check } from "../../../icons/icons";
+import { tooltip } from "../../../directives/tooltip/Tooltip";
+import { dispatchNativeFallback } from "../../../utils/utils";
 import style from "./style.scss?tmpl";
 
 const enum CheckMode {
@@ -111,6 +114,21 @@ export function resolveSubPos(
   return { left, top };
 }
 
+export function resolveHorizontalSubPos(
+  hostLeft: number,
+  hostTop: number,
+  anchorLeft: number,
+  anchorBottom: number,
+  subSize: { width: number; height: number },
+  viewport: { width: number; height: number }
+): { left: number; top: number } {
+  const maxLeft = viewport.width - hostLeft - subSize.width - EDGE;
+  const left = Math.max(Math.min(anchorLeft, maxLeft), EDGE - hostLeft);
+  const maxTop = viewport.height - hostTop - subSize.height - EDGE;
+  const top = Math.max(Math.min(anchorBottom, maxTop), EDGE - hostTop);
+  return { left, top };
+}
+
 /** 层元信息：列存在性由层决定（定义与列宽换算见 base/RowColumns） */
 type LevelMeta = RowColumnFlags;
 /**
@@ -175,6 +193,8 @@ function measureLevel(list: any[]): LevelMeta {
  * 由宿主自行解释。
  */
 export interface MenuItem {
+  /** 稳定标识：导航场景用于 activeKey 与 select 事件，不依赖数组下标 */
+  key?: string | number
   /** 标签：字符串按 HTML 片段渲染；函数返回同样内容 */
   text?: string | Function
   /** 双行项的第二行，纯文本 */
@@ -196,6 +216,8 @@ export interface MenuItem {
   checkGroup?: string
   /** 行尾定制区：字符串按 HTML 片段渲染，Element 在渲染后被挂进 `.ce-menu__extra` */
   extra?: string | Function | Element
+  /** 收缩态悬浮提示；默认使用 text */
+  tooltip?: string
   [key: string]: any
 }
 
@@ -218,7 +240,7 @@ export type MenuEntry = MenuItem | null
  * @attrs
  *  items {array} 菜单项数组，null/undefined 项为分割条。custom 项不响应点击
  * {
- *  text:string|()=>html, description:string|()=>string, disabled, icon, iconClass,
+ *  text:string|()=>html, key:string|number, description:string|()=>string, disabled, icon, iconClass,
  *  iconSvg, hotKey, children, separate, custom, checkMode:'radio'|'checkbox',
  *  checked, checkGroup, extra:string|()=>string|Element|()=>Element, section, ...
  * }
@@ -243,14 +265,24 @@ export type MenuEntry = MenuItem | null
  *  checkPosition {string} start/end，选中标记列在行首还是行尾，默认 start
  *  checkIcon {string|function} 勾选图标：已注册的图标名（如 "c-svg-check"）或图标模板函数，默认内置 Check
  *  inline {boolean} 内联模式：宿主不再浮层定位（position:relative），由容器排版，默认 false
+ *  vertical {boolean} 菜单项排列方向，默认 true；false 为顶部水平菜单
+ *  collapsed {boolean} 垂直导航收缩态：根层仅显示图标，悬浮显示完整名称，默认 false
+ *  navigation {boolean} 页面导航模式：提供 navigation 地标与 aria-current，默认 false
+ *  activeKey {string|number} 当前激活项的稳定 key，导航模式推荐使用
+ *  ariaLabel {string} 页面导航模式的可访问名称
+ * @cssvars
+ *  --menu-collapse-transition-duration 收缩/展开过渡时长，默认 0s
+ *  --menu-collapse-transition-timing-function 收缩/展开缓动，默认 ease
  * @slots
  *  header 根层顶部的自定义内容（搜索框等）。插槽为空时不占位，默认视觉不变
  * @events
- *  select({item,index,el,path})
- *  hover({item,index,el,path})
+ *  select({item,key,index,el,path})
+ *  hover({item,key,index,el,path})
  *  submenu-open({item,el,path})
  *  submenu-close({path})
  *  escape()
+ * @parts
+ *  root/list/item/row/label 菜单根、列表、菜单项、行与标签
  * 事件**双通道**派发：模板内用 `@select`，命令式创建时用
  *  `menu.addEventListener('select', ...)`，两者都直接可用（详见 #fire）。
  * @methods
@@ -277,6 +309,7 @@ export class Menu extends CompElem {
   #pendingLi: HTMLElement | null = null;
   //////////////////////////////////// props
   @prop({ type: Array }) items: Array<Record<string, any>>;
+  @prop({ type: String }) size = "md";
   @prop round = false;
   @prop theme = "light";
   @prop submenuTrigger = "hover";
@@ -292,6 +325,13 @@ export class Menu extends CompElem {
   @prop({ type: [String, Function] }) checkIcon: string | (() => Template) = "";
   /** 内联模式：不参与浮层定位，由宿主容器排版（子菜单仍相对宿主定位） */
   @prop({ type: Boolean }) inline = false;
+  /** 默认保持既有垂直菜单；水平顶部菜单显式设置 false */
+  @prop({ type: Boolean }) vertical = true;
+  @prop({ type: Boolean }) collapsed = false;
+  /** 页面导航与命令菜单共用菜单内核，但对外语义分开 */
+  @prop({ type: Boolean }) navigation = false;
+  @prop({ type: [String, Number] }) activeKey: string | number = "";
+  @prop({ type: String }) ariaLabel = "";
 
   @state itemList: Array<any>;
   /** 已展开的子菜单路径集合（响应式驱动 aria-expanded 与子层显示） */
@@ -305,6 +345,12 @@ export class Menu extends CompElem {
   }
 
   /////////////////////////////////// watches
+  @watch("size", { immediate: true })
+  watchSize(nv: string) {
+    const tokens = CONTROL_SIZE_TOKENS[nv as keyof typeof CONTROL_SIZE_TOKENS] || CONTROL_SIZE_TOKENS.md
+    this.style.setProperty("--ce-control-font-size", tokens.font)
+    this.style.setProperty("--ce-control-height", tokens.height)
+  }
   @watch("items", { deep: true, immediate: true })
   watchItems(nv: any) {
     this.itemList = isNil(nv) ? [] : concat(nv);
@@ -312,6 +358,17 @@ export class Menu extends CompElem {
       this._syncExtras();
       this._measureAll();
     });
+  }
+  @watch("collapsed")
+  watchCollapsed() {
+    this.#clearExpandTimer();
+    if (this.#timer_hide) {
+      clearTimeout(this.#timer_hide);
+      this.#timer_hide = null;
+    }
+    this.expandedMap = {};
+    this.#expanded = {};
+    this.nextTick(() => this._measureAll());
   }
   //////////////////////////////////// lifecycles
   /**
@@ -327,7 +384,15 @@ export class Menu extends CompElem {
    */
   render(): Template {
     return h`
-    <div class="ce-menu" ${classes({ "is-rounded": this.round, [`ce-menu-${this.theme}`]: true })}
+    <div part="root" class="ce-menu" ${classes({
+      "is-rounded": this.round,
+      "is-vertical": this.vertical,
+      "is-horizontal": !this.vertical,
+      "is-collapsed": this.collapsed,
+      "is-navigation": this.navigation,
+      [`ce-menu-${this.theme}`]: true
+    })}
+      ${bind({ role: this.navigation ? "navigation" : null, "aria-label": this.ariaLabel || null })}
       @click="${this.onClick}" @keydown="${this.onKeyDown}" @mouseleave="${this.onMouseLeave}"
       @contextmenu.stop.prevent>
       ${forEach(this.levelEntries,
@@ -336,7 +401,8 @@ export class Menu extends CompElem {
         const m = measureLevel(e.list);
         const cols = rowColumnVars(m, { checkPosition: this.checkPosition });
         return h`
-        <ul class="ce-menu__list" role="menu" data-level="${e.level}" data-path="${e.isRoot ? "" : e.key}"
+        <ul part="list" class="ce-menu__list" role="menu" data-level="${e.level}" data-path="${e.isRoot ? "" : e.key}"
+          ${bind({ "aria-orientation": e.isRoot && !this.vertical ? "horizontal" : "vertical" })}
           ${classes({ "ce-menu__list--root": e.isRoot, "ce-menu__list--sub": !e.isRoot })}
           ${styles({
           "--menu-col-check": cols.check,
@@ -345,7 +411,7 @@ export class Menu extends CompElem {
           "--menu-col-shortcut": cols.shortcut,
           "--menu-col-caret": cols.caret,
           "--menu-col-extra": cols.extra,
-          "min-width": e.isRoot ? this.minWidth : "",
+          "min-width": e.isRoot ? (this.vertical && !this.collapsed ? this.minWidth : "0") : "",
           "max-height": e.isRoot && this.maxHeight ? this.maxHeight : "",
           "overflow-y": e.isRoot && this.maxHeight ? "auto" : "",
           "display": e.isRoot ? "" : "block",
@@ -444,9 +510,10 @@ export class Menu extends CompElem {
     }
     const checked =
       mode === CheckMode.RADIO ? radioChecked : mode === CheckMode.CHECKBOX ? !!v.checked : false;
+    const selected = this.activeKey !== "" && !isNil(v.key) && v.key === this.activeKey;
 
     //文本：纯字符串走文本节点插值（响应式、无 XSS）；函数/custom 返回 HTML 走 html()
-    let text = v.text;
+    let text = isNil(v.text) ? v.section : v.text;
     if (isFunction(text)) text = text();
     const useHtml = isFunction(v.custom) || isFunction(v.text);
     const labelText = useHtml ? "" : isNil(text) ? "" : text + "";
@@ -457,6 +524,7 @@ export class Menu extends CompElem {
           ? ""
           : text + ""
       : "";
+    const collapsedLabel = String(v.tooltip || v.ariaLabel || labelText || "");
     //第二行描述：纯文本插值（无 XSS），空则整行不占位
     let desc = v.description;
     if (isFunction(desc)) desc = desc();
@@ -503,17 +571,25 @@ export class Menu extends CompElem {
     };
     if (visible && v.disabled) aria["aria-disabled"] = "true";
     if (visible && mode) aria["aria-checked"] = checked ? "true" : "false";
+    if (visible && this.navigation) aria["aria-current"] = selected ? "page" : "false";
+    if (visible && !section) aria["aria-label"] = this.collapsed ? collapsedLabel : (v.ariaLabel || "");
     if (visible && hasSub) {
       aria["aria-haspopup"] = "menu";
       aria["aria-expanded"] = this.expandedMap[pathKey] ? "true" : "false";
     }
 
     return h`
-    <li class="ce-menu__item" tabindex="-1" data-path="${pathKey}" data-level="${level}" data-index="${idx}"
-      data-check-mode="${mode}" data-check-group="${v.checkGroup}"
+    <li part="item" class="ce-menu__item" tabindex="-1" data-path="${pathKey}" data-level="${level}" data-index="${idx}"
+      data-key="${v.key ?? ""}" data-check-mode="${mode}" data-check-group="${v.checkGroup}"
       ${bind(aria)}
+      ${tooltip({
+      content: this.collapsed && !section ? collapsedLabel : "",
+      placement: "right",
+      disabled: !this.collapsed || section || !collapsedLabel
+    })}
       ${classes({
       "is-disabled": !!v.disabled,
+      "is-selected": selected,
       "is-expanded": !!this.expandedMap[pathKey],
       "has-children": hasSub,
       "is-selectable-parent": selectableParent,
@@ -523,7 +599,7 @@ export class Menu extends CompElem {
     })}
       ${styles({ display: visible ? "" : "none" })}
       @mouseenter="${this.onItemEnter}">
-      <span class="ce-menu__row">
+      <span part="row" class="ce-menu__row">
         <span class="ce-menu__cell ce-menu__cell--check">
           <span class="ce-menu__check" ${styles({ visibility: showCheckStart ? "visible" : "hidden" })}><ce-icon .svg="${checkIcon}" size="sm"></ce-icon></span>
           <span class="ce-menu__dot" ${styles({ display: showDotStart ? "" : "none" })}></span>
@@ -535,7 +611,7 @@ export class Menu extends CompElem {
         </span>
         <span class="ce-menu__cell ce-menu__cell--label">
           <span class="ce-menu__label-wrap">
-            <span class="ce-menu__label" ${styles({ display: useHtml ? "none" : "" })}>${labelText}</span>
+            <span part="label" class="ce-menu__label" ${styles({ display: useHtml ? "none" : "" })}>${labelText}</span>
             <span class="ce-menu__label-html" ${styles({ display: useHtml ? "" : "none" })} ${html(labelHtml)}></span>
             <span class="ce-menu__desc" ${styles({ display: descText ? "" : "none" })}>${descText}</span>
           </span>
@@ -563,15 +639,9 @@ export class Menu extends CompElem {
    * 才能拿它去比对 `@emits` 声明集；转发形参的办法会绕过该校验，丢掉拼写错误的保护。
    * 所以调用点的写法是固定的三行：
    *   const arg = { ... }; this.emit("hover", arg); this.#dispatch("hover", arg);
-   *
-   * 两条通道必须都走：`CompElem.emit()` 在没有 `wrapperComponent` 时会**直接 return
-   * 不派发任何事件**（CompElem.ts:1265-1269），而 `emit-native` 属性又会屏蔽框架通道。
-   * 本组件的典型用法是命令式创建的浮层，只走框架通道等于事件全丢。
    */
   #dispatch(name: string, arg: Record<string, any>) {
-    this.dispatchEvent(
-      new CustomEvent(name, { detail: arg, bubbles: false, composed: false, cancelable: true })
-    );
+    dispatchNativeFallback(this, name, arg)
   }
   #resolveItem(li: HTMLElement | null | undefined) {
     if (!li) return undefined;
@@ -582,17 +652,17 @@ export class Menu extends CompElem {
     });
     return item;
   }
+  #isFocusable(el: HTMLElement): boolean {
+    return el.style.display !== "none" &&
+      !el.classList.contains("is-disabled") &&
+      !el.classList.contains("is-section")
+  }
   /** 取同层可见且可交互的项（键盘导航用） */
   #siblings(li: HTMLElement): HTMLElement[] {
     const ul = li.parentElement!;
     return filter(
-      Array.from(ul.querySelectorAll<HTMLElement>(":scope > li.ce-menu__item")),
-      (el: HTMLElement) => {
-        if (el.style.display === "none") return false;
-        if (el.classList.contains("is-disabled")) return false;
-        if (el.classList.contains("is-section")) return false;
-        return true;
-      }
+      Array.from(ul.children).filter(el => el instanceof HTMLElement && el.classList.contains("ce-menu__item")),
+      (el: HTMLElement) => this.#isFocusable(el)
     ) as HTMLElement[];
   }
   //---------- hover
@@ -632,6 +702,7 @@ export class Menu extends CompElem {
     const arg = {
       target: li,
       item,
+      key: item?.key,
       index: li.dataset.index,
       el: li,
       path: li.dataset.path,
@@ -680,14 +751,16 @@ export class Menu extends CompElem {
       const sub = this.renderRoot!.querySelector<HTMLElement>(
         `ul.ce-menu__list--sub[data-path="${pathKey}"]`
       );
-      if (!sub) return;
+      const parent = this.renderRoot!.querySelector<HTMLElement>(`li[data-path="${pathKey}"]`);
+      if (!sub || !parent) return;
       // 先实测列宽：`_measureShortcut/_measureExtra` 会写 `--menu-col-*-fixed`，
       // 撑开的是子层的**最终宽度**。若不先跑，量到的 subRect.width 是未撑开的旧值
       // （实测 118 vs 139），横向翻边会偏小、贴不齐。
       this._measureShortcut(sub);
       this._measureExtra(sub);
       this._syncExtras();
-      const wrapper = li.querySelector<HTMLElement>(":scope > .ce-menu__row")!;
+      const wrapper = parent.querySelector<HTMLElement>(":scope > .ce-menu__row");
+      if (!wrapper) return;
       const host = this as unknown as HTMLElement;
       const hostRect = host.getBoundingClientRect();
       // 子层 ul 的绝对定位包含块是 **:host**（摊平后 li/div 都不定位，见 render 注释），
@@ -696,14 +769,23 @@ export class Menu extends CompElem {
       //   「默认比一级菜单还高」的根因。getBox 相对 parent padding box，正是该坐标系。
       const box = getBox(wrapper, host);
       const subRect = sub.getBoundingClientRect();
-      const pos = resolveSubPos(
-        hostRect.left,
-        hostRect.top,
-        box.x + box.w,
-        box.y - 4,
-        { width: subRect.width, height: subRect.height },
-        { width: window.innerWidth, height: window.innerHeight }
-      );
+      const pos = this.vertical
+        ? resolveSubPos(
+          hostRect.left,
+          hostRect.top,
+          box.x + box.w,
+          box.y - 4,
+          { width: subRect.width, height: subRect.height },
+          { width: window.innerWidth, height: window.innerHeight }
+        )
+        : resolveHorizontalSubPos(
+          hostRect.left,
+          hostRect.top,
+          box.x,
+          box.y + box.h,
+          { width: subRect.width, height: subRect.height },
+          { width: window.innerWidth, height: window.innerHeight }
+        );
       this.subPos = { ...this.subPos, [pathKey]: { left: pos.left + "px", top: pos.top + "px" } };
     });
     const arg = { item: this.#resolveItem(li), el: li, path: pathKey };
@@ -820,6 +902,7 @@ export class Menu extends CompElem {
     const selArg = {
       target: li,
       item,
+      key: item?.key,
       index: li.dataset.index,
       el: li,
       path: li.dataset.path,
@@ -836,11 +919,13 @@ export class Menu extends CompElem {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        this.#move(li, 1);
+        if (this.vertical) this.#move(li, 1);
+        else this.#openSubmenu(li);
         break;
       case "ArrowUp":
         e.preventDefault();
-        this.#move(li, -1);
+        if (this.vertical) this.#move(li, -1);
+        else this.#focusParent(li);
         break;
       case "Home":
         e.preventDefault();
@@ -852,26 +937,14 @@ export class Menu extends CompElem {
         break;
       case "ArrowRight":
         e.preventDefault();
-        if (li.classList.contains("has-children")) {
-          this._expandChildren(li);
-          //扁平化后子层 ul 由 nextTick 建出，聚焦首项也要等该帧
-          this.nextTick(() => {
-            const first = this.renderRoot!.querySelector<HTMLElement>(
-              `ul.ce-menu__list--sub[data-path="${li.dataset.path}"] > li.ce-menu__item`
-            );
-            if (first) this.#focus(first);
-          });
-        }
+        if (this.vertical) this.#openSubmenu(li);
+        else this.#move(li, 1);
         break;
-      case "ArrowLeft": {
+      case "ArrowLeft":
         e.preventDefault();
-        const parentLi = this.#parentLi(li);
-        if (parentLi) {
-          this.#collapse(parentLi);
-          this.#focus(parentLi);
-        }
+        if (this.vertical) this.#focusParent(li);
+        else this.#move(li, -1);
         break;
-      }
       case "Enter":
       case " ":
         e.preventDefault();
@@ -893,6 +966,27 @@ export class Menu extends CompElem {
       default:
         break;
     }
+  }
+  #openSubmenu(li: HTMLElement) {
+    if (!li.classList.contains("has-children")) return
+    this._expandChildren(li)
+    //扁平化后子层 ul 由 nextTick 建出，聚焦首项也要等该帧
+    this.nextTick(() => {
+      const first = Array.from(
+        this.renderRoot!.querySelector<HTMLElement>(
+          `ul.ce-menu__list--sub[data-path="${li.dataset.path}"]`
+        )?.children ?? []
+      ).find((el): el is HTMLElement =>
+        el instanceof HTMLElement && el.classList.contains("ce-menu__item") && this.#isFocusable(el)
+      );
+      if (first) this.#focus(first)
+    })
+  }
+  #focusParent(li: HTMLElement) {
+    const parentLi = this.#parentLi(li)
+    if (!parentLi) return
+    this.#collapse(parentLi)
+    this.#focus(parentLi)
   }
   /** 父级 li：按 data-path 反查（扁平化后父子关系不再由 DOM 嵌套表达） */
   #parentLi(li: HTMLElement): HTMLElement | null {
@@ -957,17 +1051,16 @@ export class Menu extends CompElem {
     );
   }
   focusFirst() {
-    const first = this.renderRoot!.querySelector<HTMLElement>(
+    const list = Array.from(this.renderRoot!.querySelectorAll<HTMLElement>(
       "ul.ce-menu__list--root > li.ce-menu__item"
-    );
-    if (first) this.#focus(first);
+    )).filter(el => this.#isFocusable(el))
+    if (list[0]) this.#focus(list[0])
   }
   focusLast() {
-    const list = this.renderRoot!.querySelectorAll<HTMLElement>(
+    const list = Array.from(this.renderRoot!.querySelectorAll<HTMLElement>(
       "ul.ce-menu__list--root > li.ce-menu__item"
-    );
-    const last = list[list.length - 1];
-    if (last) this.#focus(last);
+    )).filter(el => this.#isFocusable(el))
+    if (list[list.length - 1]) this.#focus(list[list.length - 1])
   }
   /**
    * 定位并显示菜单。定位是可选的 —— 宿主完全可以自己摆位置，只用面板。

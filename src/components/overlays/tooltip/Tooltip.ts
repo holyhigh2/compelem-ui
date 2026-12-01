@@ -291,17 +291,52 @@ export class Tooltip extends CompElem implements IPlacement {
     }, 0);
   }
   /**
+   * 决定提示框表面挂到哪个容器。
+   *
+   * overlay 家族有**两级**容器，必须分清：
+   *  - `.ce-overlay-container`：body 下的单例，**唯一**进 top-layer 的那个
+   *    （带 `popover` 属性，靠 `showPopover()` 置顶）；
+   *  - `.ce-overlay`：每个 overlay 实例自己的根（`position:fixed; inset:0`、
+   *    `z-index: var(--ce-z-index-overlay)`），也就是「触发元素所在的浮层」。
+   *
+   * 表面挂在 top-layer **之外**（如 `document.body`）时，`z-index` 再高也会被整层
+   * 盖住：弹窗里拖滑杆看不到提示框就是这个原因（实测 `.ce-overlay-container` 的
+   * `:popover-open` 为真，而 body 上 `z-index:9960` 的表面完全不可见）。
+   *
+   * 所以挂到 anchor 的**最近 `.ce-overlay`**：同层内 z-index 生效；嵌套 overlay
+   * （抽屉里开下拉）时也跟着宿主一起排队，不会窜到后开的弹窗上面。
+   *
+   * 不缓存结果：overlay 关掉再打开会换新的 `.ce-overlay` 实例，必须重新解析。
+   */
+  private __resolveContainer(): HTMLElement {
+    // composed=true：跨 shadow 边界。键必须用 `parentNode` 而不是 `parentElement` ——
+    // closest 只在**当前节点本身就是 ShadowRoot** 时才跳 host，而 `parentElement`
+    // 走到 shadow 顶层会直接给 null（永远变不成 ShadowRoot），边界就断在那里。
+    // `parentNode` 在 shadow 顶层给的是 ShadowRoot 本身，才能接上 host。
+    const layer = closest(
+      this.__anchor as any,
+      (node: any) => node instanceof Element && node.classList?.contains('ce-overlay'),
+      'parentNode',
+      true
+    ) as HTMLElement | null
+    if (layer) return layer
+    // 兜底：目标在 dialog 内、但已不在 .ce-overlay 下时沿用旧行为
+    let con
+    if (con = (this.closest('ce-dialog') || this.closest('dialog') || closest(this, node => node.tagName == 'CE-DIALOG', 'parentComponent'))) {
+      return con instanceof HTMLDialogElement ? con : (con as Dialog).renderRoot!
+    }
+    return document.body
+  }
+  /**
    * 重新计算并设置提示框位置（不改变显隐状态），用于目标元素移动时跟随
    */
   _relocate() {
-    let container: HTMLElement = this.container
-    if (!this.renderRoot?.parentElement) {
-      container = this.container = document.body
-      let con
-      if (con = (this.closest('ce-dialog') || this.closest('dialog') || closest(this, node => node.tagName == 'CE-DIALOG', 'parentComponent'))) {
-        container = this.container = con instanceof HTMLDialogElement ? con : (con as Dialog).renderRoot!
-      }
-      container.appendChild(this.renderRoot!);
+    // 判据用「父节点不是目标层」而不是「没有父节点」：overlay 重建后表面仍挂在
+    // 已脱离文档的旧容器里（parentElement 非空），旧逻辑不会重挂 ⇒ 永久不可见。
+    const target = this.__resolveContainer()
+    if (this.renderRoot && this.renderRoot.parentElement !== target) {
+      this.container = target
+      target.appendChild(this.renderRoot)
     }
 
     // 定位原点：left/top 相对「包含块 padding 边」解析，而非容器内容盒。

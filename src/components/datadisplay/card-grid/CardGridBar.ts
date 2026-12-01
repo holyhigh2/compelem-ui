@@ -7,35 +7,33 @@ import { Button } from "../../button/Button";
 import { Overlay } from "../../overlays/overlay/Overlay";
 import { BrushBroad, CaretRight, Check, Close, Drag, EyeClosed, FilterListLight, Plus, Sort, SortDown, SortUp } from "../../../icons/icons";
 import { SortType } from "../../../constants";
-import { Board } from "./Board";
+import { CardGrid } from "./CardGrid";
 enum Control {
   Field = 'field',
-  Group = 'group',
   Filter = 'filter',
   Sort = 'sort',
   Appearance = 'appearance',
 }
 /**
- * 看板操作条
+ * 卡片网格操作条
  * @attrs
- *  target {string} 关联board的选择器字符
+ *  target {string} 关联卡片网格的选择器
  *  reverse {boolean} 是否反向排列，默认false
  *  size {string} 用于控制内部控件的size，尺寸可选 lg/md/sm，默认md
- *  controls {Array<string>|boolean} 操作条控制按钮，当值为boolean时显示/隐藏所有控制按钮，当值为字符数组时根据数组内容显示控制按钮，可选值field/group/filter/sort/appearance 。默认true
+ *  controls {Array<string>|boolean} 操作条控制按钮，当值为boolean时显示/隐藏所有控制按钮，当值为字符数组时根据数组内容显示控制按钮，可选值field/filter/sort/appearance。默认true
  * @slots
  *  - 查询框、新增按钮等内容
- *  selection 复选记录后显示的操作按钮等内容
  *
  * @author holyhigh2
  */
-@tag('ce-board-bar')
-export class BoardBar extends BarActions {
+@tag('ce-card-grid-bar')
+export class CardGridBar extends BarActions {
   //////////////////////////////////// styles
   @csscope(Csscope.GLOBAL)
   static get globalCss() {
     return css`
         /* 工具栏是密度上下文：内部控件未显式给字号时按正文档继承 */
-        ce-board-bar {
+        ce-card-grid-bar {
           font-size: var(--ce-font-md);
         }
         .uii-sortable-active{
@@ -49,10 +47,6 @@ export class BoardBar extends BarActions {
   @prop size = 'md'
   @prop({ type: [Array, Boolean] }) controls: Array<string> | boolean = true
 
-  //当前行高类型
-  @state rowHeightType = 'default'
-  @state groupList: Array<{ prop: string, condition?: string, name: string }> = []
-
   // 首帧给空串而非 undefined：model 绑定 undefined 时 ce-select 不回显，
   // 卡片标题下拉会一直显示空白。真正的默认值在 _onContainerReady 里按字段补。
   @state titleField = ''
@@ -61,17 +55,11 @@ export class BoardBar extends BarActions {
   @state showLabel = true
   @state showLabelMargin = true
   @state showCompact: boolean = false
-  @state selectionSize = 0
-  selectionTotal = 0
 
-  boardRef: Board
+  cardGridRef: CardGrid
   appearancePane = createRef<HTMLElement>()
-  groupPane = createRef<HTMLElement>()
 
-  @query('.ce-board-appearance-panel') appearancePanel: Overlay
-
-  @query('.group-panel') groupPanel: Overlay
-  @query('.group-field-panel') groupFieldPanel: Overlay
+  @query('.ce-card-grid-appearance-panel') appearancePanel: Overlay
   /////////////////////////////////// computed
 
   @computed
@@ -81,43 +69,43 @@ export class BoardBar extends BarActions {
 
   @watch('titleField')
   watchTitleField(nv: string) {
-    this.boardRef.updateProps({ titleField: nv })
+    this.cardGridRef.updateProps({ titleField: nv })
   }
   @watch('showLabel')
   watchShowLabel(nv: boolean | string) {
-    this.boardRef.updateProps({ showLabel: nv === true || nv === 'true' })
+    this.cardGridRef.updateProps({ showLabel: nv === true || nv === 'true' })
   }
   @watch('showLabelMargin')
   watchShowLabelMargin(nv: boolean | string) {
-    this.boardRef.updateProps({ showLabelMargin: nv === true || nv === 'true' })
+    this.cardGridRef.updateProps({ showLabelMargin: nv === true || nv === 'true' })
   }
   @watch('showCompact')
   watchShowCompact(nv: boolean | string) {
-    this.boardRef.updateProps({ showCompact: nv === true || nv === 'true' })
+    this.cardGridRef.updateProps({ showCompact: nv === true || nv === 'true' })
   }
   //////////////////////////////////// lifecycles
   constructor(...args: any[]) {
     super(...args)
   }
   mounted(): void {
-    this.boardRef = (this.wrapperComponent ? this.wrapperComponent.shadowRoot! : document.body).querySelector<Board>(this.target)!
+    this.cardGridRef = (this.wrapperComponent ? this.wrapperComponent.shadowRoot! : document.body).querySelector<CardGrid>(this.target)!
 
-    if (this.boardRef) {
-      this.titleField = this.boardRef.titleField || ''
-      this.showLabel = this.boardRef.showLabel
-      this.showLabelMargin = this.boardRef.showLabelMargin
-      this.showCompact = this.boardRef.showCompact
+    if (this.cardGridRef) {
+      this.titleField = this.cardGridRef.titleField || ''
+      this.showLabel = this.cardGridRef.showLabel
+      this.showLabelMargin = this.cardGridRef.showLabelMargin
+      this.showCompact = this.cardGridRef.showCompact
 
-      this.boardRef._setBoardBar(this)
+      this.cardGridRef._setCardGridBar(this)
     }
   }
   render(): Template {
     return h`
     <ce-toolbar>
-      <span slot="${this.reverse ? '' : 'left'}" ${show(this.selectionSize < 1)} style="display:flex;column-gap: var(--ce-spacing-sm);align-items: center;">
+      <span slot="${this.reverse ? '' : 'left'}" style="display:flex;column-gap: var(--ce-spacing-sm);align-items: center;">
         <slot></slot>
       </span>
-      <span slot="${!this.reverse ? '' : 'left'}" ${show(this.selectionSize < 1 && this.showControls)} style="display:flex;column-gap: var(--ce-spacing-sm);align-items: center;">
+      <span slot="${!this.reverse ? '' : 'left'}" ${show(this.showControls)} style="display:flex;column-gap: var(--ce-spacing-sm);align-items: center;">
         <ce-button ${show(this.showControlField)} appearance="${!this.isAllChecked ? 'pale' : 'subtle'}" .icon="${EyeClosed}" size="${this.size}" color="${!this.isAllChecked ? 'info' : 'var(--ce-color-text-secondary)'}" @click="${this.openField}">隐藏字段</ce-button>
         <ce-button ${show(this.showControlFilter && !isEmpty(this.filterableFields))} appearance="${this.filterList.length > 0 ? 'pale' : 'subtle'}" .icon="${FilterListLight}" size="${this.size}" color="${this.filterList.length > 0 ? 'info' : 'var(--ce-color-text-secondary)'}" @click="${this.openFilter}">筛选</ce-button>
         <ce-button ${show(this.showControlSort && !isEmpty(this.sortableFields))} .appearance="${this.sortList.length > 0 ? 'pale' : 'subtle'}" .icon="${Sort}" size="${this.size}" .color="${this.sortList.length > 0 ? 'info' : 'var(--ce-color-text-secondary)'}"  @click="${this.openSort}">
@@ -128,7 +116,7 @@ export class BoardBar extends BarActions {
     </ce-toolbar>
 
     <!-- 外观面板 -->
-    <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="ce-board-appearance-panel" waiguan>
+    <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="ce-card-grid-appearance-panel" waiguan>
       <ce-card class="config-card" style="min-width: 14rem;padding: var(--ce-spacing-sm);" ref="${this.appearancePane}" >
         <ce-list gap=".2rem" style="min-width: 10rem;padding: var(--ce-spacing-xs)">
           <ce-list-header space="compact">
@@ -263,27 +251,24 @@ export class BoardBar extends BarActions {
         </ce-overlay>
     `
   }
-  unselect() {
-    this.boardRef.toggleRowSelectionAll(false)
-  }
   // 父类回调
   onSetSort(prop: string, sort: string | null) {
-    this.boardRef._setSort(prop, sort)
+    this.cardGridRef._setSort(prop, sort)
   }
   onClearSort() {
-    this.boardRef._clearSort()
+    this.cardGridRef._clearSort()
   }
   onOpenFilter(prop: string, dataType: string, btn: HTMLElement) {
-    this.boardRef._openFilter(prop, dataType, btn, true)
+    this.cardGridRef._openFilter(prop, dataType, btn, true)
   }
   onClearFilter() {
-    this.boardRef._clearFilter()
+    this.cardGridRef._clearFilter()
   }
   onToggleField(prop: string) {
-    this.boardRef.toggleFieldHide(prop)
+    this.cardGridRef.toggleFieldHide(prop)
   }
   onToggleAllField(props: string[]): void {
-    this.boardRef.toggleAllFieldHide(props)
+    this.cardGridRef.toggleAllFieldHide(props)
   }
   ////////////////////////////////////////// 外观相关
   openAppearance(e: MouseEvent) {
@@ -297,7 +282,7 @@ export class BoardBar extends BarActions {
     // 直接 push 不会重渲染工具栏，筛选/排序按钮会一直停留在首次渲染的隐藏态
     const sortableFields: Array<{ value: string, label: string }> = []
     const filterableFields: Array<{ value: string, label: string, dataType: string }> = []
-    this.allFields = flatMap(this.boardRef._fieldMap, (field, prop) => {
+    this.allFields = flatMap(this.cardGridRef._fieldMap, (field, prop) => {
 
       if (field?.sortable) {
         sortableFields.push({
@@ -324,32 +309,24 @@ export class BoardBar extends BarActions {
     })
     this.sortableFields = sortableFields
     this.filterableFields = filterableFields
-    // 卡片标题默认取看板当前设置；看板侧还没有值时回落到第一个字段，
+    // 卡片标题默认取卡片网格当前设置；尚未设置时回落到第一个字段。
     // 避免外观面板里的「卡片标题」下拉开局为空。
     if (!this.titleField) {
-      this.titleField = this.boardRef?.titleField || this.allFields[0]?.value || ''
+      this.titleField = this.cardGridRef?.titleField || this.allFields[0]?.value || ''
     }
   }
   _onFieldChange(fields: Field[]) {
     this.allFields = fields
   }
   _onHideChange(columns: string[]) {
-    this.hiddenList = columns//clone(this.boardRef._hiddenFieldList)
+    this.hiddenList = columns//clone(this.cardGridRef._hiddenFieldList)
   }
   _onSortChange(orders: { prop: string, sort: string }[]) {
-    let tMap = this.boardRef._fieldMap
+    let tMap = this.cardGridRef._fieldMap
     this.sortList = map(orders, ({ prop, sort }) => {
       return {
         prop, sort,
         name: tMap.get(prop)?.label
-      }
-    })
-  }
-  _onGroupChange(grouped: Record<string, any>) {
-    this.groupList = map(grouped, ({ prop, name }) => {
-      return {
-        prop,
-        name
       }
     })
   }

@@ -20,6 +20,7 @@ $_lt: var(--ce-list-transition-duration, 0.3s) var(--ce-list-transition-timing-f
 }
 :host(ce-list) {
   overflow: hidden;
+  font-size: var(--ce-control-font-size, var(--ce-font-md));
 }
 
 // card：列表自身即卡片表面（背景 + 圆角 + 投影），无需再套一层 ce-card。

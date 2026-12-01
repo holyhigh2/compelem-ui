@@ -1,19 +1,11 @@
 {
   "_note": "由 scripts/check.mjs colors --update 生成；数量增长即新增硬编码颜色债务",
   "files": {
-    "src/base/appearance.scss": {
-      "hex": 2,
-      "blacka": 0
-    },
-    "src/components/button/btn.scss": {
+    "src/components/datadisplay/card-grid/CardGrid.ts": {
       "hex": 1,
       "blacka": 0
     },
-    "src/components/datadisplay/board/Board.ts": {
-      "hex": 1,
-      "blacka": 0
-    },
-    "src/components/datadisplay/board/BoardBar.ts": {
+    "src/components/datadisplay/card-grid/CardGridBar.ts": {
       "hex": 1,
       "blacka": 0
     },
@@ -26,35 +18,31 @@
       "blacka": 0
     },
     "src/components/datadisplay/portal/portal.scss": {
-      "hex": 23,
+      "hex": 9,
       "blacka": 0
     },
     "src/components/datadisplay/portal/PortalEditor.ts": {
-      "hex": 3,
+      "hex": 2,
       "blacka": 0
     },
     "src/components/datadisplay/portal/portalItem.scss": {
-      "hex": 14,
+      "hex": 6,
       "blacka": 0
     },
     "src/components/datadisplay/portal/portalWidget.scss": {
-      "hex": 7,
-      "blacka": 0
-    },
-    "src/components/datadisplay/table/contextmenu.ts": {
-      "hex": 7,
+      "hex": 2,
       "blacka": 0
     },
     "src/components/datadisplay/table/editableStyle.scss": {
-      "hex": 27,
+      "hex": 23,
       "blacka": 10
     },
     "src/components/datadisplay/table/style.scss": {
-      "hex": 8,
+      "hex": 3,
       "blacka": 2
     },
     "src/components/datadisplay/table/Table.ts": {
-      "hex": 6,
+      "hex": 3,
       "blacka": 0
     },
     "src/components/datadisplay/table/TableBar.ts": {
@@ -98,19 +86,15 @@
       "blacka": 0
     },
     "src/components/form/input/input.scss": {
-      "hex": 2,
+      "hex": 1,
       "blacka": 0
     },
     "src/components/form/input/style.scss": {
-      "hex": 7,
-      "blacka": 0
-    },
-    "src/components/form/radio/style.scss": {
-      "hex": 1,
+      "hex": 6,
       "blacka": 0
     },
     "src/components/form/slider/style.scss": {
-      "hex": 1,
+      "hex": 0,
       "blacka": 9
     },
     "src/components/form/toggle/style.scss": {
@@ -118,7 +102,7 @@
       "blacka": 7
     },
     "src/components/icons_images/avatar/style.scss": {
-      "hex": 4,
+      "hex": 3,
       "blacka": 0
     },
     "src/components/icons_images/svgthumb/SvgThumb.ts": {
@@ -134,8 +118,8 @@
       "blacka": 1
     },
     "src/components/nav/menu/style.scss": {
-      "hex": 6,
-      "blacka": 4
+      "hex": 2,
+      "blacka": 3
     },
     "src/components/nav/nav/Nav.ts": {
       "hex": 1,
@@ -166,7 +150,7 @@
       "blacka": 7
     },
     "src/components/picker/colorpicker/style.scss": {
-      "hex": 24,
+      "hex": 21,
       "blacka": 1
     },
     "src/components/picker/datepicker/DatePicker.ts": {

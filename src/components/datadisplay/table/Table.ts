@@ -37,6 +37,7 @@ export const MAX_GROUP_COUNT = 3
 export const BASE_CHAR_CODE = 65;
 
 export type TreeProps = { childrenKey: string, defaultExpandAll: boolean }
+export type TableRowRect = { rowIndex: number; key: string | number; row: Record<string, any>; top: number; bottom: number }
 
 /**
  * 往格子写纯文本：复用已有的文本节点，值没变就不碰 DOM。
@@ -126,7 +127,6 @@ export const AVAILABLE_ROW_TAG = 'available'
  * @attrs
  *  data {Array<Record<string, any>>} 数据
  *  extStatsFunctions {Record<string, string>} 自定义统计函数描述，格式 {函数标识:统计项描述}
- *  hoverShowColor {string} 悬停高亮色，默认 #fff
  *  highlightColor {string} 悬停高亮色，默认 #f5f5f5
  *  highlight {boolean} 悬浮高亮行}
  *  striped {boolean} 是否开启条纹背景，默认false
@@ -150,11 +150,15 @@ export const AVAILABLE_ROW_TAG = 'available'
  *  highlightCurrentRow {boolean} 是否高亮当前行
  *  enableFx {boolean} 是否启用公式，默认false
  *  clickView {boolean} 是否启用点击查看隐藏信息，默认 true
+ *  externalScroll {boolean} 由外部容器驱动滚动，隐藏内部滚动条并放行滚轮，默认false
  * @methods
  *  setData(data: Array<Record<string, any>>) 设置数据
  *  getData() 获取数据
  *  refreshView() 刷新当前视图数据
  *  relayout() 刷新高度/滚动条等
+ *  scrollYTo(y: number) 纵向滚动到内容坐标 y，不改变横向位置
+ *  getRowRects(start?: number, end?: number) 获取内容坐标系中的行几何，不含表头
+ *  getVisibleRows() 获取当前视口相交的行几何
  *  setNote(rowIndex: number, prop: string, message: string) 设置单元格注释
  *  removeNote(rowIndex: number, prop: string) 移除单元格注释
  *  removeNoteAll() 移除所有单元格注释
@@ -195,6 +199,7 @@ export const AVAILABLE_ROW_TAG = 'available'
  *  selectionchange({selection}) 复选状态变更时出发，参数为rowKey对应的唯一数组
  *  scroll({to, direction, edge, x, y}) 表格内容滚动时触发。direction 为 'v'/'h'，
  *      x/y 为滚动后横/纵向偏移（内容坐标系），高频事件，消费方应自行节流
+ *  viewchange({scrollTop, viewportHeight, rows}) 可见行或滚动位置变化时触发，rows 为行几何数组
  *  scrolledge() 页面滚动到底部/顶部时触发
  *  scrollend() 页面停止滚动时触发
  *  sortchange({orders,cancel}) 排序状态变更时触发，orders为当前排序状态组。如果需要实现自定义排序可调用cancel函数取消自动排序
@@ -230,14 +235,14 @@ export const AVAILABLE_ROW_TAG = 'available'
  * @author holyhigh2
  */
 @emits(TableEvents.Span, TableEvents.Scroll, TableEvents.ScrollEdge, TableEvents.ScrollEnd, TableEvents.RowDblClick, TableEvents.CellDblClick, TableEvents.CellClick, TableEvents.RowClick,
-  TableEvents.CurrentChange, TableEvents.ColumnChange, TableEvents.FirstFilled, TableEvents.CellSlot, TableEvents.FilterChange, TableEvents.FixedChange,
+  TableEvents.CurrentChange, TableEvents.ColumnChange, TableEvents.FirstFilled, TableEvents.CellSlot, TableEvents.FilterChange, TableEvents.FixedChange, TableEvents.ExpandChange,
   FieldContainerEvents.Ready, TableEvents.SelectionChange, TableEvents.RowHeightChange, TableEvents.Hide,
 
   TableEvents.BeforeDoStats, TableEvents.DoExtStats, TableEvents.AfterDoStats,
   TableEvents.ConfigChange, TableEvents.AlignChange,
   'contextmenuselect', 'contextmenu', TableEvents.Detailclick, TableEvents.CellsChange,
   TableEvents.SortChange, TableEvents.GroupChange, TableEvents.SetFilterList,
-  TableEvents.FillColorChange, FieldContainerEvents.Sort)
+  TableEvents.FillColorChange, FieldContainerEvents.Sort, 'viewchange')
 @tag('ce-table')
 export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensionSpan(TableExtensionConfig(TableExtensionStats(TableExtensionCellNote(TableExtensionOperation(FieldContainer(TreeStructured(Virtualized(AppearanceElem)))))))))) {
   minWidth = 80
@@ -256,7 +261,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @prop enableFx = false;
   @prop highlightColor = '#f5f5f5'
   @prop highlightCurrentRow = false
-  @prop hoverShowColor = '#fff'
   @prop borderColor = '#ebebeb'
   @prop({ type: Boolean }) loading = false;
   @prop fit = false;
@@ -265,6 +269,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @prop({ type: [String, Object] }) fixedStyle: string | Record<string, any> = ''
   @prop({ type: Array }) data: Array<Record<string, any>> = [];
   @prop clickView = true
+  /** 由外部容器驱动滚动：隐藏滚动条并放行滚轮，scrollYTo 仍可定位虚拟行。 */
+  @prop externalScroll = false
 
   @prop rowKey = "id";
   @prop childrenKey = "children";
@@ -699,10 +705,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   __watchBorderColor(nv: any, ov: any,) {
     ColorHelper.setColor(nv, this.style, '--table-color-border')
   }
-  @watch("hoverShowColor", { immediate: true })
-  __watchHoverShowColor(nv: any, ov: any) {
-    ColorHelper.setColor(nv, this.style, '--table-color-hover-show')
-  }
   @watch('invisibleFields', { deep: true })
   __watchInvisibleFields(nv: string[]) {
     this.getAllValidCols().forEach(c => {
@@ -744,23 +746,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
           let content = row.querySelector('.ce-table-cell[column="' + c.prop + '"] .ce-table-cell-content')!
           if (!content) return
-          content.textContent = ''
-
-          let existNames = map(content.querySelectorAll('[slot="cell"]'), n => n.tagName)
-
-          let fragment = document.createDocumentFragment()
-          let added = false
-          each(cellTmpls!, (el: Element) => {
-            if (existNames.includes(el.tagName)) return
-            added = true
-            let copy = el.cloneNode(true)
-            fragment.appendChild(copy)
-          })
-
-          if (added) {
-            content.classList.add('has-cell-slot')
-            content.appendChild(fragment)
-          }
+          // 同上：固定列/滚动列换组时单元格可能是**新元素**（无签名 ⇒ 重建）；
+          // 复用的旧元素结构没变就跳过，不再整体重建格内组件。
+          this.#ensureCellSlotContent(content, cellTmpls!)
         })
       })
     })
@@ -832,7 +820,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       "is-striped": this.striped,
       "is-grouping": this.grouping
     })}>
-        <ce-scroller style="height:100%" size="${this.scrollerSize}" @scrollchange="${this.onScrollChange}" @scroll="${this.onScroll}" @scrollend="${this.onScrollEnd}" wheel-step="80" .s-width="${this.vScrollWidth}">
+        <ce-scroller style="height:100%" size="${this.scrollerSize}" .scrollable="${!this.externalScroll}" @scrollchange="${this.onScrollChange}" @scroll="${this.onScroll}" @scrollend="${this.onScrollEnd}" wheel-step="80" .s-width="${this.vScrollWidth}">
           <div class="ce-table-body-container" ${classes({
       ['row-height-type-' + this.__rowHeightType]: true
     })} @scroll="${this.fixScrollLeft}}" virtualized @click="${this.onClickBody}" @dblclick="${this.onDblClickBody}" @pointerdown="${this.onBodyPointerDown}" @mousedown="${this.onMouseDown}" @mutate.child.debounce:100="${this.onListReady}" @mouseenter.capture="${this.onMouseEnterNoteContainer}" @mouseleave.capture="${this.onMouseLeaveNoteContainer}">
@@ -852,7 +840,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
               <div role="row" class="ce-table-row" data-row-index="${i}" data-row-sn="${i + 1}">
                 <div class="ce-table-column-fixed is-left"  part="fixed-column">
                   ${forEach(this.fixedLeftColumns, c => c.prop, (c, ci) => h`
-                    <div role="cell" class="ce-table-cell" ${classes({ "is-expandable": c.indexButton, "ce-table-tree-cell": (c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop) })} column="${c.prop}">
+                    <div role="cell" part="cell" class="ce-table-cell" ${classes({ "is-expandable": c.indexButton, "ce-table-tree-cell": (c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop) })} column="${c.prop}">
                       ${ifTrue((c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop), () => h`<span class="ce-table-caret"><ce-icon style="visibility: hidden;" .svg="${ChevronRight}" size="md"></ce-icon></span>`)}
                       <div class="ce-table-cell-content" style="${c.type === ColumnType.Selection || c.type === ColumnType.Index ? 'overflow:visible;display:flex;justify-content: center;align-items:center;' : ''}">
                         ${ifTrue(c.type === ColumnType.Selection, () => h`
@@ -875,7 +863,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
                 </div>
                 <div class="ce-table-column-scroll">
                   ${forEach(this.scrollColumns, c => c.prop, (c, ci) => h`
-                    <div role="cell" class="ce-table-cell" ${classes({ "is-expandable": c.indexButton, "ce-table-tree-cell": (c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop) })} column="${c.prop}">
+                    <div role="cell" part="cell" class="ce-table-cell" ${classes({ "is-expandable": c.indexButton, "ce-table-tree-cell": (c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop) })} column="${c.prop}">
                       ${ifTrue((c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop), () => h`<span class="ce-table-caret"><ce-icon style="visibility: hidden;" .svg="${ChevronRight}" size="md"></ce-icon></span>`)}
                       <div class="ce-table-cell-content" style="${c.type === ColumnType.Selection || c.type === ColumnType.Index ? 'overflow:visible;display:flex;justify-content: center;align-items:center;' : ''}">
                         ${ifTrue(c.type === ColumnType.Selection, () => h`
@@ -898,7 +886,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
                 </div>
                 <div class="ce-table-column-fixed is-right" part="fixed-column">
                   ${forEach(this.fixedRightColumns, c => c.prop, (c, ci) => h`
-                    <div role="cell" class="ce-table-cell" column="${c.prop}">
+                    <div role="cell" part="cell" class="ce-table-cell" column="${c.prop}">
                       <div class="ce-table-cell-content" >
                         <span name="text"></span>
                         
@@ -942,7 +930,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         加载中...
         </ce-progress-circular>
       </ce-overlay>
-      <ce-context-menu @select="${this.onContextMenuSelect}" theme="light" items="[]"></ce-context-menu>
+      <ce-context-menu @select="${this.onContextMenuSelect}" theme="light" .size="${this.size}" items="[]"></ce-context-menu>
       ${ifTrue(this.showEditableExtras, () => h`
         <ce-menu round="false" items="[]" theme="light" radio-style="check" @select="${this.onSelectOption}"></ce-menu>
         <ce-alert></ce-alert>
@@ -1022,6 +1010,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       // 固定高度示例在 `resetVirtualList` 顶部已量到真实值，这里同值不触发重复写入。
       let bh = this.tableBody?.offsetHeight ?? 0
       if (this.tableBodyHeight !== bh) this.tableBodyHeight = bh
+      this.#emitViewchange()
     }
     // 树展开这轮已在调度器的超时里让出一帧，这里同帧完成，不再叠第二次超时
     if (sync) run()
@@ -1297,6 +1286,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         //填充行数据
         this._fillRow(rowEl as any, rowIndex, win)
       })
+      if (direction === 'v') this.#emitViewchange()
     }
   }
   /**
@@ -1321,6 +1311,37 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       y: this.scroller?.y ?? 0
     }
   }
+  scrollYTo(y: number) {
+    this.scroller?.scrollYTo(Math.max(0, y))
+  }
+  getRowRects(start = 0, end = this.renderList.length): TableRowRect[] {
+    const rowHeight = this.vRowHeight + this.vRowGap
+    const from = Math.max(0, start)
+    const to = Math.min(this.renderList.length, end)
+    const rows: TableRowRect[] = []
+    for (let rowIndex = from; rowIndex < to; rowIndex++) {
+      const row = this.renderList[rowIndex]
+      const top = rowIndex * rowHeight
+      rows.push({ rowIndex, key: row[this.rowKey], row, top, bottom: top + rowHeight })
+    }
+    return rows
+  }
+  getVisibleRows(): TableRowRect[] {
+    const rowHeight = this.vRowHeight + this.vRowGap
+    if (rowHeight <= 0) return []
+    const scrollTop = this.scroller?.y ?? 0
+    const viewportHeight = this.tableBody?.clientHeight ?? 0
+    const start = Math.max(0, Math.floor(scrollTop / rowHeight))
+    const end = Math.min(this.renderList.length, Math.ceil((scrollTop + viewportHeight) / rowHeight))
+    return this.getRowRects(start, end)
+  }
+  #emitViewchange() {
+    this.emit('viewchange', {
+      scrollTop: this.scroller?.y ?? 0,
+      viewportHeight: this.tableBody?.clientHeight ?? 0,
+      rows: this.getVisibleRows()
+    })
+  }
   onScrollEnd(obj: Record<string, any>) {
     if (this.__snapPending) {
       this.__snapPending = false
@@ -1337,6 +1358,46 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
   }
   __vRowScrollElList!: HTMLElement[];
+  /**
+   * 确保单元格里放着该列 cell 模板的克隆。
+   *
+   * 结构**只由「列的 cell 模板」决定，与行数据无关**；行数据是 `_fillRow()` 里按
+   * `data-slot-*` 逐行绑定、并通过 `cellSlot` 事件回写的。所以只要模板结构没变，
+   * 这个格子就不需要清空重建 —— 虚拟行换绑、数据更新、列宽变化都只该换值，不该换节点。
+   *
+   * 重建的代价不只是性能：格内组件（`ce-progress-linear` / `ce-input` / `ce-switch`…）
+   * 会变成全新实例，**入场过渡重播、输入焦点与光标丢失**。虚拟滚动下每滚一屏都会重建
+   * 一次，所以这里必须复用。
+   *
+   * 判据用「模板标签名序列」当结构签名：列换了 cell 模板（增删元素）时签名变化会重建；
+   * 只改模板上的静态属性不会（与旧实现的 `existNames` 限制一致）。
+   * 另加 `firstElementChild` 兜底：内容被外部清空时仍然会重建。
+   *
+   * @returns 是否发生了重建
+   */
+  #ensureCellSlotContent(content: Element, cellTmpls: Node[]) {
+    const sig = map(cellTmpls, (el: Element) => (el as Element).tagName).join('|')
+    const box = content as Element & { __cellSig?: string }
+    if (box.__cellSig === sig && content.firstElementChild) return false
+    box.__cellSig = sig
+
+    content.textContent = ''
+    let existNames = map(content.querySelectorAll('[slot="cell"]'), n => n.tagName)
+
+    let fragment = document.createDocumentFragment()
+    let added = false
+    each(cellTmpls, (el: Element) => {
+      if (existNames.includes((el as Element).tagName)) return
+      added = true
+      fragment.appendChild(el.cloneNode(true))
+    })
+
+    if (added) {
+      content.classList.add('has-cell-slot')
+      content.appendChild(fragment)
+    }
+    return true
+  }
   onListReady() {
     // 本方法由 `@mutate.child.debounce:100`（MutationObserver + 100ms 防抖）驱动，可能是
     // 销毁后才到达的迟到回调：此时 `this.allColumns` 里的 Column 代理已不可读
@@ -1395,23 +1456,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
           let content = row.querySelector('.ce-table-cell[column="' + c.prop + '"] .ce-table-cell-content')
           if (!content) return
 
-          content.innerHTML = ''
-
-          let existNames = map(content.querySelectorAll('[slot="cell"]'), n => n.tagName)
-
-          let fragment = document.createDocumentFragment()
-          let added = false
-          each(cellTmpls!, (el: Element) => {
-            if (existNames.includes(el.tagName)) return
-            added = true
-            let copy = el.cloneNode(true)
-            fragment.appendChild(copy)
-          })
-
-          if (added) {
-            content.classList.add('has-cell-slot')
-            content.appendChild(fragment)
-          }
+          // 结构签名没变就直接复用（见 #ensureCellSlotContent）：虚拟行换绑/数据更新时
+          // 不再把格内组件整体重建，避免入场过渡重播与内部状态丢失。
+          this.#ensureCellSlotContent(content, cellTmpls!)
         }
       })
 
@@ -1636,12 +1683,15 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
    * 保证点击即时响应。
    */
   toggleExpand(node: Element) {
+    const rowEl = node.closest('[data-row-index]') as HTMLElement | null
+    const row = rowEl ? this.renderList[parseInt(rowEl.dataset.rowIndex!)] : undefined
     this.__captureTreeAnim()
     if (!this.#treeAnimSnapshot) {
       const caret = node.closest('.ce-table-caret')
       if (caret) caret.classList.toggle(CLASS_EXPAND, !caret.classList.contains(CLASS_EXPAND))
     }
     super.toggleExpand(node)
+    if (row) this.emit(TableEvents.ExpandChange, { row, expanded: !!this.expandedIdMap[row[this.nodeKey]] })
   }
 
   /**
@@ -1906,11 +1956,11 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       position: absolute;
       word-break: break-all;
       white-space: normal;
-      background: #fff;
+      background: var(--ce-color-bg-elevated);
       padding: var(--ce-spacing-sm);
       border: 2px solid var(--ce-color-primary) !important;
       z-index: 9;
-      background-color: #fff;
+      background-color: var(--ce-color-bg-elevated);
       max-height: calc(var(--table-body-height) / 2);
       user-select:auto;
       &:after{
@@ -2656,6 +2706,10 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     let allSortedcols = this.getAllValidCols()
 
     allSortedcols.forEach(c => {
+      // slot 列可能先于宿主完成挂载，登记时补齐表格引用与宽度变量。
+      c.tableRef = this
+      c.__setColumnWidth()
+      c.__setColumnAlign()
       let colMeta = {
         prop: c.prop,
         label: c.label,
@@ -3143,7 +3197,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (offset > 0) {
       let fragment = ''
       range(0, offset).forEach(() => {
-        fragment += `<ce-tag size="md" appearance="${c.tagAppearance}" round="pill"></ce-tag>`
+        fragment += `<ce-tag size="sm" appearance="${c.tagAppearance}" round="pill"></ce-tag>`
       })
       if (isGroupCol && isGroupRow) {
         tagsContainerEl.innerHTML = fragment
@@ -3252,7 +3306,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       let fragment = ''
       range(0, offset).forEach(() => {
         fragment
-        fragment += `<ce-tag size="md" round="pill" class="user"><ce-avatar size="sm"></ce-avatar><span></span></ce-tag>`
+        fragment += `<ce-tag size="sm" round="pill" class="user"><ce-avatar size="sm"></ce-avatar><span></span></ce-tag>`
       })
       if (isGroupCol && isGroupRow) {
         usersContainerEl.innerHTML = fragment

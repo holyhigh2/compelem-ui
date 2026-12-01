@@ -1,0 +1,26 @@
+:host {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.ce-picker {
+  position: relative;
+  min-width: 12rem;
+
+  ce-input-tag {
+    width: 100%;
+    user-select: none;
+  }
+
+  .ce-picker-caret {
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    color: var(--ce-color-placeholder);
+    pointer-events: auto;
+  }
+
+  &.is-disabled .ce-picker-caret {
+    color: var(--ce-color-text-desc);
+  }
+}

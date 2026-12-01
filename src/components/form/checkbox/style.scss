@@ -26,6 +26,9 @@
         outline-width 0.2s,
         outline-offset 0.2s;
       border: 1px solid fn.color(--ce-color-placeholder-rgb);
+      // 复选框内部必须是表面色：只画边框不填底时，落在条纹行 / 表头 / 浅色卡片上
+      // 会透出底色，方框看起来是“空心的洞”（与 ce-select 缺宿主底色同一类问题）。
+      background: var(--ce-color-bg);
 
       &::before {
         content: "";
@@ -46,7 +49,7 @@
         border-color: transparent;
         width: 60%;
         height: 35%;
-        left: 15%;
+        left: 20%;
         top: 20%;
         transition:
           left 0.2s,

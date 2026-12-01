@@ -27,6 +27,16 @@ ce-row {
     }
   }
 
+  &[custom-columns] {
+    gap: var(--grid-col-gap);
+    grid-template-columns: var(--ce-row-columns, var(--ce-row-columns-default));
+
+    >ce-col {
+      grid-column: auto;
+      margin-right: 0;
+    }
+  }
+
   >*:not(ce-col) {
     display: none !important;
   }

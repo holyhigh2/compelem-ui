@@ -81,11 +81,12 @@
   .ce-form-toggle-track {
     display: flex;
     position: relative;
+    box-sizing: border-box;
     min-width: 2.75rem;
     height: 0.875rem;
     width: 100%;
     background-color: fn.color(--ce-color-border-secondary-rgb, 0.5);
-    border-radius: var(--round-size) !important;
+    border-radius: var(--round-size, var(--ce-round-pill)) !important;
     border: 1px solid rgb(var(--ce-color-placeholder-rgb) / 0.5);
     padding: 0 0.4rem;
     user-select: none;
@@ -101,13 +102,15 @@
       // font-size: var(--ce-font-sm-em);
       overflow: hidden;
       text-overflow: ellipsis;
-      width: 90%;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
       line-height: var(--ce-lineh-md-em);
     }
 
     .is-active,
     .is-inactive {
-      // 轨道文案默认用 sm 档；表格/看板面板通过 --ce-toggle-track-font-size
+      // 轨道文案默认用 sm 档；表格/卡片网格面板通过 --ce-toggle-track-font-size
       // 覆盖成与面板文字同档（md），避免 14px 根下 12.25 与 14 混排。
       font-size: var(--ce-toggle-track-font-size, var(--ce-font-sm));
     }
@@ -135,7 +138,7 @@
     width: 1.25rem;
     height: 1.25rem;
     background-color: var(--ce-color-bg, #fff);
-    border-radius: var(--round-size);
+    border-radius: var(--round-size, var(--ce-round-pill));
     transition: all 0.2s ease-out;
     box-shadow:
       rgb(255, 255, 255) 0px 0px 0px 0px,

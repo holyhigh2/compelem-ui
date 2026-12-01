@@ -1,4 +1,4 @@
-import { classes, csscope, Csscope, emits, forEach, h, ifElse, ifTrue, prop, styles, tag, Template, watch } from "compelem";
+import { classes, csscope, Csscope, emits, forEach, h, ifElse, ifTrue, prop, tag, Template, watch } from "compelem";
 import { findIndex, isEqual } from "myfx";
 import { FormControl } from "../FormControl";
 import style from "./style.scss?tmpl";
@@ -67,28 +67,102 @@ export class Segmented extends FormControl {
     return cur ? cur.label : '';
   }
 
-  /** 滑块的位置/尺寸（等分百分比），无选中项时隐藏。垂直排列时改走 top/height */
-  get thumbStyles(): Record<string, string> {
-    const n = this.options.length;
-    const idx = this.activeIndex;
-    const cellPct = n > 0 ? 100 / n : 0;
-    if (idx < 0) return { left: '0', top: '0', width: '0', height: '0', opacity: '0' };
-    const pos = idx * cellPct + '%';
-    const size = cellPct + '%';
-    // 水平：left/width 表达位移，height 撑满内容区；垂直：top/height 表达位移，width 撑满。
-    // 两个轴都显式给全，避开绝对定位的 over-constrained 计算（top/height/bottom 同时非 auto 时 bottom 会被忽略）。
-    return this.vertical
-      ? { left: '0', top: pos, width: '100%', height: size, opacity: '1' }
-      : { left: pos, top: '0', width: size, height: '100%', opacity: '1' };
-  }
-
   /////////////////////////////////// watches
-  @watch('value')
-  watchValue() {
-    // 值变化时由响应式重渲染驱动滑块位移（activeIndex 参与模板计算），无需手工写 DOM
+  /**
+   * 滑块位置不能再用「索引 × 100/n%」的等分公式：`--ce-segmented-item-min-width:
+   * fit-content` 允许各项按文字宽度不等宽（如「无 / 图标 / 圆点」），百分比滑块会
+   * 落在「理论等分格」上，而选中项实际位置/宽度不同 —— 视觉上就是激活块里的文字
+   * 左右留白一宽一窄。改为渲染后按真实 DOM 的 offsetLeft/offsetWidth 定位。
+   *
+   * compelem 0.31 起响应式重渲染不经过 updated()，所以用 @watch + nextTick
+   * 在本次 patch 之后补测；容器/字号变化由 ResizeObserver 兜底。
+   */
+  @watch(['value', 'options', 'vertical', 'plaintext', 'size'])
+  watchThumb() {
+    this.nextTick(() => this.__syncThumb());
   }
 
   //////////////////////////////////// lifecycles
+  mounted() {
+    this.__syncThumb();
+    this.__observeItems();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.__thumbRo?.disconnect();
+    this.__thumbRo = null;
+    this.__observedItems = [];
+  }
+
+  /////////////////////////////////// thumb sync
+  /** 观察每个选项的尺寸：字号/容器宽度/换行变化都会改变选项宽度 */
+  __thumbRo: ResizeObserver | null = null;
+  __observedItems: HTMLElement[] = [];
+  /** 是否已经有过一次「可见尺寸」的定位；用于首次入场/抽屉首次展开时关闭过渡 */
+  __thumbPositioned = false;
+
+  __items(): HTMLElement[] {
+    return Array.from(this.renderRoot?.querySelectorAll<HTMLElement>('.ce-segmented-item') ?? []);
+  }
+
+  __observeItems() {
+    if (typeof ResizeObserver === 'undefined') return;
+    const items = this.__items();
+    // 元素集合没变就不重建观察器，避免 RO 回调 ↔ observe 互相触发。
+    if (items.length === this.__observedItems.length && items.every((el, i) => el === this.__observedItems[i])) return;
+    this.__observedItems = items;
+    if (!this.__thumbRo) this.__thumbRo = new ResizeObserver(() => this.__syncThumb());
+    this.__thumbRo.disconnect();
+    items.forEach(el => this.__thumbRo!.observe(el));
+  }
+
+  /** 把滑块对齐到当前选中项的真实几何位置（水平：left/width；垂直：top/height） */
+  __syncThumb() {
+    const thumb = this.renderRoot?.querySelector<HTMLElement>('.ce-segmented-thumb');
+    const container = this.renderRoot?.querySelector<HTMLElement>('.ce-segmented-items');
+    if (!thumb) return;
+    this.__observeItems();
+    const idx = this.activeIndex;
+    const target = idx >= 0 ? this.__items()[idx] : undefined;
+    if (!target) {
+      thumb.style.opacity = '0';
+      return;
+    }
+    // 优先用相对 items 容器的 rect 差值：offsetLeft/offsetWidth 是取整值，在分数
+    // 布局（如 32.75px）下会带来半像素级偏心；无布局环境（jsdom）回退到 offset*。
+    const base = container?.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    const hasLayout = !!base && rect.width > 0;
+    const left = hasLayout ? rect.left - base!.left : target.offsetLeft;
+    const top = hasLayout ? rect.top - base!.top : target.offsetTop;
+    const width = hasLayout ? rect.width : target.offsetWidth;
+    const height = hasLayout ? rect.height : target.offsetHeight;
+    // 首次出现（页面入场 / 抽屉首次展开）时滑块还没有可见几何：此时若带过渡，
+    // 会从 0×0 放大到选项尺寸，表现为「选中方块由小变大」的入场动画。首帧禁用
+    // 过渡、写入最终几何并强制提交后，再恢复过渡；之后的选项切换照常滑动。
+    const firstShow = !this.__thumbPositioned;
+    if (firstShow) thumb.style.transition = 'none';
+    if (this.vertical) {
+      thumb.style.left = '0';
+      thumb.style.width = '100%';
+      thumb.style.top = `${top}px`;
+      thumb.style.height = `${height}px`;
+    } else {
+      thumb.style.top = '0';
+      thumb.style.height = '100%';
+      thumb.style.left = `${left}px`;
+      thumb.style.width = `${width}px`;
+    }
+    thumb.style.opacity = '1';
+    if (firstShow) {
+      void thumb.offsetWidth;
+      thumb.style.transition = '';
+      if (width > 0 && height > 0) this.__thumbPositioned = true;
+    }
+  }
+
+  /////////////////////////////////// render
   render(): Template {
     return h`${ifElse(
       this.plaintext,
@@ -108,7 +182,7 @@ export class Segmented extends FormControl {
       })}
     >
       <div class="ce-segmented-items">
-        <div class="ce-segmented-thumb" ${styles(this.thumbStyles)}></div>
+        <div class="ce-segmented-thumb"></div>
         ${forEach(this.options, (o: SegmentOption) => String(o.value), (o: SegmentOption, i: number) => h`
           <div
             class="ce-segmented-item"

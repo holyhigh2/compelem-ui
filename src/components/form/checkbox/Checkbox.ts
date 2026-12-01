@@ -42,6 +42,11 @@ export class Checkbox extends FormControl {
   function(nv: boolean) {
     this.__checked = this.checked
   }
+  // indeterminate 也是受控视觉状态：父级重渲染时需同步到内部状态
+  @watch('indeterminate')
+  watchIndeterminate(nv: boolean) {
+    this.__indeterminate = nv
+  }
   @watch('__checked')
   watchChecked(nv: boolean) {
     this.input.checked = nv

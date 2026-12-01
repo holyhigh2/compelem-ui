@@ -134,8 +134,14 @@
 
 [appearance="flat"][hoverable]:not([disabled], [loading]):hover::part(__overlay),
 [appearance="flat"][hoverable]:not([disabled], [loading]):focus::part(__overlay) {
-  background: #fff;
+  background: var(--ce-color-on-primary);
   opacity: 0.1;
+}
+
+///////////////////////////////////////////////// 键盘焦点
+:host([appearance]:focus-visible) {
+  outline: 2px solid var(--ce-color-primary);
+  outline-offset: 2px;
 }
 
 [appearance="subtle"][hoverable]:not([disabled], [loading]):hover::part(__underlay),
@@ -171,13 +177,112 @@
 }
 
 ///////////////////////////////////////////////// 圆角
+// 取值链：实例钩子 --round-size > 角色 --ce-role-radius > 基元兜底 md。
+// 角色由文件末尾的角色映射表按元素名声明；组件自己的样式里不要再写死圆角值，
+// 否则又会把“输入框 / tag / 卡片”三类角色重新压回同一个数。
+// 注意：这里只能用裸选择器。实测把 `:host(...)` 与裸选择器写进同一条选择器列表后，
+// 整条规则在 document 作用域失效（`:host` 在 shadow 外无效），light DOM 的圆角会一起丢。
+// 组件 shadow 内的圆角请由组件自己的 :host 规则承担（见 tag/style.scss）。
 [appearance][rounded=""] {
-  border-radius: var(--round-size, var(--ce-round-md));
+  border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-control)));
 }
 
 [appearance][rounded="hover"]:not([disabled], [loading]):hover,
 [appearance][rounded="focus"]:not([disabled], [loading]):focus-within,
 [appearance][rounded="both"]:not([disabled], [loading]):hover,
 [appearance][rounded="both"]:not([disabled], [loading]):focus-within {
-  border-radius: var(--round-size2, var(--round-size, var(--ce-round-md)));
+  border-radius: var(--round-size2, var(--round-size, var(--ce-role-radius, var(--ce-round-control))));
+}
+
+///////////////////////////////////////////////// 圆角角色映射
+// “谁是控件、谁是芯片、谁是面板”的唯一事实来源。新增组件时在此登记一行，
+// 不要在组件样式里写死 border-radius，否则角色分层会重新坍缩成同一个值。
+// 说明：本表的选择器只在 document 上匹配 light DOM 的宿主；自定义属性会继承进
+// shadow 树，所以组件内部元素写 var(--ce-role-radius) 也能拿到宿主声明的角色。
+// 需要独立角色的嵌套元素（如 select 里的 chip）在自己的 :host 里显式声明。
+// 控件：可聚焦、可输入的交互盒子
+// 注意：这里只列“圆角随 size 降档不会塌”的控件。派生过圆角的不进（见 $ce-control-flat）。
+$ce-control-tags: ce-button, ce-button-group, ce-input, ce-input-color, ce-input-date,
+  ce-input-date-range, ce-input-mask, ce-input-number, ce-input-number-range, ce-input-otp,
+  ce-input-tag, ce-input-time, ce-input-time-range, ce-select, ce-combobox, ce-cascader,
+  ce-tree-picker, ce-date-picker, ce-color-picker, ce-timer-picker, ce-upload,
+  ce-pagination, ce-nav, ce-navbar, ce-menu, ce-tabs, ce-tab, ce-steps, ce-list-item,
+  ce-list-header, ce-table-bar, ce-card-grid-bar;
+
+@each $tag in $ce-control-tags {
+  #{$tag} {
+    --ce-role-radius: var(--ce-round-control);
+  }
+
+  // 尺寸档：圆角必须跟高度同向缩放，否则小控件会被读成胶囊 ——
+  // 24px 高配 6px 已经是 0.25，配 8px 到 0.33，与本轮要修的“控件像标签”是同一类误读。
+  // 目标比例取 0.14~0.20：xs/sm（24/28px）→ 4px，md（36px）→ 6px，lg/xl（40/44px）→ 8px。
+  #{$tag}[size="xs"],
+  #{$tag}[size="sm"] {
+    --ce-role-radius: var(--ce-round-control-sm);
+  }
+
+  #{$tag}[size="lg"],
+  #{$tag}[size="xl"] {
+    --ce-role-radius: var(--ce-round-control-lg);
+  }
+}
+
+// 控件（不参与尺寸档）：内部还有一层派生圆角的元素。
+// 段控件是「轨道 + 内项」，内项 = 角色 − --ce-segmented-inset(3px)，余量很窄：
+// 角色 8→内项 5、6→3、**4→1**（几乎直角）。而轨道本身是有内边距的容器盒，
+// 高度在 sm 档还被内容行盒托底（29.8px > control-h 28），不该按“小控件”缩放。
+$ce-control-flat: ce-segmented;
+
+@each $tag in $ce-control-flat {
+  #{$tag} {
+    --ce-role-radius: var(--ce-round-control);
+  }
+}
+
+// 芯片：标记 / 状态，比控件矮一档
+ce-tag,
+ce-badge {
+  --ce-role-radius: var(--ce-round-chip);
+}
+
+// 面板：容器与浮层，恒大于控件
+ce-card,
+ce-card-grid,
+ce-panel,
+ce-portal,
+ce-portal-item,
+ce-portal-widget,
+ce-calendar,
+ce-stat,
+ce-scroller,
+ce-list,
+ce-accordion,
+ce-accordion-item,
+ce-tree,
+ce-empty {
+  --ce-role-radius: var(--ce-round-panel);
+}
+
+// 浮层：面积小、贴边多，圆角要比卡片收紧一档，否则 200px 宽的下拉会显得过圆
+ce-dropdown,
+ce-tooltip,
+ce-popconfirm,
+ce-context-menu,
+ce-command-palette {
+  --ce-role-radius: var(--ce-round-popover);
+}
+
+// 弹窗：比面板再大一档
+ce-dialog,
+ce-drawer,
+ce-overlay {
+  --ce-role-radius: var(--ce-round-modal);
+}
+
+// 字段：单元格内嵌控件一类的“行内小块”，只给真正的嵌套元素，不要给行容器
+// （行容器按控件档，否则 24px 的行会拿到 2px 圆角、和内部控件对不上）
+ce-field,
+ce-editable {
+  --ce-role-radius: var(--ce-round-field);
 }

@@ -194,9 +194,9 @@ export class FormItem extends CompElem {
     this.control.removeAttribute('error-message');
   }
   _reset() {
-    // 必须走 updateProps：直接 this.control.value = '' 对非 model prop 会被 compelem 丢弃；
-    // 即使 value 是 model prop，直接赋值也只 emit 不写入。更新后一并清掉校验状态。
-    this.control.updateProps({ value: '' });
+    // 必须走 updateProps：直接赋值对非 model prop 会被 compelem 丢弃；即使 value 是
+    // model prop，直接赋值也只 emit 不写入。空值由控件决定（多选 []、级联单选 null）。
+    this.control.updateProps({ value: this.control.emptyValue });
     this._resetValidation();
   }
   _showErrorMessage(prop: string, msg: string) {

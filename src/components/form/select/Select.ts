@@ -9,10 +9,8 @@ import { nodesToHTML } from "../../../utils/utils";
 import formStyle from "../style.scss?tmpl";
 import style from "./style.scss?tmpl";
 
-/** 面板宽度 buffer：勾选图标 + gap + 行左右内距 + 面板内边距，单位 px */
-const PANEL_WIDTH_BUFFER = 72;
-/** css 长度换算用的基准字号（rem → px） */
-const BASE_FONT_SIZE = 14;
+/** 面板宽度 buffer：勾选图标 + gap + 行左右内距 + 面板内边距，单位 rem */
+const PANEL_WIDTH_BUFFER_REM = 4.5;
 /** 模块级共享的离屏 canvas，避免每次测量都新建 */
 let _measureCtx: CanvasRenderingContext2D | null | undefined;
 function measureCtx(): CanvasRenderingContext2D | null {
@@ -21,15 +19,8 @@ function measureCtx(): CanvasRenderingContext2D | null {
   }
   return _measureCtx;
 }
-/** 把数值(px) / 带单位字符串(px|rem|em) 归一成 px；'100%' 等无法换算的返回 null */
-function cssLengthToPx(v: number | string | undefined | null, base: number): number | null {
-  if (v == null) return null;
-  if (typeof v === 'number') return v;
-  const m = String(v).trim().match(/^(-?[\d.]+)(px|rem|em)?$/);
-  if (!m) return null;
-  const n = parseFloat(m[1]);
-  if (m[2] === 'rem' || m[2] === 'em') return n * base;
-  return n;
+function rootFontSize(): number {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 }
 
 /**
@@ -162,7 +153,7 @@ export class Select extends ControlBox {
       }
     }
     // 勾选图标(约1rem) + gap + 行左右内距(2×spacing-md) + 面板内边距(buffer)
-    return Math.ceil(textW) + PANEL_WIDTH_BUFFER
+    return Math.ceil(textW) + PANEL_WIDTH_BUFFER_REM * rootFontSize()
   }
 
   /**
@@ -175,15 +166,16 @@ export class Select extends ControlBox {
     if (!isBlank(this.panelWidth)) {
       return typeof this.panelWidth === 'number' ? `${this.panelWidth}px` : this.panelWidth
     }
-    let w = this.contentWidth
-    const min = cssLengthToPx(this.minWidth, BASE_FONT_SIZE)
-    if (min != null && w < min) w = min
+    const w = `${this.contentWidth}px`
+    const min = isBlank(this.minWidth)
+      ? ''
+      : typeof this.minWidth === 'number' ? `${this.minWidth}px` : this.minWidth
     // '100%' / 空值视为不封顶；数值与带单位字符串才裁上限
     if (!isBlank(this.maxWidth) && this.maxWidth !== '100%') {
-      const max = cssLengthToPx(this.maxWidth, BASE_FONT_SIZE)
-      if (max != null && w > max) w = max
+      const max = typeof this.maxWidth === 'number' ? `${this.maxWidth}px` : this.maxWidth
+      return min ? `clamp(${min}, ${w}, ${max})` : `min(${w}, ${max})`
     }
-    return `${w}px`
+    return min ? `max(${w}, ${min})` : w
   }
   @computed
   get collapseValue() {
@@ -213,7 +205,7 @@ export class Select extends ControlBox {
   mounted(): void {
     //init
     setTimeout(() => {
-      if (!isEmpty(this.value) && isEmpty(this.selectLabel)) {
+      if (this.value != null && isEmpty(this.selectLabel)) {
         // this.watchValue(this.value, undefined)
         this.calcInitValue()
       }
@@ -227,7 +219,8 @@ export class Select extends ControlBox {
         if (this.multiple) {
           // 多选：以 <ce-tag> 芯片形式呈现选中项（保留 tag 样式）。
           // 此前非 tags 多选直接返回纯文本导致“选中 tag 样式丢失/塌缩”。
-          return h`<ce-tag ?closable="${this.tags}" @close="${onClose}">${v}</ce-tag>`
+          // 芯片在固定高输入框内，走紧凑密度（--ce-tag-h 覆盖），不占 size 档位。
+          return h`<ce-tag style="--ce-tag-h:1.5em" ?closable="${this.tags}" @close="${onClose}">${v}</ce-tag>`
         }
         return h`${v}`
       }
@@ -246,7 +239,10 @@ export class Select extends ControlBox {
   }
   calcInitValue() {
     //计算初值
-    if (isEmpty(this.value)) return;
+    if (this.value === undefined || this.value === null) {
+      this.selectLabel = ''
+      return
+    }
 
     if (this.multiple) {
       // value 是数组（多选）,按 data 或 slots.default 收集对应的 label 列表
@@ -353,7 +349,7 @@ export class Select extends ControlBox {
             () => h`${html(this.customTagHTML(v))}`,
             () => h`${ifElse(
               !!this.tags,
-              () => h`<ce-tag closable @close="${onClose}">${v}</ce-tag>`,
+              () => h`<ce-tag style="--ce-tag-h:1.5em" closable @close="${onClose}">${v}</ce-tag>`,
               () => h`${v}`
             )}`
           )}`)}
@@ -380,6 +376,7 @@ export class Select extends ControlBox {
           `)}
         </ce-input-tag>
         <ce-overlay
+          surface
           close-on-click
           backdrop="false"
           placement="bottom-start"
@@ -400,6 +397,7 @@ export class Select extends ControlBox {
                 .height="${this.popHeight}"
                 .rowHeight="${this.optionRowHeight}"
                 .data="${this.data}"
+                .size="${this.size}"
                 .filterable="${this.filterable}"
                 .value="${this.multiple ? (isArray(this.value) ? this.value : []) : this.value}"
                 @clickoption="${this.onClickOption}"
@@ -428,14 +426,10 @@ export class Select extends ControlBox {
    * 代价：序列化会丢掉钩子内部的事件绑定（仅显示型插槽适用）。
    */
   /**
-   * 承载自定义下拉项的行高。自定义项常是两行内容（标题 + 副标题，约 32px），
-   * 默认 32px 行高会让文字顶到行盒上下边界（实测文字略微溢出、无留白）。
-   * 有 option 钩子时提到 44px：内容在 ce-list-item 的 grid 里垂直居中，
-   * 上下自然各留约 6px；无钩子时保持 32px，不影响常规单行选项的紧凑观感。
-   * 行高仍为固定值，不破坏 list-picker 虚拟化按 rowHeight 定位的前提。
+   * 虚拟列表需要数值行高；普通项跟随列表的 2rem 行高，自定义两行项为 2.75rem。
    */
   get optionRowHeight(): number {
-    return this.slotHooks?.option ? 44 : 32
+    return (this.slotHooks?.option ? 2.75 : 2) * rootFontSize()
   }
   /** 同理：使用者传入的自定义下拉项钩子 */
   customOptionHTML(data: any): string {

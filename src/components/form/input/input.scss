@@ -2,8 +2,11 @@
 @use "../../../css/functions" as fn;
 
 :host(ce-input) {
+  --ce-input-h: var(--ce-control-height);
+  box-sizing: border-box;
   display: block;
   margin-bottom: 0;
+  font-size: var(--ce-control-font-size);
   /* 输入框自身要有底色。
      不带底色时，凡是放在有色/图案背景上的输入框（门户卡片背景图、玻璃效果标题栏…）
      都会把后层透上来，看起来像"半透明输入框"，边框里的文字对比度也跟着掉。
@@ -24,7 +27,7 @@
 
 :host(ce-input[appearance=""]),
 :host(ce-input[appearance="default"]) {
-  border-width: var(--border-size);
+  border-width: var(--border-size, var(--ce-border-md));
   border-style: solid;
   border-color: fn.color(--ce-color-border-rgb);
 }
@@ -58,6 +61,39 @@
 // :host(ce-input[error]) {
 //   border-color: var(--ce-color-error);
 // }
+
+/* 宿主外观属性：pill / 焦点环 / 阴影 / 边框。取值链与 base/appearance.scss 一致。 */
+:host(ce-input[pill]) {
+  border-radius: var(--ce-round-pill) !important;
+}
+
+:host(ce-input[appearance]:focus-visible) {
+  outline: 2px solid var(--ce-color-primary);
+  outline-offset: 2px;
+}
+
+:host(ce-input[appearance][shadowed=""]) {
+  box-shadow: var(--shadow-size, var(--ce-shadow-sm));
+}
+
+:host(ce-input[appearance][shadowed="hover"]:not([disabled], [loading]):hover),
+:host(ce-input[appearance][shadowed="focus"]:not([disabled], [loading]):focus-within),
+:host(ce-input[appearance][shadowed="both"]:not([disabled], [loading]):hover),
+:host(ce-input[appearance][shadowed="both"]:not([disabled], [loading]):focus-within) {
+  box-shadow: var(--shadow-size2, var(--shadow-size, var(--ce-shadow-sm)));
+}
+
+:host(ce-input[appearance][bordered=""]) {
+  border-width: var(--border-size, var(--ce-border-md));
+  border-style: solid;
+}
+
+:host(ce-input[appearance][bordered="hover"]:not([disabled], [loading]):hover),
+:host(ce-input[appearance][bordered="focus"]:not([disabled], [loading]):focus-within),
+:host(ce-input[appearance][bordered="both"]:not([disabled], [loading]):hover),
+:host(ce-input[appearance][bordered="both"]:not([disabled], [loading]):focus-within) {
+  border-width: var(--border-size2, var(--border-size, var(--ce-border-md)));
+}
 
 .ce-input {
   display: grid;
@@ -319,7 +355,7 @@
 
       &:hover {
         ce-icon.ce-input-close {
-          background: #e8e8e8;
+          background: rgb(var(--ce-color-text-rgb) / 0.08);
           border-radius: inherit;
           transform: scale(1.1) !important;
         }
@@ -329,43 +365,33 @@
 }
 
 //size
-// 字号：md / sm 跟随上下文（1em），只有 xs 降档、lg / xl 升档。
-// 高度统一走 --ce-control-h-*，与同档 ce-button 等高。
+// 字号与高度由 AppearanceElem 按 size 统一发布到宿主，这里只调整各档的留白。
 // 多行（type="textarea"）与标签输入（.ce-input-tag）不锁高度：前者由 rows 决定，
 // 后者要随标签换行。
+// 左右留白走 --ce-input-px，使用方可按场景覆盖；默认值按档位给，md 为 .625em。
 :host(ce-input[size="xl"]) {
-  --ce-input-h: var(--ce-control-h-xl);
-  padding-inline: .625em;
+  padding-inline: var(--ce-input-px, .75em);
   padding-block: var(--ce-spacing-xs);
-  font-size: var(--ce-font-xl);
 }
 
 :host(ce-input[size="lg"]) {
-  --ce-input-h: var(--ce-control-h-lg);
-  padding-inline: .5em;
+  padding-inline: var(--ce-input-px, .625em);
   padding-block: var(--ce-spacing-xs);
-  font-size: var(--ce-font-lg);
 }
 
 :host(ce-input[size="md"]) {
-  --ce-input-h: var(--ce-control-h-md);
-  padding-inline: .375em;
+  padding-inline: var(--ce-input-px, .625em);
   padding-block: var(--ce-spacing-xs);
-  font-size: inherit;
 }
 
 :host(ce-input[size="sm"]) {
-  --ce-input-h: var(--ce-control-h-sm);
-  padding-inline: .3125em;
+  padding-inline: var(--ce-input-px, .5em);
   padding-block: var(--ce-spacing-xxs);
-  font-size: inherit;
 }
 
 :host(ce-input[size="xs"]) {
-  --ce-input-h: var(--ce-control-h-xs);
-  padding-inline: .25em;
+  padding-inline: var(--ce-input-px, .375em);
   padding-block: var(--ce-spacing-xxs);
-  font-size: var(--ce-font-xs);
 
   &::part(input) {
     line-height: 1.25;
@@ -389,6 +415,10 @@
   // ——ce-select（宿主 .ctl 框 + 内层框）与独立 ce-input-tag 均受累。
   // 声明位置在本规则（后声明胜出同权重的 appearance 规则）。
   border: 0;
+  box-sizing: border-box;
+  // 内层不画底色，避免紧凑档位下覆盖外框的圆角与底边。
+  background: transparent;
+  border-radius: inherit;
 
   .ce-input {
     display: flex;
@@ -429,14 +459,10 @@
   // 高度校平：control 隐藏后宿主只剩 prepend 文本 + append caret，比同档
   // ce-input 矮，同一表单里 select 与 input 会不齐。取该档统一的控件高度
   // （--ce-input-h 由 [size] 档位给出，缺省 md），与 ce-button 同档等高。
-  min-height: var(--ce-input-h, var(--ce-control-h-md));
+  height: var(--ce-input-h, var(--ce-control-h-md));
+  padding-block: 0;
 
-  /* 宿主被 min-height 撑高、但它自己的高度是 auto 时，内部 `.ce-input` 的
-     `height: 100%` 解析不出来（百分比高度要求父高确定）—— 结果是内容只有一行高、
-     贴着宿主顶边排，下方留一大截空白。窄宽度下尤其明显（ce-select 收窄到 100px
-     左右时，"框比字高一大截、字偏上"就是这个原因）。
-     改成 flex + center：内容（prepend 文本 / append caret）在撑高的宿主里垂直居中，
-     子项宽度由 flex 分配，不依赖百分比高度。 */
+  // 内容在外框内垂直居中，宽度由 flex 分配，caret 保持贴右。
   display: flex;
   align-items: center;
 

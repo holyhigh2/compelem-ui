@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 契约与债务检查：contracts / props / fonts / colors 四个检查步骤的统一入口。
+ * 契约与债务检查：contracts / props / fonts / colors / spacing / geometry 六个步骤的统一入口。
  *
  * 用法：
- *   node scripts/check.mjs [contracts|props|fonts|colors|all] [--json] [--strict] [--update]
- *   - 默认 all；all 时依次执行四项，任一失败最终退出码 1
+ *   node scripts/check.mjs [contracts|props|fonts|colors|spacing|geometry|all] [--json] [--strict] [--update]
+ *   - 默认 all；all 时依次执行六项，任一失败最终退出码 1
  *   - --json   只对 props 生效（机器可读输出）
- *   - --strict 只对 colors 生效（任一文件债务高于基线即失败）
- *   - --update 只对 colors 生效（用当前扫描结果重写基线）
+ *   - --strict 对 colors / spacing / geometry 生效（债务高于基线或出现硬性违规即失败）
+ *   - --update 对 colors / spacing / geometry 生效（用当前扫描结果重写基线）
  *   - --all    只对 contracts 生效（连 R2/R3 一起阻断，兼容旧参数）
  *   - --verbose 只对 fonts 生效（逐条列出命中）
  *
@@ -763,6 +763,325 @@ function runColors({ strict = false, update = false } = {}) {
 
 ///////////////////////////////////////// 主流程
 
+/**
+ * spacing：盒模型硬编码债务基线。
+ *
+ * 检查 padding / gap / margin / min-width / min-height 的字面量（px/rem），
+ * 存量登记进 spacing-baseline.json，只拦截「比基线增多」的新增债务。
+ * 1px 边框、0、百分比、var() 与 em 派生值不计入。
+ *
+ * 豁免：行内 `spacing-allow <理由>`。
+ */
+function runSpacing({ strict = false, update = false } = {}) {
+  const baselinePath = join(root, 'scripts', 'spacing-baseline.json')
+
+  const isCommentLine = (line) => {
+    const t = line.trimStart()
+    return t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')
+  }
+
+  const PROP_RE = /\b(padding|padding-inline|padding-block|padding-top|padding-right|padding-bottom|padding-left|gap|column-gap|row-gap|margin|margin-inline|margin-block|margin-top|margin-right|margin-bottom|margin-left|min-width|min-height)\s*:\s*([^;]+)/g
+  const LITERAL_RE = /(?<![\w.-])(?:\d*\.\d+|\d+)(?:px|rem)\b/g
+
+  const counts = {}
+  let total = 0
+
+  for (const file of walkFiles(srcDir, isStyleSource)) {
+    const rel = relative(root, file).replace(/\\/g, '/')
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+    lines.forEach((line) => {
+      if (isCommentLine(line) || /spacing-allow\b/.test(line)) return
+      PROP_RE.lastIndex = 0
+      let match
+      while ((match = PROP_RE.exec(line))) {
+        const literals = match[2].match(LITERAL_RE) || []
+        if (!literals.length) continue
+        const entry = (counts[rel] ||= { literal: 0 })
+        entry.literal += literals.length
+        total += literals.length
+      }
+    })
+  }
+
+  const sum = Object.values(counts).reduce((a, c) => a + c.literal, 0)
+
+  if (update) {
+    writeFileSync(baselinePath, JSON.stringify({ _note: '由 scripts/check.mjs spacing --update 生成；数量增长即新增硬编码盒模型债务', files: counts }, null, 2) + '\n')
+    console.log(`[check-spacing] 基线已更新：${Object.keys(counts).length} 个文件，字面量 ${sum}`)
+    return 0
+  }
+
+  const baseline = existsSync(baselinePath)
+    ? JSON.parse(readFileSync(baselinePath, 'utf8')).files || {}
+    : null
+
+  const regressions = []
+  for (const [file, c] of Object.entries(counts)) {
+    const base = baseline?.[file]?.literal || 0
+    if (c.literal > base) regressions.push(`${file}: ${base} → ${c.literal}`)
+  }
+
+  console.log(
+    `[check-spacing] 当前硬编码盒模型：${sum} 处，涉及 ${Object.keys(counts).length} 个文件` +
+      (baseline ? '' : '（尚无基线，运行 spacing --update 生成）')
+  )
+  const top = Object.entries(counts)
+    .sort((a, b) => b[1].literal - a[1].literal)
+    .slice(0, 8)
+  for (const [file, c] of top) console.log(`  ${String(c.literal).padStart(3)}  ${file}`)
+
+  if (regressions.length) {
+    const msg = regressions.map((r) => `[check-spacing] 新增债务 ${r}`)
+    if (strict) {
+      for (const m of msg) console.error(m)
+      console.error(`[check-spacing] ${regressions.length} 个文件的硬编码盒模型多于基线；请改用 --ce-spacing-* / em 派生值`)
+      return 1
+    }
+    for (const m of msg) console.warn(m)
+  }
+
+  console.log(total ? '[check-spacing] OK（未新增债务）' : '[check-spacing] 无硬编码盒模型')
+  return 0
+}
+
+///////////////////////////////////////// geometry
+
+/**
+ * 几何与表面不变量校验：补的是「该写的声明没写」这一类漏检。
+ *
+ * 背景：colors / spacing 都是「数量棘轮」——只能发现写死的值变多，
+ * 发现不了「边框画在宿主、底色画在内层且被置透明」（ce-select 下拉框没背景）、
+ * 「var() 无 fallback 且变量根本没定义」（toggle 变成方角）、
+ * 「一个 token 同时服务输入框/按钮/tag」（控件被读成标签）。这三类都静默通过构建。
+ *
+ * 规则：
+ *   G1 圆角必须是令牌 —— border-radius 出现裸数值即失败（0 / 50% / 999px / 100% 除外）。
+ *      阶梯外的 3/5/6/8/13px 会让同心圆角算不出整数，也让角色分层被绕开。
+ *   G2 var() 无 fallback 且无定义 —— 只查几何与表面属性。
+ *      这类 var 会退化成 initial（border-radius→0、background→transparent），
+ *      构建、类型、单测全绿，只有肉眼看才发现。
+ *   G3 边框与底色不同层 —— :host 规则画了 border 却没画 background。
+ *      注意这是**变更检测器**，不是判决：底色可能由另一条基础规则承担
+ *      （如 :host(ce-input){background:var(--ce-color-bg)}），静态扫描看不出来。
+ *      因此存量按文件登记进 geometry-baseline.json，只保证「新增一处需要人看一眼」。
+ *      ce-select 那次漏检，就是新加了一条「宿主画边框」的规则而没有对应底色。
+ *   G4 表面色写死 —— background/background-color 出现 #hex / white / black。
+ *      暗色主题只翻转 token，写死的白色在 [data-theme=dark] 下就是白块。
+ *   G5 声明即被读 —— 自定义属性声明了却没有任何 var() / setProperty / setColor 读取方。
+ *      这种声明改了毫无效果，是「看着像配置项、实际是注释」的死代码
+ *      （例：.dm-tag{--ce-round-pill:999px} 想让芯片变胶囊，但 ce-tag 圆角走角色层）。
+ *      令牌定义层（root.scss / _component.scss）是公开 API，豁免；存量按基线登记。
+ *   G6 基元禁止覆盖 —— --ce-round-xs…2xl / pill / circle 只能在 root.scss 里改。
+ *      角色层是唯一入口，在组件/应用层覆盖基元基本改不到你以为的那个元素。
+ *
+ * 豁免：行内 `geometry-allow <理由>`（G1/G2/G3/G5/G6），G4 认 `color-allow`。
+ */
+function runGeometry({ strict = false, update = false } = {}) {
+  const baselinePath = join(root, 'scripts', 'geometry-baseline.json')
+
+  const isCommentLine = (line) => {
+    const t = line.trimStart()
+    return t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')
+  }
+
+  const files = walkFiles(srcDir, isStyleSource)
+
+  // ── 自定义属性「是否算已定义」：CSS 声明 / TS 对象键 / setProperty / sass 插值族
+  const defined = new Set()
+  const families = new Set()
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8')
+    for (const m of src.matchAll(/(--[a-zA-Z0-9-]+)\s*:/g)) defined.add(m[1])
+    for (const m of src.matchAll(/setProperty\(\s*['"](--[a-zA-Z0-9-]+)['"]/g)) defined.add(m[1])
+    for (const m of src.matchAll(/['"](--[a-zA-Z0-9-]+)['"]\s*:/g)) defined.add(m[1])
+    // 作为实参传给 setColor/setProperty 的引号名字（--table-color-stripe 等）
+    for (const m of src.matchAll(/['"](--[a-zA-Z0-9-]+)['"](?=\s*[,)])/g)) defined.add(m[1])
+    // sass 循环：--ce-color-#{$name} → 整个 --ce-color- 前缀都算已定义
+    for (const m of src.matchAll(/(--[a-zA-Z0-9-]+?)-#\{/g)) families.add(m[1] + '-')
+  }
+  const familyList = [...families]
+  const isDefined = (name) => defined.has(name) || familyList.some((f) => name.startsWith(f))
+
+  const RADIUS_RE = /border(?:-[a-z]+)*-radius\s*:\s*([^;]+)/g
+  const VAR_RE = /var\(\s*(--[a-zA-Z0-9-]+)\s*\)/g
+  const BG_RE = /background(?:-color)?\s*:\s*([^;]+)/g
+  const GEOM_PROPS = /border|background|box-shadow|outline/
+
+  // ── G5：声明即被读。声明了却没人 var() 读的自定义属性，改它不会有任何效果。
+  //      令牌定义层（:root 公开 API）豁免，组件/应用层的孤儿按基线登记，新增即失败。
+  const TOKEN_DEF_FILES = ['src/css/root.scss', 'src/css/_component.scss']
+  // ── G6：基元圆角禁止在组件层覆盖。角色层是唯一入口，覆盖 --ce-round-md 之类
+  //      通常改不到你以为的那个元素（ce-tag 的 pill 覆盖就是这么失效的）。
+  const PRIMITIVE_ROUND_RE = /--ce-round-(?:xs|sm|md|lg|xl|2xl|pill|circle)\s*:/
+
+  const readTokens = new Set()
+  const declaredAt = new Map()
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8')
+    const rel = relative(root, file).replace(/\\/g, '/')
+    for (const m of src.matchAll(/var\(\s*(--[a-zA-Z0-9-]+)/g)) readTokens.add(m[1])
+    for (const m of src.matchAll(/set(?:Property|Color)\([^)]*?['"](--[a-zA-Z0-9-]+)['"]/g)) readTokens.add(m[1])
+    for (const m of src.matchAll(/['"](--[a-zA-Z0-9-]+)['"]\s*:/g)) readTokens.add(m[1])
+    for (const m of src.matchAll(/(^|[\s{;(])(--[a-zA-Z0-9-]+)\s*:/gm)) {
+      if (!declaredAt.has(m[2])) declaredAt.set(m[2], new Set())
+      declaredAt.get(m[2]).add(rel)
+    }
+  }
+  const orphanVars = []
+  for (const [tok, where] of declaredAt) {
+    if (readTokens.has(tok)) continue
+    const list = [...where]
+    if (list.every(f => TOKEN_DEF_FILES.includes(f))) continue
+    orphanVars.push(`${tok} @ ${list.join(',')}`)
+  }
+  orphanVars.sort()
+
+  const bareRadius = []
+  const missingFallback = []
+  const hardBg = []
+  const primitiveOverride = []
+
+  for (const file of files) {
+    const rel = relative(root, file).replace(/\\/g, '/')
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+    lines.forEach((line, i) => {
+      if (isCommentLine(line)) return
+      const at = `${rel}:${i + 1}`
+      const allowed = /geometry-allow\b/.test(line)
+
+      if (!allowed) {
+        // G6
+        if (rel !== 'src/css/root.scss' && PRIMITIVE_ROUND_RE.test(line)) {
+          primitiveOverride.push(`${at}  ${line.trim()}`)
+        }
+        // G1
+        for (const m of line.matchAll(RADIUS_RE)) {
+          const value = m[1].trim()
+          const tokenized = /var\(|calc\(|clamp\(|min\(|max\(/.test(value)
+          const round = /^(0|50%|100%|999px|9999px)(\s|!|$)/.test(value)
+          if (!tokenized && !round && /\d|\./.test(value)) bareRadius.push(`${at}  ${value}`)
+        }
+        // G2
+        if (GEOM_PROPS.test(line)) {
+          for (const m of line.matchAll(VAR_RE)) {
+            if (!isDefined(m[1])) missingFallback.push(`${at}  var(${m[1]})`)
+          }
+        }
+      }
+      // G4
+      if (!allowed && !/color-allow\b/.test(line)) {
+        for (const m of line.matchAll(BG_RE)) {
+          const v = m[1]
+          if (/var\(/.test(v)) continue // 令牌 + fallback 的写法交给 G2 判定
+          if (/#[0-9a-fA-F]{3,8}\b/.test(v) || /\b(white|black)\b/.test(v)) hardBg.push(`${at}  ${v.trim()}`)
+        }
+      }
+    })
+  }
+
+  // ── G3：:host 规则「画边框但不画底色」
+  const blockAt = (src, openIdx) => {
+    if (openIdx < 0) return ''
+    let depth = 0
+    for (let i = openIdx; i < src.length; i++) {
+      if (src[i] === '{') depth++
+      else if (src[i] === '}') {
+        depth--
+        if (depth === 0) return src.slice(openIdx + 1, i)
+      }
+    }
+    return ''
+  }
+
+  const hostNoBg = {}
+  for (const file of files) {
+    const rel = relative(root, file).replace(/\\/g, '/')
+    const src = readFileSync(file, 'utf8')
+    const re = /:host\(([^)]*)\)/g
+    let m
+    while ((m = re.exec(src))) {
+      const open = src.indexOf('{', m.index)
+      let body = blockAt(src, open)
+      if (!body) continue
+      // 只取本层声明：去掉嵌套块，避免把子元素边框算到宿主头上
+      body = body.replace(/\{[^{}]*\}/g, '')
+      // 只有真正画线的声明才算：排除 border-color / border-radius 这类“不上边框”的规则
+      const hasBorder = /(^|[\s;{])border\s*:/.test(body) || /(^|[\s;{])border(-width|-style)\s*:/.test(body)
+      const bg = body.match(/background(?:-color)?\s*:\s*([^;]+)/)
+      const paintsBg = bg && !/^\s*(transparent|none|unset|initial)/.test(bg[1])
+      if (hasBorder && !paintsBg) hostNoBg[rel] = (hostNoBg[rel] || 0) + 1
+    }
+  }
+
+  const hostTotal = Object.values(hostNoBg).reduce((a, b) => a + b, 0)
+
+  if (update) {
+    writeFileSync(
+      baselinePath,
+      JSON.stringify(
+        {
+          _note: '由 scripts/check.mjs geometry --update 生成；files = 边框与底色不同层的存量（按文件计数），orphanVars = 声明了但无人 var() 读取的存量；两者均新增即失败',
+          files: hostNoBg,
+          orphanVars
+        },
+        null,
+        2
+      ) + '\n'
+    )
+    console.log(
+      `[check-geometry] 基线已更新：${Object.keys(hostNoBg).length} 个文件 / ${hostTotal} 处「有边框无底色」，孤儿变量 ${orphanVars.length} 个`
+    )
+    return 0
+  }
+
+  console.log(
+    `[check-geometry] 裸圆角 ${bareRadius.length}、缺 fallback 的 var ${missingFallback.length}、写死表面色 ${hardBg.length}、` +
+      `边框无底色 ${hostTotal}（${Object.keys(hostNoBg).length} 文件）、孤儿变量 ${orphanVars.length}、基元覆盖 ${primitiveOverride.length}`
+  )
+
+  const show = (title, list, limit = 6) => {
+    if (!list.length) return
+    for (const line of list.slice(0, limit)) console.warn(`[check-geometry] ${title}: ${line}`)
+    if (list.length > limit) console.warn(`[check-geometry] ${title}: …另有 ${list.length - limit} 处`)
+  }
+  show('裸圆角', bareRadius)
+  show('缺 fallback', missingFallback)
+  show('写死表面色', hardBg)
+  show('基元圆角被覆盖', primitiveOverride)
+
+  const baselineJson = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : {}
+  const baseline = baselineJson.files || null
+  const baselineOrphans = new Set(baselineJson.orphanVars || [])
+  const regressions = []
+  for (const [file, n] of Object.entries(hostNoBg)) {
+    const base = baseline?.[file] || 0
+    if (n > base) regressions.push(`${file}: ${base} → ${n}`)
+  }
+  if (regressions.length) {
+    for (const r of regressions) console.warn(`[check-geometry] 新增「有边框无底色」 ${r}`)
+  }
+  const newOrphans = orphanVars.filter((v) => !baselineOrphans.has(v))
+  for (const v of newOrphans.slice(0, 6)) console.warn(`[check-geometry] 新增孤儿变量 ${v}`)
+  if (newOrphans.length > 6) console.warn(`[check-geometry] 新增孤儿变量 …另有 ${newOrphans.length - 6} 个`)
+
+  const failed =
+    bareRadius.length || missingFallback.length || hardBg.length || regressions.length || newOrphans.length || primitiveOverride.length
+  if (!failed) {
+    console.log('[check-geometry] OK — 圆角全部走令牌、几何 var 均有定义、表面色无字面量、无孤儿变量')
+    return 0
+  }
+  if (strict) {
+    console.error(
+      '[check-geometry] 违规：圆角请用 --ce-round-* / 角色令牌；var() 补 fallback 或定义变量；底色改用 --ce-color-* / 语义色；' +
+        '声明了没人读的自定义属性请删掉或接上读取方；基元圆角只能在 root.scss 里改'
+    )
+    return 1
+  }
+  return 0
+}
+
+///////////////////////////////////////// 主流程
+
 const argv = process.argv.slice(2)
 const KNOWN_FLAGS = new Set(['--json', '--strict', '--update', '--all', '--verbose'])
 const unknownFlags = argv.filter(a => a.startsWith('-') && !KNOWN_FLAGS.has(a))
@@ -776,7 +1095,7 @@ const verbose = argv.includes('--verbose')
 
 if (unknownFlags.length) {
   console.error(`[check] 未知参数: ${unknownFlags.join(', ')}`)
-  console.error('用法: node scripts/check.mjs [contracts|props|fonts|colors|all] [--json] [--strict] [--update]')
+  console.error('用法: node scripts/check.mjs [contracts|props|fonts|colors|spacing|geometry|all] [--json] [--strict] [--update]')
   process.exit(1)
 }
 
@@ -786,13 +1105,15 @@ const CHECKS = {
   contracts: () => runContracts({ blockAll }),
   props: () => runProps({ asJson }),
   fonts: () => runFonts({ verbose }),
-  colors: () => runColors({ strict, update })
+  colors: () => runColors({ strict, update }),
+  spacing: () => runSpacing({ strict, update }),
+  geometry: () => runGeometry({ strict, update })
 }
 
 const unknownTargets = requested.filter(t => t !== 'all' && !CHECKS[t])
 if (unknownTargets.length) {
   console.error(`[check] 未知目标: ${unknownTargets.join(', ')}`)
-  console.error('用法: node scripts/check.mjs [contracts|props|fonts|colors|all] [--json] [--strict] [--update]')
+  console.error('用法: node scripts/check.mjs [contracts|props|fonts|colors|spacing|geometry|all] [--json] [--strict] [--update]')
   process.exit(1)
 }
 

@@ -7,7 +7,7 @@ const UNSELECTABLE = 'unhoverable'
  * 导航基础
  * @attrs
  *  activeIndex {string} 当前激活索引，受控
- *  appearance {string} 外观。default/tab/underlined/pill
+ *  appearance {string} 外观。default/tab/underlined/pill；navbar 供 ce-navbar 复用
  *  vertical {boolean} 是否垂直
  *  sliderColor {string} 滑动条颜色，默认 #2196f3
  *  color {string} tab激活颜色，默认 #2196f3
@@ -172,7 +172,7 @@ export class Nav extends AppearanceElem {
     //   slotRoots.forEach((el) => el.classList.remove("active"));
     // }
 
-    if (!root) return;
+    if (!root || root.hasAttribute('disabled')) return;
     if (!menuItem.hasAttribute("index") && !root!.hasAttribute("index")) return;
 
     this._active(root as HTMLElement)

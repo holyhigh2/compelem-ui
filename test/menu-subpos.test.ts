@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveSubPos } from '../src/components/nav/menu/Menu'
+import { resolveHorizontalSubPos, resolveSubPos } from '../src/components/nav/menu/Menu'
 
 /**
  * 子菜单落位规则（`resolveSubPos` 是纯函数，不摸 DOM）：
@@ -11,6 +11,17 @@ import { resolveSubPos } from '../src/components/nav/menu/Menu'
  * 旧实现拿包含块当边界 ⇒ 右侧恒判"放不下" ⇒ 子菜单反折盖住父菜单。
  */
 const VIEWPORT = { width: 1414, height: 807 }
+
+describe('resolveHorizontalSubPos 顶部子菜单落位', () => {
+  it('贴父项左缘和底缘，空间不足时钳回视口', () => {
+    const pos = resolveHorizontalSubPos(100, 40, 160, 72, { width: 92, height: 68 }, VIEWPORT)
+    expect(pos).toEqual({ left: 160, top: 72 })
+
+    const clamped = resolveHorizontalSubPos(1300, 700, 160, 72, { width: 92, height: 68 }, VIEWPORT)
+    expect(1300 + clamped.left + 92).toBeLessThanOrEqual(VIEWPORT.width)
+    expect(700 + clamped.top + 68).toBeLessThanOrEqual(VIEWPORT.height)
+  })
+})
 
 describe('resolveSubPos 横向落位', () => {
   it('右侧放得下：贴父行右缘，不翻边', () => {

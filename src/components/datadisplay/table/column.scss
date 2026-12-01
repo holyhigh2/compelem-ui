@@ -11,6 +11,10 @@
   min-width: var(--column-min-width);
 }
 
+:host(ce-column[hidden]) {
+  display: none !important;
+}
+
 :host(ce-column-foot) {
   box-sizing: border-box;
   width: var(--column-width);
@@ -168,5 +172,5 @@
 }
 
 ::slotted(ce-column) {
-  border-right: var(--table-column-border-right);
+  border-right: var(--table-column-border-right, 1px solid var(--ce-color-border-secondary));
 }

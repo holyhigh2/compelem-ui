@@ -6,36 +6,28 @@
 // 盒模型：height / padding / gap 用 em（或 --ce-control-h-* 的 em 值）相对按钮
 // 自身字号派生，所以档位切换时盒模型自动跟随。
 :host {
-  --ce-button-fs: var(--ce-font-md);
-  --ce-button-h: var(--ce-control-h-md);
+  --ce-button-fs: var(--ce-control-font-size);
+  --ce-button-h: var(--ce-control-height);
   --ce-button-px: 1em;
   --ce-button-gap: .375em;
 }
 
 :host([size="xs"]) {
-  --ce-button-h: var(--ce-control-h-xs);
-  --ce-button-fs: var(--ce-font-xs);
   --ce-button-px: .75em;
   --ce-button-gap: .25em;
 }
 
 :host([size="sm"]) {
-  --ce-button-h: var(--ce-control-h-sm);
-  --ce-button-fs: var(--ce-font-sm);
   --ce-button-px: .75em;
   --ce-button-gap: .25em;
 }
 
 :host([size="lg"]) {
-  --ce-button-h: var(--ce-control-h-lg);
-  --ce-button-fs: var(--ce-font-lg);
   --ce-button-px: 1.25em;
   --ce-button-gap: .5em;
 }
 
 :host([size="xl"]) {
-  --ce-button-h: var(--ce-control-h-xl);
-  --ce-button-fs: var(--ce-font-xl);
   --ce-button-px: 1.5em;
   --ce-button-gap: .5em;
 }
@@ -46,6 +38,9 @@
   height: var(--ce-button-h);
   font-size: var(--ce-button-fs);
   overflow: hidden;
+  // 作为 flex 子项时 min-width:auto 会因 overflow:hidden 退化为 0，
+  // 按钮被压窄后内层 nowrap 文字会被直接裁掉。fit-content 兜住文字宽度。
+  min-inline-size: fit-content;
   display: inline-flex;
   --color: initial;
   color: var(--color);
@@ -55,14 +50,15 @@
     border 0.2s ease,
     outline 0.2s ease,
     background 0.2s ease,
-    box-shadow 0.2s ease,
-    border-radius 0.2s ease;
+    box-shadow 0.2s ease;
 }
 
 :host([circle]) {
   padding: 0;
   gap: 0;
   width: var(--ce-button-h);
+  // 纯图标按钮尺寸由 width 固定，不参与 fit-content 撑宽
+  min-inline-size: 0;
   border-radius: var(--ce-round-circle) !important;
 
   &::part(root) {
@@ -171,8 +167,42 @@
   color: var(--active-color, var(--color, var(--ce-color-primary)));
 }
 
+/* 宿主外观属性：pill / 焦点环 / 阴影 / 边框。取值链与 base/appearance.scss 一致。 */
+:host([pill]) {
+  border-radius: var(--ce-round-pill) !important;
+}
+
+:host([appearance]:focus-visible) {
+  outline: 2px solid var(--ce-color-primary);
+  outline-offset: 2px;
+}
+
+:host([appearance][shadowed=""]) {
+  box-shadow: var(--shadow-size, var(--ce-shadow-sm));
+}
+
+:host([appearance][shadowed="hover"]:not([disabled], [loading]):hover),
+:host([appearance][shadowed="focus"]:not([disabled], [loading]):focus-within),
+:host([appearance][shadowed="both"]:not([disabled], [loading]):hover),
+:host([appearance][shadowed="both"]:not([disabled], [loading]):focus-within) {
+  box-shadow: var(--shadow-size2, var(--shadow-size, var(--ce-shadow-sm)));
+}
+
+:host([appearance][bordered=""]) {
+  border-width: var(--border-size, var(--ce-border-md));
+  border-style: solid;
+}
+
+:host([appearance][bordered="hover"]:not([disabled], [loading]):hover),
+:host([appearance][bordered="focus"]:not([disabled], [loading]):focus-within),
+:host([appearance][bordered="both"]:not([disabled], [loading]):hover),
+:host([appearance][bordered="both"]:not([disabled], [loading]):focus-within) {
+  border-width: var(--border-size2, var(--border-size, var(--ce-border-md)));
+}
+
 .ce-button {
   cursor: inherit;
+  color: inherit;
   user-select: none;
   position: relative;
   display: inline-flex;

@@ -7,13 +7,14 @@
 
 .ce-toolbar {
   display: flex;
-  gap: .25rem;
-  align-items: center;
+  gap: var(--ce-toolbar-gap, var(--ce-spacing-sm));
+  align-items: var(--ce-toolbar-align, center);
   position: relative;
-  padding: 0 var(--ce-spacing-sm);
+  padding: 0 var(--ce-toolbar-padding, var(--ce-spacing-sm));
   justify-content: space-between;
-  height: inherit;
-  overflow: hidden;
+  height: var(--ce-toolbar-height, 3rem);
+  overflow: var(--ce-toolbar-overflow, hidden);
+  flex-wrap: var(--ce-toolbar-wrap, nowrap);
 
   .ce-toolbar-title {
     flex: 1;
@@ -29,7 +30,8 @@
   .is-left {
     z-index: 1;
     display: flex;
-    column-gap: var(--ce-spacing-sm);
+    flex-wrap: inherit;
+    gap: var(--ce-toolbar-gap, var(--ce-spacing-sm));
   }
 
 
@@ -55,6 +57,8 @@
     align-items: center;
     flex: 1;
     min-width: 0;
+    flex-wrap: inherit;
+    gap: var(--ce-toolbar-gap, var(--ce-spacing-sm));
     // 有标题时默认内容作为右侧操作区：flex: 1 会让它从容器中线开始，
     // 不靠右则按钮停在中间
     &.is-right {

@@ -1,0 +1,81 @@
+@use "../../../css/_utils.scss";
+
+:host {
+  display: block;
+  color: var(--ce-color-text-secondary);
+  font-size: var(--ce-font-nav);
+  line-height: var(--ce-lineh-md);
+}
+
+.ce-breadcrumb {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ce-breadcrumb__list {
+  display: flex;
+  align-items: center;
+  gap: var(--ce-spacing-xs);
+  min-width: max-content;
+  margin: 0;
+  padding: var(--ce-spacing-xs) 0;
+  list-style: none;
+}
+
+.ce-breadcrumb__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ce-spacing-xs);
+  min-height: var(--ce-control-h-sm);
+  white-space: nowrap;
+}
+
+.ce-breadcrumb__link,
+.ce-breadcrumb__label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ce-control-h-sm);
+  padding: 0 var(--ce-spacing-xs);
+  border: 1px solid transparent;
+  border-radius: var(--ce-round-sm);
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.ce-breadcrumb__link {
+  color: var(--ce-color-primary);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  &:focus-visible {
+    border-color: var(--ce-color-primary);
+    outline: 1px solid var(--ce-color-primary);
+    outline-offset: 1px;
+  }
+}
+
+.ce-breadcrumb__item.is-current {
+  color: var(--ce-color-text);
+
+  .ce-breadcrumb__label {
+    font-weight: 500;
+  }
+}
+
+.ce-breadcrumb__item.is-disabled {
+  // --ce-color-disabled 是 gray-50，作文字色几乎不可见
+  color: var(--ce-color-text-desc);
+  cursor: not-allowed;
+}
+
+.ce-breadcrumb__separator {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ce-color-text-secondary);
+}

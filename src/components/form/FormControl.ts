@@ -38,6 +38,11 @@ export abstract class FormControl extends AriaElem {
   name!: string;
   abstract value: any;
 
+  /** 表单重置时使用的空值；数组/路径型控件应覆写为 null 或新的空数组。 */
+  get emptyValue(): any {
+    return '';
+  }
+
   form!: Form;
   formItem!: FormItem;
   /////////////////////////////////// watches

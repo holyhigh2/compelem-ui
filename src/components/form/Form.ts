@@ -15,6 +15,10 @@ import style from "./style.scss?tmpl";
  *  labelWidth {string|number} form 级 label 宽度，缺省时由 FormItem 自身值覆盖；horizontal/inline 布局下生效
  *  labelAlign {string} 'left' | 'right'，默认 left；form 级 label 文字对齐
  *  model {object}
+ *  --ce-form-display 表单布局方式，默认 block
+ *  --ce-form-columns 网格列定义，仅在 display 为 grid 时生效
+ *  --ce-form-gap 表单项间距（grid/flex 生效），默认 --ce-spacing-md；inline 布局固定 0
+ *  --ce-form-label-size 表单项标签字号，默认 --ce-font-sm
  * @slots
  *  default ce-form-item
  * @events

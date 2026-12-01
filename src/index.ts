@@ -8,8 +8,9 @@ export * from './types/components';
 // API 词汇表（尺寸/语义色/事件名/slot 名），组件消费方做字面量联合校验用
 export { AppearanceSize, AppearanceSpace, ComponentEvent, ComponentSlot, SemanticColor } from "./constants";
 //components
-export { Board } from "./components/datadisplay/board/Board";
-export { BoardBar } from "./components/datadisplay/board/BoardBar";
+export { Calendar, type CalendarDay, type CalendarEvent } from "./components/datadisplay/calendar/Calendar";
+export { CardGrid } from "./components/datadisplay/card-grid/CardGrid";
+export { CardGridBar } from "./components/datadisplay/card-grid/CardGridBar";
 export { Panel } from "./components/datadisplay/panel/Panel";
 export { PanelGroup } from "./components/datadisplay/panel/PanelGroup";
 export { Scroller } from "./components/datadisplay/scroller/Scroller";
@@ -20,6 +21,7 @@ export { ColumnFoot } from "./components/datadisplay/table/ColumnFoot";
 export { Editable } from "./components/datadisplay/table/Editable";
 
 export { Table } from "./components/datadisplay/table/Table";
+export type { TableRowRect } from "./components/datadisplay/table/Table";
 export { TableBar } from "./components/datadisplay/table/TableBar";
 export { Tag } from "./components/datadisplay/tag/Tag";
 export { Toolbar } from "./components/datadisplay/toolbar/Toolbar";
@@ -85,6 +87,8 @@ export { CommandPaletteContent } from "./components/nav/commandpalette/CommandPa
 export { Nav } from "./components/nav/nav/Nav";
 export { Navbar } from "./components/nav/navbar/Navbar";
 export { Pagination } from "./components/nav/pagination/Pagination";
+export { Breadcrumb, type BreadcrumbItem } from "./components/nav/breadcrumb/Breadcrumb";
+export { Steps, type StepStatus, type StepsItem } from "./components/nav/steps/Steps";
 export { Tab } from "./components/nav/tabs/Tab";
 export { Tabs } from "./components/nav/tabs/Tabs";
 
@@ -111,6 +115,9 @@ export { Segmented } from "./components/form/segmented/Segmented";
 export { Select } from "./components/form/select/Select";
 export { Slider } from "./components/form/slider/Slider";
 export { Toggle } from "./components/form/toggle/Toggle";
+export { TreePicker, type TreePickerValue } from "./components/form/tree-picker/TreePicker";
+export { Cascader, type CascaderPath, type CascaderValue } from "./components/form/cascader/Cascader";
+export { Upload, type UploadFile, type UploadStatus } from "./components/form/upload/Upload";
 
 export { ColorPicker } from "./components/picker/colorpicker/ColorPicker";
 export { DatePicker } from "./components/picker/datepicker/DatePicker";
@@ -134,6 +141,7 @@ export { Alert } from "./components/overlays/modals/Alert";
 export { Confirm } from "./components/overlays/modals/Confirm";
 export { Prompt } from "./components/overlays/modals/Prompt";
 export { Overlay } from "./components/overlays/overlay/Overlay";
+export { Popconfirm } from "./components/overlays/popconfirm/Popconfirm";
 export { Tooltip } from "./components/overlays/tooltip/Tooltip";
 
 export { Heading } from "./components/text/heading/Heading";

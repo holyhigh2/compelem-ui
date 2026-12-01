@@ -3,6 +3,7 @@ import { escapeHtml, isString, map } from "myfx";
 import { Menu } from "../menu/Menu";
 import { Overlay } from "../../overlays/overlay/Overlay";
 import { Search } from "../../../icons/icons";
+import { dispatchNativeFallback } from "../../../utils/utils";
 import style from "./style.scss?tmpl";
 
 /**
@@ -143,7 +144,7 @@ export class Dropdown extends CompElem {
       // 菜单与页面糊成一片。深色主题把它置为透明，改由 --ce-shadow-md 里的
       // 白色描边环（--ce-shadow-ring）承担边界，避免两层描边叠加发白。
       "--menu-shadow": "var(--ce-menu-ring, 0 0 0 1px rgb(0 0 0 / 0.06)), var(--ce-shadow-md)",
-      "--menu-radius": "var(--ce-round-md, 0.5rem)",
+      "--menu-radius": "var(--ce-round-popover, var(--ce-round-lg))",
       ...(this.menuVars ?? {}),
     }
   }
@@ -302,9 +303,7 @@ export class Dropdown extends CompElem {
    * 两条通道的事件名由 @emits 统一约束。
    */
   #dispatch(name: string, arg: Record<string, any>) {
-    this.dispatchEvent(
-      new CustomEvent(name, { detail: arg, bubbles: false, composed: false, cancelable: true })
-    )
+    dispatchNativeFallback(this, name, arg)
   }
   onOverlayOpen(obj: Record<string, any>) {
     if (!this.opened) this.opened = true

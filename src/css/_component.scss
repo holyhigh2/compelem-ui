@@ -6,10 +6,26 @@
 
 @layer compelem-components {
   :root {
+    /* 圆角角色层（语义别名）
+       基元 --ce-round-* 只描述“多大”，这里描述“它是谁”。组件与规则一律消费
+       角色变量，圆角才有层级：控件 6 / 芯片 4 / 面板 8。
+       早先按钮、输入框、下拉框、tag 四类角色共用 --ce-round-md 一个值，
+       控件与芯片圆角完全相同 —— 视觉上控件会被读成标签（层级坍缩）。
+       改整体软硬：覆盖这几个角色变量；改整条阶梯比例：才动 --ce-round-* 基元。 */
+    --ce-round-control: var(--ce-round-md); //  6px 输入框/下拉框/按钮/分页/上传（md 档控件）
+    --ce-round-control-sm: var(--ce-round-sm); //  4px xs/sm 档控件：24/28px 高，再大就成胶囊
+    --ce-round-control-lg: var(--ce-round-lg); //  8px lg/xl 档控件：40/44px 高，可以再软一档
+    --ce-round-chip: var(--ce-round-sm); //  4px tag/badge/芯片
+    --ce-round-field: var(--ce-round-xs); //  2px 嵌套字段/单元格/小圆角内件
+    --ce-round-panel: var(--ce-round-lg); //  8px 卡片/面板/容器
+    --ce-round-popover: var(--ce-round-md); //  6px 下拉/气泡/上下文菜单（小而紧）
+    --ce-round-modal: var(--ce-round-xl); // 12px 弹窗/抽屉/大面板
     //card
     --ce-card-padding: 1rem;
     --ce-card-gap: 0.625rem;
-    --ce-card-radius: var(--ce-round-md, 0.75rem);
+    // 早先写 var(--ce-round-md, 0.75rem)：md 恒有定义，0.75rem 是永不生效的
+    // 死 fallback，卡片实际拿的是 md（旧值 5.6px）而不是作者想要的 12px。
+    --ce-card-radius: var(--ce-round-panel);
     // 表面色必须跟随 --ce-color-bg-rgb（暗色主题翻转的是它）；
     // --ce-color-background-rgb 是调色板原色，暗色下仍是白色。
     --ce-card-bg: rgb(var(--ce-color-bg-rgb, 255 255 255));
@@ -22,7 +38,7 @@
     --ce-panel-padding: 1rem;
     --ce-panel-gap: 0.75rem;
     --ce-panel-gap-expanded: 1rem;
-    --ce-panel-radius: var(--ce-round-md, 0.75rem);
+    --ce-panel-radius: var(--ce-round-panel);
     --ce-panel-bg: rgb(var(--ce-color-bg-rgb, 255 255 255));
     --ce-panel-header-size: var(--ce-font-lg);
     --ce-panel-subtitle-size: var(--ce-font-sm);
@@ -36,7 +52,7 @@
     //skeleton
     --ce-skeleton-base: rgb(var(--ce-color-border-secondary-rgb, 229 231 235));
     --ce-skeleton-highlight: rgb(var(--ce-color-bg-rgb, 244 245 247));
-    --ce-skeleton-radius: var(--ce-round-md, 0.35rem);
+    --ce-skeleton-radius: var(--ce-round-chip);
     --ce-skeleton-gap: 0.75rem;
     --ce-skeleton-text-height: var(--ce-font-sm);
     --ce-skeleton-title-height: 1.25rem;

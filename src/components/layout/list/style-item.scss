@@ -22,11 +22,11 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, 0.3s);
   padding-inline: var(--ce-list-item-padding-inline, var(--ce-spacing-xl));
   // 行间内距：由 ListItem 在「两行列表项」（有副标题）时注入
   // --list-item-padding-block: var(--ce-list-item-padding-block, 1rem)，
-  // 单行项保持 0，避免影响表格/看板工具栏、下拉菜单等紧凑场景
+  // 单行项保持 0，避免影响表格/卡片网格工具栏、下拉菜单等紧凑场景
   padding-block: var(--list-item-padding-block, 0);
   // 行高**下限**：档位值（--list-item-min-height，由下方 :host([space=...]) 给出）
   // 可被公开 token --ce-list-item-min-height 整体顶掉（如设置面板的卡片行）。
-  // 默认 auto —— 未声明 space 的场景（listpicker / 看板字段行等自带显式 height）
+  // 默认 auto —— 未声明 space 的场景（listpicker / 卡片网格字段行等自带显式 height）
   // 不该被强加 32px 下限。min-height 只当下限：两行项实际高度仍由
   // padding-block + 内容（标题+间距+副标题）与右侧控件三者取最大。
   min-height: var(--ce-list-item-min-height, var(--list-item-min-height, auto));

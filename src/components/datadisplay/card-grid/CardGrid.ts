@@ -5,7 +5,7 @@ import { FieldContainer, FieldContainerEvents } from "../../../mixins/FieldConta
 import { Field } from "../../base/Field";
 import { Scroller } from "../scroller/Scroller";
 import { ColumnConfigPane } from "../table/ColumnConfigPane";
-import { BoardBar } from "./BoardBar";
+import { CardGridBar } from "./CardGridBar";
 import style from "./style.scss?tmpl";
 const PROG_TAG_VALUE = 'progress-value'
 const PROG_TAG_UNIT = 'progress-unit'
@@ -14,14 +14,14 @@ const PROG_TAG_COLOR = 'progress-color'
 const PROG_TAG_ERROR = 'progress-error'
 const CARD_TAG = 'data-state'
 const DEFAULT_PROG_COLOR = '#c1e65c'
-let BoardConfigPane: ColumnConfigPane
+let CardGridConfigPane: ColumnConfigPane
 /**
- * 看板组件
+ * 卡片网格组件
  * @attrs
  *  data {array} 数据列表{字段:字段值,...}，支持专用字段 progress-value(进度值，默认0)，progress-color(默认#c1e65c)，progress-error，progress-label(显示值，如果空使用progress-value), data-state(设置卡片data-state属性)
  *  rowKey {string} 行唯一标识字段，调用更新方法时必须指定
- *  gap {number} 看板卡片间距，默认10px
- *  columns {number} 看板列数，如果未设置则根据列宽自动填充
+ *  gap {number} 卡片间距，默认10px
+ *  columns {number} 网格列数，如果未设置则根据列宽自动填充
  *  minColumnWidth {number} 最小列宽，默认200。单位px
  *  showProgress {boolean} 卡片是否显示加载进度条，默认false
  *  progressHeight {number} 进度条高度，默认12
@@ -34,8 +34,8 @@ let BoardConfigPane: ColumnConfigPane
  *  showFields {array} 卡片显示字段prop列表
  * @events
  *  load({cancel()}) 滚动到底部时触发，调用cancel取消加载条显示
- *  rendertitle({row,setContent(html)}) 渲染title时触发，可设置html内容
- *  clickcard(data) 点击卡片后触发
+ *  rendercardtitle({row,setContent(html)}) 渲染卡片标题时触发，可设置html内容
+ *  cardclick({data}) 点击卡片后触发
  *  scrollend 滚动停止后触发
  * @methods
  *  appendData(data:Array<Record<string,any>>) 追加数据
@@ -49,9 +49,9 @@ let BoardConfigPane: ColumnConfigPane
  *  title 卡片标题定义
  * @author holyhigh2
  */
-@emits(FieldContainerEvents.Ready, FieldContainerEvents.FieldChange, FieldContainerEvents.Hide, FieldContainerEvents.ConfigChange, 'load', 'rendertitle', 'clickcard', 'scrollend')
-@tag('ce-board')
-export class Board extends FieldContainer(CompElem) {
+@emits(FieldContainerEvents.Ready, FieldContainerEvents.FieldChange, FieldContainerEvents.Hide, FieldContainerEvents.ConfigChange, 'load', 'rendercardtitle', 'cardclick', 'scrollend')
+@tag('ce-card-grid')
+export class CardGrid extends FieldContainer(CompElem) {
   //////////////////////////////////// props
   @prop gap = 10;
   @prop({ type: Number }) columns: number | undefined;
@@ -69,8 +69,6 @@ export class Board extends FieldContainer(CompElem) {
   // 数据确实没有 title 字段时，传 title-field 覆盖即可。
   @prop({ type: String }) titleField: string = 'title';
   @prop({ type: Array }) showFields!: Array<string>;
-  @prop({ type: String }) groupField = '';
-  @prop grouped = false;
   @prop rowKey = "id";
   @prop scrollerSize = 10
 
@@ -92,7 +90,7 @@ export class Board extends FieldContainer(CompElem) {
   inViewRows: WeakSet<HTMLElement> = new WeakSet()
 
   @query('ce-scroller', QueryCache.ONCE) scroller!: Scroller
-  @query('.ce-board-grid-container', QueryCache.ONCE) gridCon!: HTMLElement
+  @query('.ce-card-grid-grid-container', QueryCache.ONCE) gridCon!: HTMLElement
 
   __allFields: string[]
   __updatableStyleHidden!: CSSStyleSheet | null;
@@ -104,7 +102,7 @@ export class Board extends FieldContainer(CompElem) {
   }
   get cssVars() {
     return {
-      boardListItemTitleWidth: `${this.labelWidth ? this.labelWidth : 'auto'}px`
+      cardGridListItemTitleWidth: `${this.labelWidth ? this.labelWidth : 'auto'}px`
     }
   }
   /////////////////////////////////// watches
@@ -116,7 +114,7 @@ export class Board extends FieldContainer(CompElem) {
   }
   /**
    * 注意：模板中通过 .data 传入的首帧数据会作为初始 prop 值（#initProps），
-   * 非 immediate 的 watch 不会触发，导致 innerData 恒为空、看板空白。
+   * 非 immediate 的 watch 不会触发，导致 innerData 恒为空、卡片网格空白。
    * 因此此处必须 immediate，保证首屏即渲染。
    */
   @watch('data', { immediate: true })
@@ -158,15 +156,15 @@ export class Board extends FieldContainer(CompElem) {
     return h`
       <div
         part="root"
-        class="ce-board"
+        class="ce-card-grid"
         ${classes({
       "is-compacted": this.showCompact,
-      "ce-board-inline-label": this.inlineLabel
+      "ce-card-grid-inline-label": this.inlineLabel
     })}
       >
         <ce-scroller style="height:100%" direction="v" size="${this.scrollerSize}" @scrollend="${this.onScrollEnd}">
           <div
-            class="ce-board-grid-container"
+            class="ce-card-grid-grid-container"
             ${styles({
       'grid-template-columns': isNil(this.columns) ? `repeat(auto-fill, minmax(${this.minColumnWidth}px, 1fr))` : `repeat(${this.columns}, 1fr)`,
       gap: `${this.gap}px`,
@@ -192,13 +190,13 @@ export class Board extends FieldContainer(CompElem) {
                     ${forEach(this.__showFields, identity, fieldName => h`
                       <ce-list-item ripple="false" data-field="${fieldName}" data-type="${this.dataTypeMap.get(fieldName)}">
                         <span
-                          class="ce-board-item-title"
+                          class="ce-card-grid-item-title"
                           ${show(this.showLabel)}
                           ${html(isEmpty(this._fieldMap.get(fieldName)?.slots.default) ? this.labelMap.get(fieldName) : this._fieldMap.get(fieldName)?.innerHTML)}
                         >
                         </span>
                         <span
-                          class="ce-board-item-subtitle"
+                          class="ce-card-grid-item-subtitle"
                           slot="subheading"
                           data-field="${this.labelMap.get(fieldName)}"
                           title="${this.labelMap.get(fieldName) + " - " + get(data, [fieldName])}"
@@ -220,7 +218,7 @@ export class Board extends FieldContainer(CompElem) {
                       >
                         <span>${data[PROG_TAG_LABEL] ?? data[PROG_TAG_VALUE]}</span>
                       </ce-progress-linear>
-                      <span class="ce-board-percent">${data[PROG_TAG_UNIT] ?? ''}</span>
+                      <span class="ce-card-grid-percent">${data[PROG_TAG_UNIT] ?? ''}</span>
                     `, () => h`<span ${html(data[PROG_TAG_ERROR])}></span>`)}
                   </div>
                 `)}
@@ -232,15 +230,15 @@ export class Board extends FieldContainer(CompElem) {
               <ce-progress-linear indeterminate striped color="gray" style="width: 30%;display: inline-block;"></ce-progress-linear>
             </div>
         </ce-scroller>
-        <div class="ce-board-bottom-sensor"></div>
+        <div class="ce-card-grid-bottom-sensor"></div>
       </div>
       <slot style="display:none"></slot>
     `;
   }
   mounted(): void {
-    if (!BoardConfigPane) {
-      BoardConfigPane = new ColumnConfigPane()
-      document.body.appendChild(BoardConfigPane)
+    if (!CardGridConfigPane) {
+      CardGridConfigPane = new ColumnConfigPane()
+      document.body.appendChild(CardGridConfigPane)
     }
   }
   slotChange(slot: HTMLSlotElement, name: string): void {
@@ -330,7 +328,7 @@ export class Board extends FieldContainer(CompElem) {
     let key = t.getAttribute('data-row-key') ?? ''
 
     let data = find(this.innerData, x => x && (x[this.rowKey] == key))
-    this.emit('clickcard', { data }, e)
+    this.emit('cardclick', { data }, e)
   }
   @debounced(50)
   __setFields(slot: HTMLSlotElement) {
@@ -369,7 +367,7 @@ export class Board extends FieldContainer(CompElem) {
     let content = row[field]
     let isSet = false
     if (isTitle) {
-      this.emit('rendertitle', {
+      this.emit('rendercardtitle', {
         row, setContent(html: string) {
           content = html
           isSet = true
@@ -399,13 +397,13 @@ export class Board extends FieldContainer(CompElem) {
       if (f?.pattern) {
         content = formatNumber(content, f.pattern)
       }
-      content = `<ce-tag size="md" pill${color ? ` color="${color}"` : ''}>${content}</ce-tag>`
+      content = `<ce-tag size="sm" pill${color ? ` color="${color}"` : ''}>${content}</ce-tag>`
     } else {
       if (f?.pattern) {
         content = formatNumber(content, f.pattern)
       }
     }
-    return `<div class="ce-board-card"><div style="min-height: 1.25em;" ${isTitle ? 'title' : ''}>${(content)}</div></div>`
+    return `<div class="ce-card-grid-card"><div style="min-height: 1.25em;" ${isTitle ? 'title' : ''}>${(content)}</div></div>`
   }
   appendData(data: Array<Record<string, any>>) {
     let sameData = intersect(this.innerData, data, (d: Record<string, any>) => d && d[this.rowKey])
@@ -441,10 +439,10 @@ export class Board extends FieldContainer(CompElem) {
       let cardKey = card.getAttribute('data-row-key')!
       let rowData = data.find(d => d[this.rowKey] == cardKey)
       if (!rowData) return
-      let titleEl = card.querySelector('.ce-board-card [title]')
+      let titleEl = card.querySelector('.ce-card-grid-card [title]')
       let content = rowData[this.titleField]
       let isSet = false
-      this.emit('rendertitle', {
+      this.emit('rendercardtitle', {
         row: rowData, setContent(html: string) {
           content = html
           isSet = true
@@ -456,7 +454,7 @@ export class Board extends FieldContainer(CompElem) {
 
       items.forEach(item => {
         let field = item.getAttribute('data-field')!
-        let cardItem = item.querySelector('.ce-board-card') as HTMLElement
+        let cardItem = item.querySelector('.ce-card-grid-card') as HTMLElement
         let content = rowData[field]
         if (!isNil(content)) {
           let f = this._fieldMap.get(field)
@@ -471,7 +469,7 @@ export class Board extends FieldContainer(CompElem) {
               changed = true
             }
           } else {
-            let subtitle = item.querySelector('.ce-board-item-subtitle') as HTMLElement
+            let subtitle = item.querySelector('.ce-card-grid-item-subtitle') as HTMLElement
             if (subtitle.firstElementChild!.firstElementChild!.textContent != content) {
               subtitle.firstElementChild!.firstElementChild!.textContent = content
               subtitle.setAttribute('title', subtitle.dataset.field + " - " + content)
@@ -537,42 +535,32 @@ export class Board extends FieldContainer(CompElem) {
   }
   /////////////////////////////////////////////////// 过滤列相关
   _openFilter(prop: string, dataType: string, btn: HTMLElement, side = false) {
-    BoardConfigPane.open(this as any, prop, dataType, ColumnConfigPane.Filter, btn, this.__filterConditionMap[prop], side)
+    CardGridConfigPane.open(this as any, prop, dataType, ColumnConfigPane.Filter, btn, this.__filterConditionMap[prop], side)
   }
   /////////////////////////////////////////////////// 排序列相关
   _setSort(prop: string, sort: string | null, cancelEmit = false) {
     super._setSort(prop, sort, cancelEmit)
   }
-  __boardBar: BoardBar
-  _setBoardBar(bar: BoardBar) {
-    this.__boardBar = bar
+  __cardGridBar: CardGridBar
+  _setCardGridBar(bar: CardGridBar) {
+    this.__cardGridBar = bar
   }
   /////////////////////////////////////////////////// fieldContainer
   __onReady() {
     this.emit(FieldContainerEvents.Ready)
-    //update tableBar
-    this.__boardBar?._onContainerReady()
+    this.__cardGridBar?._onContainerReady()
   }
   __onFieldChange(fields: Field[]) {
     this.emit(FieldContainerEvents.FieldChange, { fields })
-    //update tableBar
-    this.__boardBar?._onFieldChange(fields)
+    this.__cardGridBar?._onFieldChange(fields)
   }
   __onFieldHideChange(columns: string[]) {
-    //update tableBar
-    this.__boardBar?._onHideChange(columns)
+    this.__cardGridBar?._onHideChange(columns)
   }
   __onSortChange(orders: { prop: string; sort: string; }[]) {
-    //update tableBar
-    this.__boardBar?._onSortChange(orders)
+    this.__cardGridBar?._onSortChange(orders)
   }
   __onFilterChange(filters?: Record<string, any>) {
-    //update tableBar
-    this.__boardBar?._onFilterChange(filters!)
-    // this.loading = true
-  }
-  __onGroupChange(grouped: Record<string, any>[]) {
-    //update tableBar
-    this.__boardBar?._onGroupChange(grouped)
+    this.__cardGridBar?._onFilterChange(filters!)
   }
 }

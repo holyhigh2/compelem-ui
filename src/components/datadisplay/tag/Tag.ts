@@ -3,10 +3,12 @@ import { csscope, Csscope, emits, h, html, ifTrue, prop, tag, Template } from "c
 import { isBlank } from "myfx";
 import { Close } from "../../../icons/icons";
 import type { IconFactory } from "../../../icons/registry";
-import { APPEARANCE_LAYER, AppearanceElem } from "../../../base/Appearance";
+import { APPEARANCE_LAYER, AppearanceElem, AppearanceSize } from "../../../base/Appearance";
 import style from "./style.scss?tmpl";
 /**
  * 标签组件
+ * size 是字号档位（xs–xl 对应 --ce-font-xs…--ce-font-xl），盒高按同一比例 1.7em 派生，
+ * 不是「同字号只改留白」的密度档；需要密度变体时覆盖 --ce-tag-h。
  * @extends AppearanceElem
  * @attrs
  *  dot {boolean} 是否显示点，默认false
@@ -14,6 +16,12 @@ import style from "./style.scss?tmpl";
  *  iconSize {string} 同size，用于定义icon大小。为空时与标签文字同号（1em）
  *  icon {string|function} 图标名称（支持 c-svg-xx）或图标工厂
  *  append-icon {string|function} 图标名称（支持 c-svg-xx）或图标工厂
+ *
+ * @cssvars
+ *  --ce-tag-px 左右内边距，按 size 派生，sm 默认 .6875em
+ *  --ce-tag-h 标签高度，默认 1.7em（行盒 1.25em + 上下各 .225em，光学留白约 .35em）；
+ *             嵌入输入框等固定高容器时下调它做紧凑密度
+ *  --ce-tag-dot-size 圆点直径，sm 默认 6px
  * 
  * @events
  *  close 点击关闭按钮时触发
@@ -35,6 +43,9 @@ export class Tag extends AppearanceElem implements ICloseable {
   @prop({ type: Boolean }) closable: boolean = false
   appearance = 'pale'
   rounded = true
+  // 标签是元信息，默认档取 sm（14px）；显式 size="md" 才升到正文 16px。
+  // 与全库 md = --ce-font-md 的契约一致，不再出现「md 也是 14px」的第二套定义。
+  size = AppearanceSize.SM
 
   @csscope(Csscope.INNER)
   static get css() {
@@ -67,7 +78,7 @@ export class Tag extends AppearanceElem implements ICloseable {
           </ce-icon>
         `)}
         <slot name="append"></slot>
-        ${ifTrue(this.closable, () => h`<ce-icon class="ce-tag-close" .svg="${Close}" @click="${this.onClose}"></ce-icon>`)}
+        ${ifTrue(this.closable, () => h`<ce-icon class="ce-tag-close" .svg="${Close}" role="button" tabindex="0" aria-label="关闭标签" @click="${this.onClose}"></ce-icon>`)}
       </div>
       ${html(APPEARANCE_LAYER)}
     `;

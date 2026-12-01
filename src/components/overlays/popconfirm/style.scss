@@ -1,0 +1,33 @@
+.ce-popconfirm__panel {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--ce-role-radius, var(--ce-round-popover));
+  background: var(--ce-card-bg);
+  box-shadow: var(--ce-shadow-overlay);
+  color: var(--ce-color-text);
+  font-size: var(--ce-font-sm);
+}
+
+.ce-popconfirm__body {
+  padding: 1rem 1rem 0.75rem;
+}
+
+.ce-popconfirm__title {
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.ce-popconfirm__description {
+  margin-top: 0.25rem;
+  color: var(--ce-color-text-secondary);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.ce-popconfirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0 1rem 1rem;
+}

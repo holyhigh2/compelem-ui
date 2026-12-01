@@ -59,7 +59,7 @@
     left: 0;
     top: -3rem;
     &[round] {
-      border-radius: var(--ce-round-md);
+      border-radius: var(--ce-round-control);
     }
     ce-icon {
       pointer-events: none;
@@ -93,13 +93,14 @@
     height: var(--tree-row-height);
     // cursor: default;
 
+    &.ce-tree-disabled,
     &.ce-tree-disabled-node {
       cursor: not-allowed;
 
       .ce-tree-node-content {
         pointer-events: none;
-        opacity: 0.6;
-        color: var(--ce-color-disabled);
+        // --ce-color-disabled 是 gray-50，作文字色几乎不可见
+        color: var(--ce-color-text-desc);
       }
     }
 
@@ -213,11 +214,11 @@
     }
 
     &.ce-tree-round &-content {
-      border-radius: var(--ce-round-md);
+      border-radius: var(--ce-round-control);
     }
 
     &.ce-tree-round &-content .ce-tree-label {
-      border-radius: var(--ce-round-md);
+      border-radius: var(--ce-round-control);
     }
 
     &.ce-tree-indent-line {

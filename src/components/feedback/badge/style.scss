@@ -9,6 +9,8 @@
 :host {
   display: inline-block;
   --color: var(--ce-color-red-500);
+  /* 同 tag：徽标是芯片角色，不能被容器（按钮/输入框）的 control 圆角带偏。 */
+  --ce-role-radius: var(--ce-round-chip);
 }
 
 .ce-badge {

@@ -33,6 +33,7 @@ export class ContextMenu extends CompElem {
   menu: Menu
   //////////////////////////////////// props
   @prop theme = "light"
+  @prop({ type: String }) size = "md"
   @prop({ type: String }) target = ''
   @prop({ type: Array }) items: Array<any> = []
 
@@ -50,7 +51,7 @@ export class ContextMenu extends CompElem {
   render(): Template {
     return h`
     <nav class="ce-context-menu">
-      <ce-menu @select="${this.onSelect}" @hover="${this.onHover}" .items="${this.items}" theme="${this.theme}" round="true" style="position: fixed;"></ce-menu>
+      <ce-menu @select="${this.onSelect}" @hover="${this.onHover}" .items="${this.items}" .size="${this.size}" theme="${this.theme}" round="true" style="position: fixed;"></ce-menu>
     </nav>
     `;
   }

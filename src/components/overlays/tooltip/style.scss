@@ -31,7 +31,10 @@
   background-color: var(--ce-tooltip-bg, rgb(var(--ce-color-gray-700-rgb)));
   color: var(--ce-tooltip-color, rgb(var(--ce-color-gray-50-rgb)));
   font-size: var(--ce-font-xs);
-  padding: 2px 10px;
+  // 纵向内距 4px：12px 字号 + 1.5 行盒下盒内边距原本只有 2px（0.167em），
+  // 短提示（"删除""停用"）贴圆角边缘的观感偏紧。取 4px 与 Element 的
+  // 5px 内距同档，横向保持 10px。
+  padding: 4px 10px;
   border-radius: var(--ce-round-sm);
   opacity: 0;
   transition: opacity 0.2s ease-out, transform 0.2s ease-out;

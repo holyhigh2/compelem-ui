@@ -51,7 +51,7 @@ export class ColumnConfigPane extends CompElem {
     return css`
         /* 配置面板是密度上下文：内部控件未显式给字号时按正文档继承 */
         ce-column-config-pane {
-          font-size: var(--ce-font-md);
+          font-size: var(--ce-control-font-size, var(--ce-font-md));
         }
         .filter-date,
         .filter-datetime{
@@ -286,8 +286,8 @@ export class ColumnConfigPane extends CompElem {
       [(v: string) => v === 'tag' || v === 'user', () => h`
                       ${ifElse(condi.dataType === DataType.Tag,
         () => h`<ce-select class="ce-config-tag-select" collapse-items="3" tags ?multiple="${condi.operator == '⊇' || condi.operator == '⊉'}" .data="${this.getFillColorTags(condi.column, condi.dataType)}" ${model(condi.values)}>
-          ${slot((data) => h`<ce-tag color="${data.color}" round="pill" size="md" style="display:inline-block;">${data.label}</ce-tag>`, 'tag')}
-          ${slot((data) => h`<ce-tag color="${data.color}" round="pill" size="md" style="display:inline-block;">${data.label}</ce-tag>`, 'option')}
+          ${slot((data) => h`<ce-tag color="${data.color}" round="pill" size="sm" style="display:inline-block;">${data.label}</ce-tag>`, 'tag')}
+          ${slot((data) => h`<ce-tag color="${data.color}" round="pill" size="sm" style="display:inline-block;">${data.label}</ce-tag>`, 'option')}
         </ce-select>`
         , () => h`222`)}
                 `],
@@ -334,9 +334,9 @@ export class ColumnConfigPane extends CompElem {
           <ce-list-picker multiple filterable .data="${this.tagsOrUsers}" maxHeight="300" ${model(this.filteredTagsOrUsers)} ref="${this.filterPaneSelectPanel}">
             ${slot((data) => h`
               ${ifElse(this.settingsColDataType === DataType.Tag,
-      () => h`<ce-tag color="${data.color}" round="pill" appearance="${this.tagAppearance ?? 'pale'}" size="md" style="display:inline-block;max-width:80%">${data.label}</ce-tag>`
-      , () => h`<ce-tag round="pill" class="user" size="md" style="display:inline-block;height: 1.6em;max-width:80%;padding-left: 0;overflow: hidden;text-overflow: ellipsis;">
-              <ce-avatar style="margin-right: var(--ce-spacing-sm);vertical-align: bottom;height: 1.6rem;width: auto;aspect-ratio:1;" size="xs" ?image="${data.image}"></ce-avatar>
+      () => h`<ce-tag color="${data.color}" round="pill" appearance="${this.tagAppearance ?? 'pale'}" size="sm" style="display:inline-block;max-width:80%">${data.label}</ce-tag>`
+      , () => h`<ce-tag round="pill" class="user" size="sm" style="display:inline-block;max-width:80%;padding-left: 0;overflow: hidden;text-overflow: ellipsis;">
+              <ce-avatar style="margin-right: var(--ce-spacing-sm);vertical-align: bottom;height: 1.4rem;width: auto;aspect-ratio:1;" size="xs" ?image="${data.image}"></ce-avatar>
               <span>${data.label}</span></ce-tag>`)}
             `, 'option')}
           </ce-list-picker>
@@ -624,7 +624,7 @@ export class ColumnConfigPane extends CompElem {
       }
       if (dataType === DataType.Tag || dataType === DataType.User) {
         //更新选中值
-        let conditions = groupBy((table.__tableBar ?? table.__boardBar).filterList, v => v.prop)
+        let conditions = groupBy((table.__tableBar ?? table.__cardGridBar)?.filterList ?? [], v => v.prop)
         if (conditions[prop]) {
           this.filteredTagsOrUsers = compact(split(conditions[prop][0].search, ','))
         } else {

@@ -17,71 +17,34 @@
 
     .ce-navbar-container [part] {
       height: 100%;
+    }
 
-      .ce-navbar-items {
-        align-items: center;
-        height: 100%;
-
-        ::slotted(*) {
-          height: 100%;
-          display: grid;
-          align-items: center;
-          border-radius: 0 !important;
-        }
-
-        ::slotted(.active) {
-          border-bottom: 2px solid fn.color(--ce-color-border-active-rgb) !important;
-        }
-
-        ::slotted(:not(.active):hover) {
-          border-bottom: 2px solid fn.color(--ce-color-border-rgb) !important;
-        }
-      }
+    .ce-navbar-items {
+      --menu-hover-shadow: inset 0 -2px 0 rgb(var(--ce-color-border-rgb));
+      height: 100%;
     }
   }
 
-  /*
-   * 激活项外观（appearance）：由宿主 class 切换，高亮色走 --ce-navbar-active-color
-   * （color prop 写入 host；未设时回退 --ce-color-primary）。slotted 菜单项仍留在
-   * light DOM、直接挂在 host 下，因此能继承 host 上的这两个变量。
-   */
-  // 注：菜单项是 light DOM 的 slotted 节点，外部 reset（如 a { color: inherit }）
-  // 会压过 ::slotted() 的普通声明，故这里的 color 需 !important 才能确保反色/高亮。
   &.ce-navbar-appearance-default {
-    .ce-navbar-container .ce-navbar-left-part .ce-navbar-items {
-      ::slotted(.active) {
-        color: var(--ce-navbar-active-color, var(--ce-color-primary)) !important;
-        font-weight: 600;
-      }
-    }
+    --menu-fg-selected: var(--ce-navbar-active-color, var(--ce-color-primary));
+    --menu-bg-selected: transparent;
   }
 
   &.ce-navbar-appearance-underlined {
-    .ce-navbar-container .ce-navbar-left-part .ce-navbar-items {
-      ::slotted(.active) {
-        color: var(--ce-navbar-active-color, var(--ce-color-primary)) !important;
-        border-bottom: 2px solid var(--ce-navbar-active-color, var(--ce-color-primary));
-      }
-    }
+    --menu-fg-selected: var(--ce-navbar-active-color, var(--ce-color-primary));
+    --menu-bg-selected: transparent;
+    --menu-selected-shadow: inset 0 -2px 0 var(--ce-navbar-active-color, var(--ce-color-primary));
   }
 
   &.ce-navbar-appearance-pill {
-    .ce-navbar-container .ce-navbar-left-part .ce-navbar-items {
-      ::slotted(.active) {
-        color: var(--ce-navbar-active-color, var(--ce-color-primary)) !important;
-        background-color: fn.color(--ce-color-primary-rgb, 0.14);
-        border-radius: var(--ce-round-pill);
-      }
-    }
+    --menu-fg-selected: var(--ce-navbar-active-color, var(--ce-color-primary));
+    --menu-bg-selected: rgb(var(--ce-color-primary-rgb) / 0.14);
+    --menu-radius-item: var(--ce-round-pill);
   }
 
   &.ce-navbar-appearance-block {
-    .ce-navbar-container .ce-navbar-left-part .ce-navbar-items {
-      ::slotted(.active) {
-        color: var(--ce-color-on-primary) !important;
-        background-color: var(--ce-navbar-active-color, var(--ce-color-primary));
-      }
-    }
+    --menu-fg-selected: var(--ce-color-on-primary);
+    --menu-bg-selected: var(--ce-navbar-active-color, var(--ce-color-primary));
   }
 
   .ce-navbar-container {
@@ -101,24 +64,21 @@
       }
 
       .ce-navbar-items {
-        align-items: baseline;
+        align-items: center;
         display: flex;
         margin-left: 2.5rem;
+        min-width: 0;
         white-space: nowrap;
 
-        //匹配默认插槽
-        ::slotted(*) {
-          font-weight: 500;
-          font-size: var(--ce-font-sm);
-          line-height: 1.25rem;
-          padding: 0.5rem 0.75rem;
-          cursor: pointer;
-          margin-left: 1rem;
-          border-radius: var(--ce-round-md);
-        }
-
-        ::slotted(:not(.active):hover) {
-          background-color: var(--hover-bg-color);
+        ce-menu {
+          display: block;
+          min-width: 0;
+          --menu-fg: fn.color(--ce-color-gray-400-rgb);
+          --menu-gap: 1rem;
+          --menu-row-px: 0.75rem;
+          --menu-row-py: 0.5rem;
+          --menu-row-line-height: 1.25rem;
+          --menu-radius-item: var(--ce-round-control);
         }
       }
     }

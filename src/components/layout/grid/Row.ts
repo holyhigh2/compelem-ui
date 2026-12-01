@@ -1,4 +1,4 @@
-import { CompElem, csscope, Csscope, prop, tag } from "compelem";
+import { CompElem, csscope, Csscope, prop, tag, watch } from "compelem";
 import { closest, each, filter } from "myfx";
 import { Col } from "./Col";
 import { Grid } from "./Grid";
@@ -9,6 +9,8 @@ const COL_COUNT = 24
  * 每一行分为24列
  * @attrs
  *  gap {string|number} 列间距，默认0。类型为数字时单位为px
+ *  columns {string} 自定义 CSS grid 列轨道；设置后 ce-col 按 DOM 顺序自动排列。
+ *                   可通过 --ce-row-columns 覆盖轨道值（默认值保存在 --ce-row-columns-default）
  *
  * @slots
  *  default() Col
@@ -26,6 +28,7 @@ export class Row extends CompElem<null> {
   // - 含 String 时框架跳过属性值转换（CompElem.#propTypeCheck），
   //   gap="1rem" 这类字符串单位不会被 Number() 转成 NaN。
   @prop({ type: [String, Number] }) gap: string | number = '0'
+  @prop({ type: String }) columns = ''
 
   /////////////////////////////////// styles
   get cssVars(): Record<string, string | number | undefined> {
@@ -39,6 +42,16 @@ export class Row extends CompElem<null> {
   }
 
   /////////////////////////////////// watches
+  @watch('columns', { immediate: true })
+  watchColumns(nv: string) {
+    if (nv) {
+      this.style.setProperty('--ce-row-columns-default', nv)
+      this.setAttribute('custom-columns', '')
+    } else {
+      this.style.removeProperty('--ce-row-columns-default')
+      this.removeAttribute('custom-columns')
+    }
+  }
 
   /////////////////////////////////// computed
 

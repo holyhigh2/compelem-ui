@@ -8,6 +8,13 @@ import style from "./style.scss?tmpl";
  *  title {string} 工具条标题
  *  shadow {string} 显示阴影，always / hover / never，默认 always
  *  image {string} 背景图
+ *  --ce-toolbar-height 工具条高度，默认 3rem
+ *  --ce-toolbar-padding 工具条水平内边距，默认 var(--ce-spacing-sm)
+ *  --ce-toolbar-gap 工具条子项间距，默认 .25rem
+ *  --ce-toolbar-wrap 内容换行方式，默认 nowrap
+ *  --ce-toolbar-overflow 内容溢出方式，默认 hidden
+ * @cssvars
+ *  --ce-toolbar-align 工具栏纵向对齐方式，默认 center
  * @events
  *  overflow({overflow:boolean}) 内容宽度大于/小于组件时触发
  * @slots
@@ -23,7 +30,6 @@ import style from "./style.scss?tmpl";
 export class Toolbar extends AppearanceElem {
 
   //////////////////////////////////// props
-  height = '3rem'
   @prop({ type: String }) title: string
   @prop({ type: String }) image: string
 

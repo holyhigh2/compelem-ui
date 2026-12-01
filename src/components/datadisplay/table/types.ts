@@ -223,6 +223,7 @@ export enum TableEvents {
   CellClick = 'cellclick',
   CellDblClick = 'celldblclick',
   RowClick = 'rowclick',
+  ExpandChange = 'expandchange',
   RowDblClick = 'rowdblclick',
   Scroll = 'scroll',
   ScrollEdge = 'scrolledge',

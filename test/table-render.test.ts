@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { Table } from '../src/components/datadisplay/table/Table'
+import { TableEvents } from '../src/components/datadisplay/table/types'
 
 /**
  * 表格大批量列的渲染开销护栏。
@@ -28,6 +30,12 @@ describe('ce-table 空值占位', () => {
     expect(tableSource).toMatch(/html = col\.emptyText \?\? ''/)
     expect(columnSource).toMatch(/@prop\(\{ type: String \}\) emptyText = ''/)
     expect(typesSource).toMatch(/emptyText\?: string;/)
+  })
+})
+
+describe('ce-table 列宽盒模型', () => {
+  it('列宽包含单元格内距，表头与表体不会逐列错位', () => {
+    expect(tableScss).toMatch(/\.ce-table-cell\s*\{[^}]*box-sizing:\s*border-box/)
   })
 })
 
@@ -178,6 +186,67 @@ describe('ce-table 树展开动画', () => {
     expect(src).toMatch(/\{ opacity: 0, transform: `translateY\(\$\{newY - 8\}px\)` \}/)
     expect(src).toMatch(/\{ opacity: 1, transform: `translateY\(\$\{newY\}px\)` \}/)
     expect(src).not.toMatch(/firstElementChild[\s\S]{0,80}?\.animate/)
+  })
+})
+
+describe('ce-table 外部滚动同步', () => {
+  it('externalScroll 隐藏内部滚动条并放行滚轮', () => {
+    const scrollerSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/scroller/Scroller.ts'), 'utf8'))
+    expect(tableSource).toMatch(/@prop externalScroll = false/)
+    expect(tableSource).toMatch(/\.scrollable="\$\{!this\.externalScroll\}"/)
+    const indexSource = readFileSync(join(root, 'src/index.ts'), 'utf8')
+    expect(indexSource).toMatch(/export type \{ TableRowRect \} from "\.\/components\/datadisplay\/table\/Table"/)
+    expect(scrollerSource).toMatch(/if \(!this\.scrollable \|\| this\.thumbVHeight < 1\) return/)
+    expect(scrollerSource).toMatch(/"is-scroll-hidden": !this\.scrollable/)
+  })
+
+  it('公开内容坐标系行几何和可见行查询', () => {
+    expect(tableSource).toMatch(/getRowRects\(start = 0, end = this\.renderList\.length\): TableRowRect\[\]/)
+    expect(tableSource).toMatch(/const top = rowIndex \* rowHeight/)
+    expect(tableSource).toMatch(/getVisibleRows\(\): TableRowRect\[\]/)
+    expect(tableSource).toMatch(/const start = Math\.max\(0, Math\.floor\(scrollTop \/ rowHeight\)\)/)
+  })
+
+  it('程序化滚动和虚拟列表刷新都通知 viewchange', () => {
+    expect(tableSource).toMatch(/scrollYTo\(y: number\) \{\s*this\.scroller\?\.scrollYTo\(Math\.max\(0, y\)\)/)
+    expect(tableSource).toMatch(/if \(direction === 'v'\) this\.#emitViewchange\(\)/)
+    expect(tableSource).toMatch(/this\.#emitViewchange\(\)\s*\}/)
+  })
+
+  it('scrollYTo 在隐藏滚动条时仍按容器几何初始化行程', () => {
+    const scrollerSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/scroller/Scroller.ts'), 'utf8'))
+    const body = scrollerSource.match(/scrollYTo\(to\?: number\): void \{([\s\S]*?)\n  \}/)
+    expect(body).toBeTruthy()
+    expect(body![1]).toMatch(/this\.totalLen = Math\.max\(0, \(this\.renderRoot\?\.offsetHeight \?\? 0\) - \(this\.hasV \? this\.size : 0\) - th\)/)
+    expect(body![1]).toMatch(/this\.moveThumb\(\(to \|\| 0\) \* this\.ratioH\)/)
+  })
+})
+
+describe('ce-table 树展开事件', () => {
+  it('内置 caret 切换后发出 expandchange，并携带行数据和最终展开态', () => {
+    if (!customElements.get('ce-table')) customElements.define('ce-table', Table)
+    const table = document.createElement('ce-table') as Table
+    const row = { id: 'parent', children: [{ id: 'child' }] }
+    Object.defineProperties(table, {
+      renderList: { value: [row], configurable: true },
+      nodeKey: { value: 'id', configurable: true },
+      expandedIdMap: { value: {}, configurable: true, writable: true },
+    })
+    table.__captureTreeAnim = () => {}
+    table.__scheduleExpandRefresh = () => {}
+    const emit = vi.spyOn(table, 'emit')
+    const rowEl = document.createElement('div')
+    rowEl.dataset.rowIndex = '0'
+    const caret = document.createElement('span')
+    caret.className = 'ce-table-caret'
+    const icon = document.createElement('span')
+    caret.append(icon)
+    rowEl.append(caret)
+
+    Table.prototype.toggleExpand.call(table, icon)
+
+    expect(table.expandedIdMap.parent).toBe(true)
+    expect(emit).toHaveBeenCalledWith(TableEvents.ExpandChange, { row, expanded: true })
   })
 })
 

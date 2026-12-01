@@ -234,11 +234,11 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       `, () => h`
       ${ifElse(isEmpty(this.groupData), () => h`
         <ce-scroller wheel-step="80" @scroll="${this.onScroll}" direction="v" s-height="${this.listHeight}" .showTrack="${this.showTrack}">
-          <ce-list class="ce-list-picker-list-container" nav selectable gap="${this.gap}px" style="min-width: var(--ce-list-picker-min-width, 100px);" ${model(this.selectedValue, 'select')}
+          <ce-list class="ce-list-picker-list-container" .size="${this.size}" nav selectable gap="${this.gap}px" ${model(this.selectedValue, 'select')}
           @select="${this.onSelect}" @mutate.child.debounce:100="${this.onListReady}" ?multiple="${this.multiple}">
             <div id="vpillar"></div>
             ${forEach(range(this.vCachedRows), (row, i) => i, (row, i) => h`
-              <ce-list-item hoverable appearance="pale" style="height:${this.rowHeight}px;font-size:var(--ce-font-sm);padding-inline:var(--ce-spacing-md)">
+              <ce-list-item hoverable appearance="pale" style="height:${this.rowHeight}px;padding-inline:var(--ce-spacing-md)">
                 <span class="ce-list-picker-label"></span>
                 <span class="ce-list-picker-check-icon" slot="append">
                   <ce-icon .svg="${Check}" size="lg"></ce-icon>
@@ -250,7 +250,7 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       `, () => h`
         ${forEach((this.filteredData), (gd, k) => k, (gd, k) => h`
           <ce-panel title="${k}" shadow="never" style="--padding:0.5rem">
-            <ce-list size="sm" space="compact" max-rows="${this.maxRows}" selectable gap=".1rem" appearance="text">
+            <ce-list .size="${this.size}" space="compact" max-rows="${this.maxRows}" selectable gap=".1rem" appearance="text">
             ${forEach(gd, li => li.key ?? li.label, (li) => h`
               <ce-list-item active-color="${this.activeColor}" class="ce-list-picker-select-item" appearance="text" .value="${li.value}"
                ?disabled="${li.disabled}" data-label="${li.label}" >

@@ -29,6 +29,7 @@ export function TreeStructured<T extends Constructor<any>>(spuerClass: T) {
         declare refreshRenderSeed: number
         //节点唯一标识
         declare nodeKey: string
+        declare childrenKey: string
         //渲染列表，继承类必须实现
         //get renderList: Record<string, any>[]
         //每个节点的层级
@@ -79,14 +80,14 @@ export function TreeStructured<T extends Constructor<any>>(spuerClass: T) {
                 let key = node[this.nodeKey]
                 this.levelMap[key] = level
 
-                if (!node.children) {
+                if (isEmpty(node[this.childrenKey])) {
                     this.groupedIndexMap[key] = index
                 }
                 rs.push(node)
                 if (!enim[key]) {
                     return -1
                 }
-            })
+            }, { childrenKey: this.childrenKey })
             return rs
         }
         /**
@@ -99,7 +100,7 @@ export function TreeStructured<T extends Constructor<any>>(spuerClass: T) {
                     let key = node[this.nodeKey]
                     this.expandedIdMap[key] = true
                 }
-            })
+            }, { childrenKey: this.childrenKey })
             this.refreshRenderSeed = Math.random()
 
             this.__scheduleExpandRefresh()
@@ -116,23 +117,23 @@ export function TreeStructured<T extends Constructor<any>>(spuerClass: T) {
          * 展开指定节点key
          * @param nodeKeys 
          */
-        expandToNodes(keys: string[]) {
+        expandToNodes(keys: Array<string | number>) {
             each(keys, k => {
-                this.expandedIdMap[k] = true
+                this.expandedIdMap[String(k)] = true
             })
-            this.treeData = this.flattenTreeData(this.filterTreeData)
-            this.refreshView()
+            this.refreshRenderSeed = Math.random()
+            this.nextTick(() => this.resetVirtualList())
         }
         /**
          * 合并指定节点key
          * @param keys 
          */
-        collapseToNodes(keys: string[]) {
+        collapseToNodes(keys: Array<string | number>) {
             each(keys, k => {
-                this.expandedIdMap[k] = false
+                this.expandedIdMap[String(k)] = false
             })
-            this.treeData = this.flattenTreeData(this.filterTreeData)
-            this.refreshView()
+            this.refreshRenderSeed = Math.random()
+            this.nextTick(() => this.resetVirtualList())
         }
     }
 }

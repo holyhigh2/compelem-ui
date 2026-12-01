@@ -1,0 +1,32 @@
+{
+  "_note": "由 scripts/check.mjs geometry --update 生成；files = 边框与底色不同层的存量（按文件计数），orphanVars = 声明了但无人 var() 读取的存量；两者均新增即失败",
+  "files": {
+    "src/base/appearance.scss": 7,
+    "src/components/button/btn.scss": 6,
+    "src/components/datadisplay/panel/style.scss": 1,
+    "src/components/form/input/input.scss": 9,
+    "src/components/form/input/InputTag.ts": 5,
+    "src/components/form/input/rangeInput.scss": 4,
+    "src/components/form/input/style.scss": 14
+  },
+  "orphanVars": [
+    "--ce-portal-widget-content-h @ src/components/datadisplay/portal/portalWidget.scss",
+    "--color-text @ src/components/button/group.scss",
+    "--fixed-cell-z @ src/components/datadisplay/table/editableStyle.scss",
+    "--head-z @ src/components/datadisplay/table/editableStyle.scss",
+    "--menu-check-col @ src/components/nav/menu/style.scss",
+    "--menu-icon-col @ src/components/nav/menu/style.scss",
+    "--overlay-opacity @ src/components/overlays/overlay/style.scss",
+    "--table-body-cell-background @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-body-cell-border-bottom @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-body-cell-border-right @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-body-cell-padding @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-color-selector-sn @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-color-selector-sn-bg @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-head-cell-background @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-head-cell-border-bottom @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-head-cell-border-right @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-head-cell-color @ src/components/datadisplay/table/editableStyle.scss",
+    "--table-resize-handle-color @ src/components/datadisplay/table/editableStyle.scss"
+  ]
+}

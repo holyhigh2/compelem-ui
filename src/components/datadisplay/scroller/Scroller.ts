@@ -43,6 +43,7 @@ export type ScrollerEndPayload = {
  *  showTrack {boolean} 显示滚动条轨道，默认true
  *  size {number} 滚动条尺寸，默认10px
  *  wheelStep {number} 滚动步长，默认取event.deltaY
+ *  scrollable {boolean} 是否启用内置滚动条与滚轮处理，默认true；关闭后仍支持 scrollYTo/scrollXTo
  *  sWidth {number} 容器滚动宽度，默认自动获取
  *  sHeight {number} 容器滚动高度，默认自动获取
  *  direction {string} 滚动方向，默认''，可选值：v/h
@@ -72,6 +73,7 @@ export class Scroller extends CompElem implements IColorable {
   @prop({ type: String }) color: string;
   @prop size = 10;
   @prop({ type: Number }) wheelStep: number;
+  @prop scrollable = true;
   @prop direction = '';
 
   //滚动尺寸，默认自动获取
@@ -111,11 +113,11 @@ export class Scroller extends CompElem implements IColorable {
   /////////////////////////////////// computed
   @computed
   get hasH() {
-    return isBlank(this.direction) || this.direction == 'h'
+    return this.scrollable && (isBlank(this.direction) || this.direction == 'h')
   }
   @computed
   get hasV() {
-    return isBlank(this.direction) || this.direction == 'v'
+    return this.scrollable && (isBlank(this.direction) || this.direction == 'v')
   }
   //////////////////////////////////// lifecycles
   constructor() {
@@ -135,7 +137,8 @@ export class Scroller extends CompElem implements IColorable {
     <div class="ce-scroller" ${classes({
       "is-auto-hide": this.autoHide,
       "is-rounded": this.rounded,
-      "is-track-hide": !this.showTrack
+      "is-track-hide": !this.showTrack,
+      "is-scroll-hidden": !this.scrollable
     })} @resize="${this.onResize}" @wheel="${this.onWheel}">
       <div class="ce-scroller-content-wrapper">
         <slot></slot>
@@ -484,7 +487,7 @@ export class Scroller extends CompElem implements IColorable {
     (this as any).calcBounding_$__ ? (this as any).calcBounding_$__() : this.calcBounding?.()
   }
   onWheel(e: WheelEvent) {
-    if (this.thumbVHeight < 1) return
+    if (!this.scrollable || this.thumbVHeight < 1) return
     let deltaY = e.deltaY
     if (this.contentWrapper.scrollTop < 1 && deltaY < 0) return
     if (Math.ceil(this.contentWrapper.scrollTop) >= this.contentWrapper.scrollHeight - (this.renderRoot?.offsetHeight ?? 0) && deltaY > 0) return
@@ -546,6 +549,7 @@ export class Scroller extends CompElem implements IColorable {
     if (th === 0) return;
 
     this.draggingThumb = this.thumbV
+    this.totalLen = Math.max(0, (this.renderRoot?.offsetHeight ?? 0) - (this.hasV ? this.size : 0) - th)
     this.moveThumb((to || 0) * this.ratioH)
   }
   scrollXTo(to?: number): void {
@@ -553,6 +557,7 @@ export class Scroller extends CompElem implements IColorable {
     if (tw === 0) return;
 
     this.draggingThumb = this.thumbH
+    this.totalLen = Math.max(0, (this.renderRoot?.offsetWidth ?? 0) - (this.hasH ? this.size : 0) - tw)
     this.moveThumb((to || 0) * this.ratioW)
   }
   onTop() {

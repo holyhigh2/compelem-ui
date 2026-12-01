@@ -36,4 +36,20 @@ describe('ce-stat 趋势箭头', () => {
     const span = host.querySelector('ce-stat')!.shadowRoot!.querySelector('.ce-stat-trend')!
     expect(span.style.display).toBe('none')
   })
+
+  it('渲染图标与 footer 插槽，并暴露可覆盖的 parts', async () => {
+    const host = mount(`<ce-stat title="总量" value="1" pattern="">
+      <span slot="icon">图标</span><span slot="footer">较上月 +1</span>
+    </ce-stat>`)
+    await flush()
+    const root = host.querySelector('ce-stat')!.shadowRoot!
+    const iconSlot = root.querySelector('slot[name="icon"]') as HTMLSlotElement
+    const footerSlot = root.querySelector('slot[name="footer"]') as HTMLSlotElement
+    expect(iconSlot.assignedElements()[0].textContent).toBe('图标')
+    expect(footerSlot.assignedElements()[0].textContent).toBe('较上月 +1')
+    expect(root.querySelector('[part="icon"]')).not.toBeNull()
+    expect(root.querySelector('[part="title"]')).not.toBeNull()
+    expect(root.querySelector('[part="value"]')).not.toBeNull()
+    expect(root.querySelector('[part="footer"]')).not.toBeNull()
+  })
 })

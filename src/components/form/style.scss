@@ -27,10 +27,19 @@
 }
 
 .ce-form {
+  display: var(--ce-form-display, block);
+  grid-template-columns: var(--ce-form-columns, none);
+  // grid/flex 下默认给一档间距：原来 hardcode 0 会让切到 grid 的表单项贴在一起，
+  // 且调用方无法在 shadowRoot 外覆盖（::slotted 特异性不足）。block 下 gap 不生效，
+  // 故对默认布局零影响。inline 布局自带 item margin-right，见下方 layout-inline 覆写。
+  gap: var(--ce-form-gap, var(--ce-spacing-md));
+
   &-item {
     .ce-form-form-item-label {
       display: inline-block;
-      font-size: var(--ce-font-sm);
+      // 标签字号改为可覆盖；缺省仍走 --ce-font-sm，保持原有观感。
+      // 应用层可用 --ce-form-label-size 把标签压到与紧凑控件相称的档位。
+      font-size: var(--ce-form-label-size, var(--ce-font-sm));
     }
 
     .ce-form-form-item-wrapper {
@@ -83,6 +92,8 @@
 
   &.layout-inline {
     display: inline-flex;
+    // inline 布局每个 item 自带 margin-right，避免与 grid gap 叠加成双倍间距
+    gap: 0;
   }
 
   &-control {

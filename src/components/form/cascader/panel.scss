@@ -1,0 +1,165 @@
+// 级联面板样式。
+//
+// 面板会被 ce-overlay 传送到 document.body（脱离 ce-cascader 的 shadow root），
+// 因此本文件必须以 Csscope.GLOBAL 注入，否则组件 scoped 样式无法命中面板，
+// 列表会退化成浏览器默认的 ul/li 样式（竖排 + 圆点）。
+.ce-cascader {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.ce-cascader-columns {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ce-cascader-column {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 9.5rem;
+  max-width: 16rem;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+  border-right: 1px solid var(--ce-color-border-tertiary);
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.ce-cascader-option {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--ce-round-control, 4px);
+  color: var(--ce-color-text);
+  font-size: var(--ce-font-sm);
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    background-color: var(--ce-color-gray-100);
+  }
+
+  &.is-active,
+  &.is-cursor {
+    color: var(--ce-color-primary);
+    background-color: var(--ce-color-sky-100);
+    font-weight: 600;
+  }
+
+  &.is-disabled {
+    // --ce-color-disabled 是 gray-50，作为文字色几乎不可见，禁用项用描述色
+    color: var(--ce-color-text-desc);
+    cursor: not-allowed;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.ce-cascader-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ce-cascader-arrow {
+  flex: none;
+  color: var(--ce-color-placeholder);
+}
+
+.ce-cascader-option.is-active .ce-cascader-arrow,
+.ce-cascader-option.is-cursor .ce-cascader-arrow {
+  color: currentColor;
+}
+
+// 复选框复用 ce-checkbox（自带勾选/半选样式），这里只负责行内对齐
+.ce-cascader-check {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.ce-cascader-search {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ce-cascader-search-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--ce-round-control, 4px);
+  color: var(--ce-color-text);
+  font-size: var(--ce-font-sm);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--ce-color-gray-100);
+  }
+
+  &.is-disabled {
+    // --ce-color-disabled 是 gray-50，作为文字色几乎不可见，禁用项用描述色
+    color: var(--ce-color-text-desc);
+    cursor: not-allowed;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.ce-cascader-search-sep {
+  color: var(--ce-color-text-secondary);
+}
+
+.ce-cascader-search-label.is-match {
+  color: var(--ce-color-primary);
+  font-weight: 600;
+}
+
+.ce-cascader-footer {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 6px 4px 2px;
+  margin-top: 4px;
+  border-top: 1px solid var(--ce-color-border-tertiary);
+}
+
+.ce-cascader-confirm {
+  height: 1.75rem;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: var(--ce-round-control, 4px);
+  background-color: var(--ce-color-primary);
+  color: #fff;
+  font-size: var(--ce-font-sm);
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+}

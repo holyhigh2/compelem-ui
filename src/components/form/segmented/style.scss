@@ -1,7 +1,7 @@
 @use "../../../css/functions" as fn;
 
 :host(ce-segmented) {
-  display: inline-block;
+  display: inline-flex;
   vertical-align: middle;
 }
 
@@ -14,10 +14,19 @@
   position: relative;
   display: inline-flex;
   box-sizing: border-box;
-  padding: 3px;
-  border-radius: var(--ce-round-md, 0.35rem);
+  // 轨道内缩：滑块与轨道之间的一圈缝隙，属于「物理精度」，固定 px 不随字号缩放。
+  --ce-segmented-inset: 3px;
+  padding: var(--ce-segmented-inset);
+  border-radius: var(--ce-role-radius, var(--ce-round-control));
   background-color: var(--ce-color-bg-secondary);
-  font-size: var(--ce-font-sm);
+  font-size: var(--ce-control-font-size);
+
+  &:not(.is-vertical):not(.is-stacked) {
+    // 高度下限按内容推导：行盒 1.7em（= 1.25 行高 + 上下各 .225em，汉字光学留白约 .35em）
+    // 再加两侧内缩。control-height 已经更高时（md/lg/xl）保持原值，只有 xs/sm 被托底，
+    // 因此既不会让中文标签贴边，也不会改变大档的密度。
+    height: var(--ce-segmented-height, max(var(--ce-control-height), calc(1.7em + 2 * var(--ce-segmented-inset))));
+  }
 
   &.is-block {
     display: flex;
@@ -31,18 +40,19 @@
   }
 }
 
-// 滑块：绝对定位，尺寸/位移由组件按等宽分段计算成百分比写进 inline style。
-// 挂在 .ce-segmented-items 上，百分比基准 = 内容区（扣除 .ce-segmented 的 padding），
-// 因此滑块与选项格子严格同宽同位；水平态用 left/width + height:100%，垂直态用 top/height + width:100%。
-// 两条轴都由 inline style 显式给全（含 top/left 归零），不留 bottom/right，
-// 这样绝对定位不会进入 over-constrained 分支，水平/垂直共用同一套 transition。
+// 滑块：绝对定位，尺寸/位移由组件按选中项的**实测几何**写成 px inline style。
+// 选项允许因 --ce-segmented-item-min-width:fit-content 而不等宽，等分百分比会错位，
+// 因此不再用百分比；挂载后与选项尺寸变化时（ResizeObserver）重新对齐。
+// 水平态给 left/width + height:100%，垂直态给 top/height + width:100%，两条轴都显式写全。
 .ce-segmented-thumb {
   position: absolute;
   top: 0;
   left: 0;
   width: 0;
   height: 0;
-  border-radius: calc(var(--ce-round-md, 0.35rem) - 2px);
+  // 首次对齐前不可见，等组件写入实测位置后再显示，避免先闪一下错位滑块。
+  opacity: 0;
+  border-radius: calc(var(--ce-role-radius, var(--ce-round-control)) - var(--ce-segmented-inset));
   // 选中块是「自容器浮起」的表面：浅色下白、暗色下比轨道亮一档；阴影首位挂
   // --ce-shadow-ring，暗色下由它出 1px 白色描边（纯黑投影在深色底上不可见）。
   background-color: var(--ce-segmented-thumb-bg, var(--ce-color-bg-elevated));
@@ -60,6 +70,10 @@
   flex: 1;
   min-width: 0;
 
+  .ce-segmented:not(.is-vertical):not(.is-stacked) & {
+    height: 100%;
+  }
+
   // 垂直排列：主轴由水平改为垂直，滑块位移轴随之从 left/width 换成 top/height（见 .ce-segmented-thumb）
   .is-vertical & {
     flex-direction: column;
@@ -74,9 +88,11 @@
   justify-content: center;
   gap: 0.375rem;
   flex: 1 1 0;
-  min-width: 0;
-  padding: 0.3125rem 0.75rem;
-  border-radius: calc(var(--ce-round-md, 0.35rem) - 2px);
+  // 默认 0（等分、可收缩）保持既有观感；中文标签被截断时可传
+  // --ce-segmented-item-min-width:fit-content 让每项至少容纳自身文字。
+  min-width: var(--ce-segmented-item-min-width, 0);
+  padding: 0 .75em;
+  border-radius: calc(var(--ce-role-radius, var(--ce-round-control)) - var(--ce-segmented-inset));
   color: var(--ce-color-text-secondary);
   white-space: nowrap;
   cursor: pointer;
@@ -198,28 +214,15 @@
   text-overflow: ellipsis;
 }
 
-// 尺寸档位：通过 size prop 落到宿主属性，由 Appearance 基类写入 --size 变量；
-// 这里用宿主 class 上的尺寸覆盖（size 取值 lg/md/sm/xs）。
-:host([size="lg"]) .ce-segmented {
-  font-size: var(--ce-font-md);
-
-  .ce-segmented-item {
-    padding: 0.5rem 1rem;
-  }
+// 尺寸档位只调整水平留白；字号与高度由 AppearanceElem 统一发布。
+:host([size="lg"]) .ce-segmented-item {
+  padding-inline: 1em;
 }
 
-:host([size="sm"]) .ce-segmented {
-  font-size: var(--ce-font-xs);
-
-  .ce-segmented-item {
-    padding: 0.25rem 0.625rem;
-  }
+:host([size="sm"]) .ce-segmented-item {
+  padding-inline: .625em;
 }
 
-:host([size="xs"]) .ce-segmented {
-  font-size: var(--ce-font-xs);
-
-  .ce-segmented-item {
-    padding: 0.125rem 0.5rem;
-  }
+:host([size="xs"]) .ce-segmented-item {
+  padding-inline: .5em;
 }

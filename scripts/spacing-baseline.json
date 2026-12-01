@@ -1,0 +1,203 @@
+{
+  "_note": "由 scripts/check.mjs spacing --update 生成；数量增长即新增硬编码盒模型债务",
+  "files": {
+    "src/components/datadisplay/calendar/style.scss": {
+      "literal": 7
+    },
+    "src/components/datadisplay/card/style.scss": {
+      "literal": 2
+    },
+    "src/components/datadisplay/card-grid/CardGrid.ts": {
+      "literal": 1
+    },
+    "src/components/datadisplay/card-grid/CardGridBar.ts": {
+      "literal": 10
+    },
+    "src/components/datadisplay/card-grid/style.scss": {
+      "literal": 3
+    },
+    "src/components/datadisplay/panel/panelgroup.scss": {
+      "literal": 3
+    },
+    "src/components/datadisplay/portal/portal.scss": {
+      "literal": 18
+    },
+    "src/components/datadisplay/portal/PortalEditor.ts": {
+      "literal": 2
+    },
+    "src/components/datadisplay/portal/portalItem.scss": {
+      "literal": 9
+    },
+    "src/components/datadisplay/portal/portalWidget.scss": {
+      "literal": 6
+    },
+    "src/components/datadisplay/table/column.scss": {
+      "literal": 3
+    },
+    "src/components/datadisplay/table/Column.ts": {
+      "literal": 2
+    },
+    "src/components/datadisplay/table/ColumnConfigPane.ts": {
+      "literal": 18
+    },
+    "src/components/datadisplay/table/Editable.ts": {
+      "literal": 3
+    },
+    "src/components/datadisplay/table/editableStyle.scss": {
+      "literal": 2
+    },
+    "src/components/datadisplay/table/style.scss": {
+      "literal": 1
+    },
+    "src/components/datadisplay/table/TableBar.ts": {
+      "literal": 16
+    },
+    "src/components/datadisplay/tree/style.scss": {
+      "literal": 4
+    },
+    "src/components/feedback/message/style.scss": {
+      "literal": 6
+    },
+    "src/components/feedback/notification/style.scss": {
+      "literal": 5
+    },
+    "src/components/feedback/skeleton/style.scss": {
+      "literal": 9
+    },
+    "src/components/form/cascader/style.scss": {
+      "literal": 1
+    },
+    "src/components/form/checkbox/style.scss": {
+      "literal": 2
+    },
+    "src/components/form/combobox/Combobox.ts": {
+      "literal": 3
+    },
+    "src/components/form/FormItem.ts": {
+      "literal": 1
+    },
+    "src/components/form/input/input.scss": {
+      "literal": 6
+    },
+    "src/components/form/input/Input.ts": {
+      "literal": 1
+    },
+    "src/components/form/input/InputColor.ts": {
+      "literal": 1
+    },
+    "src/components/form/input/InputDate.ts": {
+      "literal": 3
+    },
+    "src/components/form/input/InputDateRange.ts": {
+      "literal": 5
+    },
+    "src/components/form/input/InputOTP.ts": {
+      "literal": 1
+    },
+    "src/components/form/input/InputTime.ts": {
+      "literal": 2
+    },
+    "src/components/form/input/style.scss": {
+      "literal": 1
+    },
+    "src/components/form/picker/PickerBase.ts": {
+      "literal": 3
+    },
+    "src/components/form/radio/style.scss": {
+      "literal": 4
+    },
+    "src/components/form/segmented/style.scss": {
+      "literal": 6
+    },
+    "src/components/form/slider/style.scss": {
+      "literal": 2
+    },
+    "src/components/form/style.scss": {
+      "literal": 5
+    },
+    "src/components/form/toggle/style.scss": {
+      "literal": 3
+    },
+    "src/components/form/tree-picker/style.scss": {
+      "literal": 1
+    },
+    "src/components/form/upload/style.scss": {
+      "literal": 2
+    },
+    "src/components/icons_images/avatar/style.scss": {
+      "literal": 1
+    },
+    "src/components/layout/container/Aside.ts": {
+      "literal": 1
+    },
+    "src/components/layout/divider/style.scss": {
+      "literal": 1
+    },
+    "src/components/layout/list/style-header.scss": {
+      "literal": 2
+    },
+    "src/components/layout/list/style-item.scss": {
+      "literal": 3
+    },
+    "src/components/nav/commandpalette/style.scss": {
+      "literal": 1
+    },
+    "src/components/nav/dropdown/Dropdown.ts": {
+      "literal": 5
+    },
+    "src/components/nav/menu/style.scss": {
+      "literal": 22
+    },
+    "src/components/nav/nav/style.scss": {
+      "literal": 5
+    },
+    "src/components/nav/navbar/style.scss": {
+      "literal": 3
+    },
+    "src/components/nav/tabs/style.scss": {
+      "literal": 2
+    },
+    "src/components/overlays/drawer/style.scss": {
+      "literal": 26
+    },
+    "src/components/overlays/modals/Alert.ts": {
+      "literal": 1
+    },
+    "src/components/overlays/modals/Confirm.ts": {
+      "literal": 1
+    },
+    "src/components/overlays/modals/Prompt.ts": {
+      "literal": 1
+    },
+    "src/components/overlays/overlay/style.scss": {
+      "literal": 1
+    },
+    "src/components/overlays/popconfirm/style.scss": {
+      "literal": 7
+    },
+    "src/components/overlays/tooltip/style.scss": {
+      "literal": 2
+    },
+    "src/components/picker/colorpicker/style.scss": {
+      "literal": 7
+    },
+    "src/components/picker/datepicker/YearMonthPanel.ts": {
+      "literal": 1
+    },
+    "src/components/picker/datepicker/yearStyle.scss": {
+      "literal": 1
+    },
+    "src/components/picker/listpicker/ListPicker.ts": {
+      "literal": 1
+    },
+    "src/components/picker/listpicker/style.scss": {
+      "literal": 3
+    },
+    "src/components/picker/timepicker/TimePicker.ts": {
+      "literal": 1
+    },
+    "src/css/_component.scss": {
+      "literal": 5
+    }
+  }
+}

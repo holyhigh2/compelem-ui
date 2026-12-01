@@ -29,7 +29,9 @@
     }
     &1 {
       font-size: calc(var(--ce-font-base) * 3);
-      line-height: 1rem;
+      // 与 heading level=1 对齐：3rem 字号必须配 3.5rem 行盒，
+      // 原 1rem 小于字号本身，多行时字行会互相压叠。
+      line-height: 3.5rem;
     }
   }
 }

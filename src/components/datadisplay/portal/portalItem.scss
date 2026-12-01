@@ -15,7 +15,7 @@
   // 边框可按 item 关掉（--ce-portal-widget-border: none）
   background: var(--ce-portal-widget-bg, var(--ce-color-bg));
   border: var(--ce-portal-widget-border, 1px solid var(--ce-color-border-secondary));
-  border-radius: var(--ce-round-md, 8px);
+  border-radius: var(--ce-role-radius, var(--ce-round-panel));
   transition: box-shadow 0.15s, border-color 0.15s;
 }
 
@@ -83,10 +83,10 @@
   padding: 0 6px;
   font-size: 11px; // font-allow 徽标文字，装饰性（契约第 3 条）
   line-height: 16px;
-  border-radius: var(--ce-round-xs, 4px);
-  color: #b54708;
-  background: #fffaeb;
-  border: 1px solid #fedf89;
+  border-radius: var(--ce-round-sm);
+  color: var(--ce-color-warning);
+  background: var(--ce-color-warning-light);
+  border: 1px solid rgb(var(--ce-color-warning-rgb) / 0.35);
 }
 
 // 内容区：等效于原来的 ce-portal-widget-editor 外框（is-plain）+ body
@@ -140,7 +140,7 @@
     position: absolute;
     inset: 8px;
     border: 1px dashed var(--ce-color-border-tertiary, #e4e7ec);
-    border-radius: var(--ce-round-sm, 6px);
+    border-radius: max(0px, calc(var(--ce-role-radius, var(--ce-round-panel)) - 8px));
     pointer-events: none;
   }
 }

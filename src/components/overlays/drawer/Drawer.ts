@@ -35,6 +35,11 @@ import style from "./style.scss?tmpl";
  *  height {string} 任何合法的css height值，默认100%。仅 top/bottom 方向生效（主轴厚度）；横轴恒撑满视口
  *  placement {string} 显示位置 top/right/bottom/left，默认right
  *
+ * @cssvars
+ *  --ce-drawer-head-display 头部显示方式，默认 flex
+ *  --ce-drawer-body-padding 主体内边距，默认 12px 16px
+ *  --ce-drawer-shadow 抽屉阴影
+ *
  * @slots
  *  default 弹框内容
  *  title 标题
@@ -56,6 +61,7 @@ export class Drawer extends CompElem {
   @prop esc = true;
   @prop round = false;
   @prop showClose = true;
+  @prop({ type: String }) size = "md";
   @prop({ type: String }) title: string;
   @prop({ type: Boolean, model: true }) visible = false;
 
@@ -168,7 +174,7 @@ export class Drawer extends CompElem {
       () => h`<ce-button
               class="ce-drawer-close ce-btn-close"
               appearance="subtle"
-              size="md"
+              .size="${this.size}"
               .icon="${Close}"
               title="关闭"
               @click="${this.onClose}"

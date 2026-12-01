@@ -51,7 +51,7 @@
     .ce-scrollbar-thumb {
       width: 6px;
       height: 40px;
-      border-radius: 3px;
+      border-radius: var(--ce-round-pill);
       background: var(--ce-color-border);
       opacity: 0.4;
       cursor: grab;

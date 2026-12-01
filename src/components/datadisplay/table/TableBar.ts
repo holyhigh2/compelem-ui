@@ -1,6 +1,7 @@
-import { CompElem, computed, createRef, css, csscope, Csscope, forEach, h, ifTrue, prop, query, show, state, styles, tag, Template } from "compelem";
+import { CompElem, computed, createRef, css, csscope, Csscope, forEach, h, ifTrue, prop, query, show, state, styles, tag, Template, watch } from "compelem";
 import { every, flatMap, identity, includes, isArray, isBoolean, isEmpty, isObject, join, last, map, parseJSON, range, remove, size, some, startsWith } from "myfx";
 import uii from "uiik";
+import { CONTROL_SIZE_TOKENS } from "../../../base/Appearance";
 import { syncFilterPaneActive } from "../../../base/BarActions";
 import { SortType } from "../../../constants";
 import { tooltip } from "../../../directives/tooltip/Tooltip";
@@ -42,7 +43,7 @@ export class TableBar extends CompElem {
     return css`
         /* 工具栏是密度上下文：内部控件未显式给字号时按正文档继承 */
         ce-table-bar {
-          font-size: var(--ce-font-md);
+          font-size: var(--ce-control-font-size, var(--ce-font-md));
         }
         .uii-sortable-active{
           color:red;
@@ -56,6 +57,13 @@ export class TableBar extends CompElem {
   @prop compact = false
   @prop size = 'md'
   @prop({ type: [Array, Boolean] }) controls: Array<string> | boolean = true
+
+  @watch("size", { immediate: true })
+  watchSize(nv: string) {
+    const tokens = CONTROL_SIZE_TOKENS[nv as keyof typeof CONTROL_SIZE_TOKENS] || CONTROL_SIZE_TOKENS.md
+    this.style.setProperty("--ce-control-font-size", tokens.font)
+    this.style.setProperty("--ce-control-height", tokens.height)
+  }
 
   @state fixedPropList: string[] = []
   @state tableFields: Record<string, any>[] = []

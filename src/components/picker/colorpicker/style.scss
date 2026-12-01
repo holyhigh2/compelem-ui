@@ -54,9 +54,9 @@
         // top: 100%;
         width: 8px;
         height: 8px;
-        background: #000;
-        border: 2px solid #fff;
-        border-radius: 999px;
+        background: #000; // color-allow 取色器手柄：黑白与主题无关
+        border: 2px solid #fff; // color-allow 同上
+        border-radius: var(--ce-round-pill);
         box-shadow: 0 0 3px #000;
       }
     }
@@ -112,9 +112,9 @@
       height: 3px;
       width: 120%;
       margin-left: -10%;
-      background: #fff;
+      background: #fff; // color-allow 色相滑块标线：黑白与主题无关
       box-shadow: 0 0 3px #000;
-      border-radius: 999px;
+      border-radius: var(--ce-round-pill);
     }
   }
 

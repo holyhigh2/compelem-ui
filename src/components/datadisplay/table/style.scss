@@ -3,6 +3,7 @@
 
 :host {
   display: block;
+  font-size: var(--ce-control-font-size, var(--ce-font-md));
   --table-color-border: var(--ce-color-border-secondary);
   --table-color-highlight: rgb(var(--ce-color-text-rgb) / 0.06);
   --table-color-border-fixed: var(--ce-color-border);
@@ -80,11 +81,22 @@
   }
 
   .ce-table-head {
+    position: relative;
     overflow: hidden;
     transition: box-shadow 0.3s;
     z-index: 2;
-    border-bottom: thin solid var(--table-color-border);
     display: none;
+
+    // 表头线不参与布局，避免 headerHeight 额外叠加一个边框高度。
+    &::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      border-top: thin solid var(--table-color-border);
+      pointer-events: none;
+    }
 
     &.ce-table-shadow {
       box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
@@ -146,7 +158,7 @@
     }
 
     ::slotted(ce-column-foot) {
-      font-size: var(--ce-font-md);
+      font-size: var(--ce-control-font-size, var(--ce-font-md));
     }
   }
 
@@ -333,13 +345,13 @@
   &.is-show-column-line {
     .ce-table-row {
       .ce-table-cell {
-        border-right: var(--table-column-border-right);
+        border-right: var(--table-column-border-right, 1px solid var(--ce-color-border-secondary));
       }
     }
 
     ::slotted(ce-column),
     ::slotted(ce-column-foot) {
-      border-right: var(--table-column-border-right);
+      border-right: var(--table-column-border-right, 1px solid var(--ce-color-border-secondary));
     }
   }
 
@@ -438,6 +450,7 @@
 
 .ce-table-cell {
   position: relative;
+  box-sizing: border-box;
   overflow: hidden;
   content-visibility: auto;
 
@@ -598,8 +611,8 @@
 
         ce-avatar {
           &::part(icon) {
-            color: #888;
-            background: #ddd;
+            color: var(--ce-color-text-desc);
+            background: var(--ce-color-border-secondary);
           }
 
           margin-right: var(--ce-spacing-sm);

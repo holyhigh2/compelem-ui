@@ -133,7 +133,7 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       this.contextMenu.setItems(getContextMenuItems(this as any))
 
       let showMenu = true;
-      this.emit('contextmenu', { items: this.contextMenu.itemList, cells: this.__selectedCells, cancel: () => { showMenu = false } }, { event: e })
+      this.emit('contextmenu', { items: this.contextMenu.itemList, cells: this.__selectedCells, cancel: () => { showMenu = false } }, e)
       if (showMenu) {
         this.onStartSelect(e)
         this.contextMenu.open(e)

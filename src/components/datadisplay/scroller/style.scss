@@ -85,6 +85,10 @@
     }
   }
 
+  &.is-scroll-hidden .ce-scroller-scroll-bar {
+    display: none;
+  }
+
   &.is-auto-hide {
     &:not(.dragging) {
       .ce-scroller-scroll-bar {

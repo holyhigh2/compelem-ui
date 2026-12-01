@@ -8,11 +8,14 @@ import type { Aside as CeAside } from '../components/layout/container/Aside';
 import type { Avatar as CeAvatar } from '../components/icons_images/avatar/Avatar';
 import type { AvatarGroup as CeAvatarGroup } from '../components/icons_images/avatar/AvatarGroup';
 import type { Badge as CeBadge } from '../components/feedback/badge/Badge';
-import type { Board as CeBoard } from '../components/datadisplay/board/Board';
-import type { BoardBar as CeBoardBar } from '../components/datadisplay/board/BoardBar';
+import type { Breadcrumb as CeBreadcrumb } from '../components/nav/breadcrumb/Breadcrumb';
 import type { Button as CeButton } from '../components/button/Button';
 import type { ButtonGroup as CeButtonGroup } from '../components/button/ButtonGroup';
+import type { Calendar as CeCalendar } from '../components/datadisplay/calendar/Calendar';
 import type { Card as CeCard } from '../components/datadisplay/card/Card';
+import type { CardGrid as CeCardGrid } from '../components/datadisplay/card-grid/CardGrid';
+import type { CardGridBar as CeCardGridBar } from '../components/datadisplay/card-grid/CardGridBar';
+import type { Cascader as CeCascader } from '../components/form/cascader/Cascader';
 import type { Checkbox as CeCheckbox } from '../components/form/checkbox/Checkbox';
 import type { CheckboxGroup as CeCheckboxGroup } from '../components/form/checkbox/CheckboxGroup';
 import type { Col as CeCol } from '../components/layout/grid/Col';
@@ -73,6 +76,7 @@ import type { Overlay as CeOverlay } from '../components/overlays/overlay/Overla
 import type { Pagination as CePagination } from '../components/nav/pagination/Pagination';
 import type { Panel as CePanel } from '../components/datadisplay/panel/Panel';
 import type { PanelGroup as CePanelGroup } from '../components/datadisplay/panel/PanelGroup';
+import type { Popconfirm as CePopconfirm } from '../components/overlays/popconfirm/Popconfirm';
 import type { Portal as CePortal } from '../components/datadisplay/portal/Portal';
 import type { PortalEditor as CePortalEditor } from '../components/datadisplay/portal/PortalEditor';
 import type { PortalItem as CePortalItem } from '../components/datadisplay/portal/PortalItem';
@@ -92,6 +96,7 @@ import type { SkeletonLoader as CeSkeletonLoader } from '../components/feedback/
 import type { Slider as CeSlider } from '../components/form/slider/Slider';
 import type { Spacer as CeSpacer } from '../components/layout/spacer/Spacer';
 import type { Stat as CeStat } from '../components/datadisplay/stat/Stat';
+import type { Steps as CeSteps } from '../components/nav/steps/Steps';
 import type { SvgThumb as CeSvgThumb } from '../components/icons_images/svgthumb/SvgThumb';
 import type { Tab as CeTab } from '../components/nav/tabs/Tab';
 import type { Table as CeTable } from '../components/datadisplay/table/Table';
@@ -103,6 +108,8 @@ import type { Toggle as CeToggle } from '../components/form/toggle/Toggle';
 import type { Toolbar as CeToolbar } from '../components/datadisplay/toolbar/Toolbar';
 import type { Tooltip as CeTooltip } from '../components/overlays/tooltip/Tooltip';
 import type { Tree as CeTree } from '../components/datadisplay/tree/Tree';
+import type { TreePicker as CeTreePicker } from '../components/form/tree-picker/TreePicker';
+import type { Upload as CeUpload } from '../components/form/upload/Upload';
 import type { YearMonthPanel as CeYearMonthPanel } from '../components/picker/datepicker/YearMonthPanel';
 
 declare global {
@@ -114,11 +121,14 @@ declare global {
   'ce-avatar': CeAvatar;
   'ce-avatar-group': CeAvatarGroup;
   'ce-badge': CeBadge;
-  'ce-board': CeBoard;
-  'ce-board-bar': CeBoardBar;
+  'ce-breadcrumb': CeBreadcrumb;
   'ce-button': CeButton;
   'ce-button-group': CeButtonGroup;
+  'ce-calendar': CeCalendar;
   'ce-card': CeCard;
+  'ce-card-grid': CeCardGrid;
+  'ce-card-grid-bar': CeCardGridBar;
+  'ce-cascader': CeCascader;
   'ce-checkbox': CeCheckbox;
   'ce-checkbox-group': CeCheckboxGroup;
   'ce-col': CeCol;
@@ -179,6 +189,7 @@ declare global {
   'ce-pagination': CePagination;
   'ce-panel': CePanel;
   'ce-panel-group': CePanelGroup;
+  'ce-popconfirm': CePopconfirm;
   'ce-portal': CePortal;
   'ce-portal-editor': CePortalEditor;
   'ce-portal-item': CePortalItem;
@@ -198,6 +209,7 @@ declare global {
   'ce-slider': CeSlider;
   'ce-spacer': CeSpacer;
   'ce-stat': CeStat;
+  'ce-steps': CeSteps;
   'ce-svg-thumb': CeSvgThumb;
   'ce-tab': CeTab;
   'ce-table': CeTable;
@@ -209,6 +221,8 @@ declare global {
   'ce-toolbar': CeToolbar;
   'ce-tooltip': CeTooltip;
   'ce-tree': CeTree;
+  'ce-tree-picker': CeTreePicker;
+  'ce-upload': CeUpload;
   'ce-year-month-panel': CeYearMonthPanel;
   }
 }
@@ -218,19 +232,44 @@ export interface CeAlertEvents {
   'confirm': CustomEvent<Record<string, any>>;
 }
 
-export interface CeBoardEvents {
-  'clickcard': CustomEvent<Record<string, any>>;
+export interface CeBreadcrumbEvents {
+  'click': CustomEvent<Record<string, any>>;
+}
+
+export interface CeButtonGroupEvents {
+  'change': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
+}
+
+export interface CeCalendarEvents {
+  'change': CustomEvent<Record<string, any>>;
+  'dayclick': CustomEvent<Record<string, any>>;
+  'daymore': CustomEvent<Record<string, any>>;
+  'eventclick': CustomEvent<Record<string, any>>;
+  'monthchange': CustomEvent<Record<string, any>>;
+  'update:month': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
+}
+
+export interface CeCardGridEvents {
+  'cardclick': CustomEvent<Record<string, any>>;
   'columnhide': CustomEvent<Record<string, any>>;
   'configchange': CustomEvent<Record<string, any>>;
   'fieldchange': CustomEvent<Record<string, any>>;
   'load': CustomEvent<Record<string, any>>;
   'ready': CustomEvent<Record<string, any>>;
-  'rendertitle': CustomEvent<Record<string, any>>;
+  'rendercardtitle': CustomEvent<Record<string, any>>;
   'scrollend': CustomEvent<Record<string, any>>;
 }
 
-export interface CeButtonGroupEvents {
+export interface CeCascaderEvents {
+  'blur': CustomEvent<Record<string, any>>;
   'change': CustomEvent<Record<string, any>>;
+  'clear': CustomEvent<Record<string, any>>;
+  'close': CustomEvent<Record<string, any>>;
+  'expand': CustomEvent<Record<string, any>>;
+  'focus': CustomEvent<Record<string, any>>;
+  'open': CustomEvent<Record<string, any>>;
   'update:value': CustomEvent<Record<string, any>>;
 }
 
@@ -339,6 +378,7 @@ export interface CeEditableEvents {
   'currentchange': CustomEvent<Record<string, any>>;
   'detailclick': CustomEvent<Record<string, any>>;
   'doextstats': CustomEvent<Record<string, any>>;
+  'expandchange': CustomEvent<Record<string, any>>;
   'fillcolorchange': CustomEvent<Record<string, any>>;
   'filterchange': CustomEvent<Record<string, any>>;
   'firstfilled': CustomEvent<Record<string, any>>;
@@ -357,6 +397,7 @@ export interface CeEditableEvents {
   'sort': CustomEvent<Record<string, any>>;
   'sortchange': CustomEvent<Record<string, any>>;
   'span': CustomEvent<Record<string, any>>;
+  'viewchange': CustomEvent<Record<string, any>>;
 }
 
 export interface CeEmptyEvents {
@@ -434,8 +475,12 @@ export interface CeInputOtpEvents {
 }
 
 export interface CeInputTagEvents {
+  'blur': CustomEvent<Record<string, any>>;
   'clear': CustomEvent<Record<string, any>>;
   'close': CustomEvent<Record<string, any>>;
+  'focus': CustomEvent<Record<string, any>>;
+  'input': CustomEvent<Record<string, any>>;
+  'keydown': CustomEvent<Record<string, any>>;
   'update:value': CustomEvent<Record<string, any>>;
 }
 
@@ -487,6 +532,10 @@ export interface CeNavEvents {
   'select': CustomEvent<Record<string, any>>;
 }
 
+export interface CeNavbarEvents {
+  'select': CustomEvent<Record<string, any>>;
+}
+
 export interface CeNotificationEvents {
   'close': CustomEvent<Record<string, any>>;
 }
@@ -514,6 +563,14 @@ export interface CePanelEvents {
 export interface CePanelGroupEvents {
   'change': CustomEvent<Record<string, any>>;
   'update:value': CustomEvent<Record<string, any>>;
+}
+
+export interface CePopconfirmEvents {
+  'cancel': CustomEvent<Record<string, any>>;
+  'close': CustomEvent<Record<string, any>>;
+  'confirm': CustomEvent<Record<string, any>>;
+  'open': CustomEvent<Record<string, any>>;
+  'update:visible': CustomEvent<Record<string, any>>;
 }
 
 export interface CePortalEvents {
@@ -568,6 +625,12 @@ export interface CeSliderEvents {
   'update:value': CustomEvent<Record<string, any>>;
 }
 
+export interface CeStepsEvents {
+  'change': CustomEvent<Record<string, any>>;
+  'select': CustomEvent<Record<string, any>>;
+  'update:current': CustomEvent<Record<string, any>>;
+}
+
 export interface CeTableEvents {
   'afterdostats': CustomEvent<Record<string, any>>;
   'alignchange': CustomEvent<Record<string, any>>;
@@ -584,6 +647,7 @@ export interface CeTableEvents {
   'currentchange': CustomEvent<Record<string, any>>;
   'detailclick': CustomEvent<Record<string, any>>;
   'doextstats': CustomEvent<Record<string, any>>;
+  'expandchange': CustomEvent<Record<string, any>>;
   'fillcolorchange': CustomEvent<Record<string, any>>;
   'filterchange': CustomEvent<Record<string, any>>;
   'firstfilled': CustomEvent<Record<string, any>>;
@@ -601,6 +665,7 @@ export interface CeTableEvents {
   'sort': CustomEvent<Record<string, any>>;
   'sortchange': CustomEvent<Record<string, any>>;
   'span': CustomEvent<Record<string, any>>;
+  'viewchange': CustomEvent<Record<string, any>>;
 }
 
 export interface CeTabsEvents {
@@ -631,6 +696,26 @@ export interface CeTreeEvents {
   'select': CustomEvent<Record<string, any>>;
 }
 
+export interface CeTreePickerEvents {
+  'blur': CustomEvent<Record<string, any>>;
+  'change': CustomEvent<Record<string, any>>;
+  'clear': CustomEvent<Record<string, any>>;
+  'close': CustomEvent<Record<string, any>>;
+  'expand': CustomEvent<Record<string, any>>;
+  'focus': CustomEvent<Record<string, any>>;
+  'open': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
+}
+
+export interface CeUploadEvents {
+  'change': CustomEvent<Record<string, any>>;
+  'clear': CustomEvent<Record<string, any>>;
+  'error': CustomEvent<Record<string, any>>;
+  'remove': CustomEvent<Record<string, any>>;
+  'select': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
+}
+
 export interface CeYearMonthPanelEvents {
   'change': CustomEvent<Record<string, any>>;
   'dblclick': CustomEvent<Record<string, any>>;
@@ -639,8 +724,11 @@ export interface CeYearMonthPanelEvents {
 /** 标签 → 自定义事件映射；配合 CeEventName / CeEventPayload 使用 */
 export interface CeEventsByTag {
   'ce-alert': CeAlertEvents;
-  'ce-board': CeBoardEvents;
+  'ce-breadcrumb': CeBreadcrumbEvents;
   'ce-button-group': CeButtonGroupEvents;
+  'ce-calendar': CeCalendarEvents;
+  'ce-card-grid': CeCardGridEvents;
+  'ce-cascader': CeCascaderEvents;
   'ce-checkbox': CeCheckboxEvents;
   'ce-checkbox-group': CeCheckboxGroupEvents;
   'ce-color-picker': CeColorPickerEvents;
@@ -676,11 +764,13 @@ export interface CeEventsByTag {
   'ce-menu': CeMenuEvents;
   'ce-message': CeMessageEvents;
   'ce-nav': CeNavEvents;
+  'ce-navbar': CeNavbarEvents;
   'ce-notification': CeNotificationEvents;
   'ce-overlay': CeOverlayEvents;
   'ce-pagination': CePaginationEvents;
   'ce-panel': CePanelEvents;
   'ce-panel-group': CePanelGroupEvents;
+  'ce-popconfirm': CePopconfirmEvents;
   'ce-portal': CePortalEvents;
   'ce-portal-editor': CePortalEditorEvents;
   'ce-prompt': CePromptEvents;
@@ -691,12 +781,15 @@ export interface CeEventsByTag {
   'ce-segmented': CeSegmentedEvents;
   'ce-select': CeSelectEvents;
   'ce-slider': CeSliderEvents;
+  'ce-steps': CeStepsEvents;
   'ce-table': CeTableEvents;
   'ce-tabs': CeTabsEvents;
   'ce-tag': CeTagEvents;
   'ce-toggle': CeToggleEvents;
   'ce-toolbar': CeToolbarEvents;
   'ce-tree': CeTreeEvents;
+  'ce-tree-picker': CeTreePickerEvents;
+  'ce-upload': CeUploadEvents;
   'ce-year-month-panel': CeYearMonthPanelEvents;
 }
 

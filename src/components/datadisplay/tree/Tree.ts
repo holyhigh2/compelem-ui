@@ -1,5 +1,5 @@
 import { classes, CompElem, computed, css, csscope, Csscope, debounced, emits, forEach, h, prop, query, state, styles, tag, Template, watch } from "compelem";
-import { arrayToTree, assign, concat, each, filterTree, findIndex, findTreeNode, get, isEmpty, isUndefined, map, range, remove, size, tail, test, toArray, trim, walkTree } from "myfx";
+import { arrayToTree, assign, each, filterTree, get, isEmpty, isUndefined, range, remove, size, tail, test, trim, walkTree } from "myfx";
 import { getBox } from "uiik";
 import { CaretDown, CaretRight, CaretUp, Drag, MoveIn } from "../../../icons/icons";
 import type { IconFactory } from "../../../icons/registry";
@@ -24,6 +24,7 @@ const ANIM_FALLBACK_MS = 300
 const ANIM_FALLBACK_EASING = 'ease'
 /** 快照有效期：重填迟迟没来就放弃动画，避免延迟填充误触发。 */
 const ANIM_SNAPSHOT_TTL = 600
+let nextTreeId = 0
 
 /** 解析 CSS 时间值（`0.3s` / `300ms`）为毫秒。 */
 function parseCssTime(raw: string) {
@@ -65,14 +66,18 @@ export enum CheckType {
  *  caretIcon {string|function} 折叠图标名（c-svg-xxx）或图标工厂，默认内置 CaretRight
  *  accordion {boolean} 手风琴模式，开启后同级只能展开一棵子树。默认false 【未实现】
  *  search {string} 搜索关键字，可过滤显示节点
- * 
+ *  selectedKey {string|number|null} 受控选中键
+ *  checkedKeys {Array<string|number>} 受控勾选键；省略时使用节点 checked 状态
+ *
  * @methods
  *  appendNode(parentNodeKey,data) 追加一个子节点，parentNode为null时，追加到根
  *  removeNode(data) 删除节点
  *  selectNode(key) 通过nodeKey选中节点
- *  setData(data) 重新设置tree数据
  *  getNode(key?):{node,data} 获取指定node或者当前选中node
- *  getCheckedKeys() 获取所有复选节点的key
+ *  getCheckedKeys(indeterminate?) 获取勾选键，默认不含半选，保留原始 key 类型
+ *  setCheckedKeys(keys) 设置勾选键，不反向触发事件
+ *  clearSelection() 清空选中态
+ *  revealNode(key) 展开祖先并定位选中节点，不反向触发事件
  *  setFormatter(formatter) 设置格式化器
  *  expandToLevel(number?) 展开树到指定级别，不传参展开全部
  *  collapseToLevel(number?) 折叠树到指定级别，不传参折叠全部
@@ -87,7 +92,7 @@ export enum CheckType {
  *  toggleCheckNodes(keys,checked) 选中/取消选中指定节点列表
  * @events
  *  nodeclick({node,data}) 点击节点时触发
- *  select({node,data}) 选中节点时触发，包含使用API选中
+ *  select({node,data}) 用户选中节点时触发；程序同步受控选中态不触发
  *  expand({node,data,expanded}) 节点展开/收起时触发，expanded=true 表示刚展开（异步加载子节点的入口）
  *  nodecontextmenu({node,data,event}) 在节点上右键时触发，规则见 ContextMenu 组件
  *  check({node,data,checked}) 节点选中状态变化时触发
@@ -115,8 +120,12 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   @prop hover = true;
   @prop clickType = "node";
   @prop showCheck = false;
-  @prop checkType = CheckType.Cascade;
+  @prop({ type: String }) checkType: CheckType = CheckType.Cascade;
   @prop search = '';
+  /** 受控选中键；null 清空选中。程序同步不会反向触发 select。 */
+  @prop({ type: [String, Number] }) selectedKey: string | number | null | undefined = undefined;
+  /** 受控勾选键；undefined 使用节点 checked/data 内部状态，null/数组执行协调。 */
+  @prop({ type: Array }) checkedKeys: Array<string | number> | undefined = undefined;
 
   @prop showDrag = false;
   @prop accordion = false;
@@ -143,7 +152,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   @state vScrollHeight: number = 0
 
   currentNodeId: string
-  @state activeNodeKey: string;
+  readonly treeId = `ce-tree-${++nextTreeId}`
+  @state activeNodeKey: string | number | null = null;
   @state draggingPreffix: string;
   /**
    * 本次拖拽最后进入的合法行内容元素。
@@ -179,6 +189,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   //disable
   _disabledNodeKeys: Set<string> = new Set()
   _disabledCheckboxNodeKeys: Set<string> = new Set()
+  /** 程序刷新 checkbox 时其 change 不得被当成用户勾选。 */
+  #syncingCheckbox = false
   /** nodeKey 字符串 → 数据节点；对外返回勾选结果时用它还原数据里的原始 key 类型 */
   #nodeByKey: Record<string, Record<string, any>> = {}
 
@@ -272,25 +284,47 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   @watch('data', { immediate: true, deep: true })
   watchData(nv: any, ov: any, srcChain: string, subNv: any) {
     const newSize = this.#buildIndex(nv)
-    walkTree(nv, (node) => {
-      let key = node[this.nodeKey]
-      if (node.checked) {
-        this._checkedNodeKeys.add(String(key))
-      }
-      if (node.disabled) {
-        this._disabledNodeKeys.add(String(key))
-      }
-      if (node.disabledCheckbox) {
-        this._disabledCheckboxNodeKeys.add(String(key))
-      }
+    this._disabledNodeKeys.clear()
+    this._disabledCheckboxNodeKeys.clear()
+    const checkedSeed: Array<string | number> = []
+    this.#walk(nv ?? [], (node) => {
+      const key = node[this.nodeKey]
+      if (node.checked) checkedSeed.push(key)
+      if (node.disabled) this._disabledNodeKeys.add(String(key))
+      if (node.disabledCheckbox) this._disabledCheckboxNodeKeys.add(String(key))
     })
-
-    if (this._lastDataSize !== newSize && this.renderRoot) {
+    // 数据重建后不能沿用上一棵树的 disabled/checked 残留；受控值优先于节点 checked。
+    this.#reconcileCheckedKeys(this.checkedKeys !== undefined ? this.checkedKeys ?? [] : checkedSeed)
+    this.#syncSelectedKey()
+    if (nv !== ov && this.renderRoot) {
       this.resetVirtualList()
-      // this.resetDefaultExpanded()
     }
     this._lastDataSize = newSize
     this.refreshRenderSeed = Math.random()
+  }
+
+  @watch('selectedKey')
+  watchSelectedKey() {
+    this.#syncSelectedKey()
+  }
+
+  @watch('checkedKeys')
+  watchCheckedKeys(nv: Array<string | number> | undefined) {
+    if (nv === undefined) return
+    this.#reconcileCheckedKeys(nv)
+    this.refreshRenderSeed = Math.random()
+    this.nextTick(() => this.resetVirtualList())
+  }
+
+  @watch('checkType')
+  watchCheckType() {
+    this.#reconcileCheckedKeys(this.getCheckedKeys(true))
+    this.refreshRenderSeed = Math.random()
+    this.nextTick(() => this.resetVirtualList())
+  }
+  /** 所有树遍历统一使用运行期 childrenKey；自定义字段不能退回默认 children。 */
+  #walk(data: any, callback: (node: any, parent: any, chain: any[], level: number, index: number) => boolean | number | void) {
+    walkTree(data, callback, { childrenKey: this.childrenKey })
   }
   /**
    * 整表重建 key/节点索引与父子关系，返回节点总数。
@@ -305,7 +339,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.nodeIdMap = new WeakMap()
     const descendantsMap = new WeakMap<Record<string, any>, Record<string, any>[]>()
     const parentMap = new WeakMap<Record<string, any>, Record<string, any>>()
-    walkTree(data, (node, parent, chain) => {
+    this.#walk(data, (node, parent, chain) => {
       size++
       const sk = String(node[this.nodeKey])
       this.#nodeByKey[sk] = node
@@ -328,6 +362,16 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.parentMap = parentMap
     return size
   }
+  @watch(['nodeKey', 'labelKey', 'childrenKey'])
+  watchKeyConfig() {
+    // data 与 key 配置常在同一个 updateProps 中写入；配置变化必须重建索引，
+    // 否则自定义 nodeKey/childrenKey 会沿用上一套键和层级。
+    this.watchData(this.data, null, '', undefined)
+    this._doFilter()
+    this.refreshRenderSeed = Math.random()
+    this.nextTick(() => this.resetVirtualList())
+  }
+
   @watch('search')
   watchSearch(v: any) {
     this._doFilter()
@@ -365,12 +409,12 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     <div role="tree" class="ce-tree" ${classes({
       "is-show-check": this.showCheck || this.hasAttribute('show-check'),
       "is-show-drag": this.showDrag || this.hasAttribute('show-drag')
-    })} tabindex="0" @resize.debounce="${this.onResize}" @dragleave="${this.onMouseleave}">
+    })} tabindex="0" aria-activedescendant="${this.activeDescendant}" @keydown="${this.onKeydown}" @resize.debounce="${this.onResize}" @dragleave="${this.onMouseleave}">
         <ce-scroller @scroll="${this.onScroll}" wheel-step="80" .s-width="${this.vScrollWidth}" .s-height="${this.vScrollHeight}">
           <ul class="ce-tree-container"  @mutate.child.debounce:100="${this.onListReady}">
             <li id="vpillar" ></li>
             ${forEach(range(this.vCachedRows), (data, i) => i, (data, i) => h`
-            <li part="node" @click="${this.onClick}" @contextmenu="${this.onContextMenu}" data-row-index="${i}" ${styles({ transform: `translateY(${i * this.rowHeight}px)` })}
+            <li part="node" role="treeitem" @click="${this.onClick}" @contextmenu="${this.onContextMenu}" data-row-index="${i}" ${styles({ transform: `translateY(${i * this.rowHeight}px)` })}
                 class="ce-tree-node" ${classes({
       [`ce-tree-hover-${this.clickType}`]: this.hover,
       "ce-tree-round": this.round,
@@ -382,7 +426,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
                   class="ce-tree-node-content"
                 >
                   <span class="ce-tree-caret" part=""><ce-icon style="display:none" .svg="${this.caretIconName}"></ce-icon></span>
-                  <span class="ce-tree-checkbox"><ce-checkbox @click.stop @change="${this.onCheck}"></ce-checkbox></span>
+                  <span class="ce-tree-checkbox"><ce-checkbox tabindex="-1" @click.stop @change="${this.onCheck}"></ce-checkbox></span>
                   <span class="ce-tree-dragflag" style="display:none" @mousedown="${this.onDragEmit}"><ce-icon .svg="${Drag}"></ce-icon></span>
                   <span class="ce-tree-label" part="node-label">
                   </span>
@@ -399,6 +443,9 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     `;
   }
   mounted(): void {
+    // 惰性升级时 immediate watch 可能早于外部 props 合并；挂载后按最终配置重建索引。
+    this.watchData(this.data, this.data, '', undefined)
+    this._doFilter()
     this.__updatableStyleDragging = this.insertStyleSheet(this.__getDraggingPreffixCss())
   }
   /**
@@ -469,7 +516,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     const td = arrayToTree(filterTreeData, this.nodeKey, 'pid', { childrenKey: this.childrenKey })
     // 命中路径上的父节点必须展开，否则折叠态的树搜出来只有根行
     const nextExpanded = { ...this.expandedIdMap }
-    walkTree(td, (node) => {
+    this.#walk(td, (node) => {
       if (!isEmpty(node[this.childrenKey])) {
         nextExpanded[node[this.nodeKey]] = true
       }
@@ -485,7 +532,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     if (this.defaultExpandAll) {
       this.expandToLevel(9999)
     } else {
-      walkTree(this.data, (node, parent, chain, level, index) => {
+      this.#walk(this.data, (node, parent, chain, level, index) => {
         if (!isEmpty(node[this.childrenKey])) {
           this.collapsedRootId[this.nodeIdMap.get(node)!] = true
         }
@@ -591,7 +638,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
    */
   __playRowAnims() {
     const snap = this.#animSnapshot
-    if (!snap) return
+    // jsdom/旧浏览器没有 Web Animations；没有动画能力时直接提交最终布局。
+    if (!snap || typeof Element.prototype.animate !== 'function') return
     // 两段**串行**：既有行先用 60% 时长让位，落位后新增子行再淡入剩余 40%。
     // `fill: 'backwards'` 让子行在整个 delay 期间保持 opacity 0 —— 默认 fill 下
     // delay 期是元素自然状态（完全不透明），会与仍在位移的旧行叠字。
@@ -647,7 +695,11 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   }
 
   /** 点击 caret 的入口：先取快照，再交给 mixin 切换展开态。 */
-  toggleExpand(node: Element) {
+  toggleExpand(node: Element | null) {
+    if (!node) return
+    const row = node.closest<HTMLElement>('.ce-tree-node')
+    const index = row ? parseInt(row.dataset.rowIndex!, 10) : NaN
+    if (Number.isInteger(index) && this._disabledNodeKeys.has(String(this.renderList[index]?.[this.nodeKey]))) return
     this.__captureAnim()
     // 在 mixin 切换之前取行数据：切换只改状态与类名，renderList 此刻仍与点击的行对齐。
     const rowEl = node.closest('[data-row-index]') as HTMLElement | null
@@ -831,6 +883,25 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     // 行元素可能处于回收/重建窗口（数据切换后 refreshView 仍持有旧引用），无子节点时跳过
     if (!nodeContent) return
     nodeContent.style.paddingLeft = (this.indent * level) + 'px'
+    const disabled = !!rowData && this._disabledNodeKeys.has(String(key))
+    // 虚拟行会跨树/搜索/滚动复用，disabled 类与 checkbox 必须每次从数据重置。
+    node.classList.toggle('ce-tree-disabled', disabled)
+    const checkbox = node.querySelector('.ce-tree-checkbox ce-checkbox') as Checkbox | null
+    if (checkbox) {
+      this.#syncingCheckbox = true
+      try {
+        checkbox.updateProps({ disabled: disabled || this._disabledCheckboxNodeKeys.has(String(key)) || (this.checkType === CheckType.Leaf && rowData && !isEmpty(rowData[this.childrenKey])) })
+        if (rowData) {
+          checkbox.toggleCheck(this._checkedNodeKeys.has(String(key)))
+          checkbox.setIndeterminate(this._indeterminateKeys.has(String(key)))
+        } else {
+          checkbox.toggleCheck(false)
+          checkbox.setIndeterminate(false)
+        }
+      } finally {
+        this.#syncingCheckbox = false
+      }
+    }
     //高亮 / 缩进线：虚拟列表的 li 会被复用，两者都必须在每次填充时重算
     node.classList.toggle('is-active',
       !!rowData && this.activeNodeKey != null && String(key) === String(this.activeNodeKey))
@@ -845,11 +916,22 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     if (!rowData) {
       content.textContent = ''
       node.dataset.nodeKey = ''
+      node.removeAttribute('id')
+      node.removeAttribute('aria-level')
+      node.removeAttribute('aria-expanded')
+      node.removeAttribute('aria-selected')
+      node.setAttribute('aria-disabled', 'true')
       return
     }
 
-    //disabled
-    node.classList.toggle('ce-tree-disabled', this._disabledNodeKeys.has(String(key)))
+    // ARIA 与数据同源更新，搜索/虚拟滚动复用行时不会留下上一节点的语义。
+    node.id = `${this.treeId}-${encodeURIComponent(String(key))}`
+    node.setAttribute('aria-level', String(level + 1))
+    node.setAttribute('aria-selected', String(this.activeNodeKey != null && String(key) === String(this.activeNodeKey)))
+    node.setAttribute('aria-disabled', String(disabled))
+    const hasChildren = !isEmpty(rowData[this.childrenKey])
+    if (hasChildren) node.setAttribute('aria-expanded', String(!!this.expandedIdMap[String(key)]))
+    else node.removeAttribute('aria-expanded')
 
     //填充行数据
     // 自定义节点内容统一走插槽：使用者用 ${slot(props => h`...`, 'cell')} 传入。
@@ -858,15 +940,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     let cellFn = this.slotHooks.cell
     //id
     node.dataset.nodeKey = key
-    //checkbox：行元素处于回收窗口时可能取不到复选框
-    let checkbox = node.querySelector('.ce-tree-checkbox ce-checkbox') as Checkbox | null
-    const ck = String(key)
-    checkbox?.toggleCheck(this._checkedNodeKeys.has(ck))
-    checkbox?.setIndeterminate(this._indeterminateKeys.has(ck))
-    if (checkbox && this._disabledCheckboxNodeKeys.has(ck)) {
-      checkbox.disabled = true
-    }
-
     content.innerHTML = cellFn ? nodesToHTML(this.getSubViewNodes(cellFn, rowData)) : this._setFormat(rowData, rowIndex)
   }
   /**
@@ -942,7 +1015,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   onContextMenu(e: PointerEvent) {
     if (!this.contextmenu) return;
     const t = e.target as HTMLElement
-    if (t.classList.contains("ce-tree-disabled")) return;
+    if (t.closest('.ce-tree-disabled')) return;
 
     let node: HTMLElement | null = t.closest('[data-row-index]');
     if (!node) return;
@@ -961,8 +1034,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     let t = e.target as HTMLElement;
     // 节点右侧的自定义操作（cell 插槽里的编辑/删除等）由宿主处理，不参与选中/勾选/展开
     if (t.closest('[data-tree-action]')) return;
-    if (t.classList.contains("ce-tree-disabled")) return;
-    let isCaret = t.classList.contains("ce-tree-caret");
+    if (t.closest('.ce-tree-disabled')) return;
+    let isCaret = !!t.closest('.ce-tree-caret');
 
     let node: HTMLElement | null = null;
     let clickType = this.clickType;
@@ -1065,88 +1138,18 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.resetVirtualList()
   }
   onCheck(obj: Record<string, any>) {
-    if (!(obj.target instanceof Checkbox)) return
-
-    let checked = obj.checked
-    const nodeEl = obj.target.closest<HTMLElement>('.ce-tree-node')!
-    const nodeCheckbox = nodeEl.querySelector('ce-checkbox') as Checkbox | null
-    let nodeId = nodeEl.dataset.nodeKey!
-    nodeCheckbox?.setIndeterminate(false)
-    this._indeterminateKeys.delete(nodeId)
-
-    let nodeData = findTreeNode(this.data, (node) => node[this.nodeKey] == nodeId)!
-
-    if (checked) {
-      this._checkedNodeKeys.add(nodeId)
-    } else {
-      this._checkedNodeKeys.delete(nodeId)
+    if (this.#syncingCheckbox || !(obj.target instanceof Checkbox)) return
+    const nodeEl = obj.target.closest<HTMLElement>('.ce-tree-node')
+    const nodeId = nodeEl?.dataset.nodeKey
+    if (!nodeEl || !nodeId) return
+    const nodeData = this.#nodeByKey[nodeId]
+    if (!nodeData || !this.#canCheck(nodeData)) {
+      this.#paintChecks()
+      return
     }
-    //级联
-    if (this.checkType === CheckType.Cascade) {
-      //children
-      walkTree(nodeData, (c: any) => {
-        let nId = String(c[this.nodeKey])
-        const cb = this.treeCon.querySelector('[data-node-key="' + nId + '"] ce-checkbox') as Checkbox
-        cb?.toggleCheck(checked)
-        if (checked) {
-          this._checkedNodeKeys.add(nId)
-        } else {
-          this._checkedNodeKeys.delete(nId)
-        }
-        this._indeterminateKeys.delete(nId)
-      })
-      //parent
-      let parentData = nodeData
-      do {
-        walkTree(this.data, (node, parentNode) => {
-          if (node[this.nodeKey] == parentData[this.nodeKey]) {
-            parentData = parentNode
-            return false
-          }
-        })
-        if (!parentData) break;
-
-        let isAllChecked = true
-        let isAllUnChecked = true
-        let pId = String(parentData[this.nodeKey])
-        walkTree(parentData[this.childrenKey], (c: any) => {
-          let key = String(c[this.nodeKey])
-          if (this._checkedNodeKeys.has(key)) {
-            isAllUnChecked = false
-          } else {
-            isAllChecked = false
-          }
-        })
-
-        //虚拟列表父节点DOM可能为空
-        const pNode = this.treeCon.querySelector('[data-node-key="' + pId + '"]')
-        if (pNode) {
-          const pCheckbox = pNode.querySelector<Checkbox>('ce-checkbox')!
-          if (isAllChecked) {
-            this._checkedNodeKeys.add(pId)
-            pCheckbox.toggleCheck(true)
-            pCheckbox.setIndeterminate(false)
-            this._indeterminateKeys.delete(pId)
-          } else if (isAllUnChecked) {
-            this._checkedNodeKeys.delete(pId)
-            pCheckbox.toggleCheck(false)
-            pCheckbox.setIndeterminate(false)
-            this._indeterminateKeys.delete(pId)
-          } else {
-            this._checkedNodeKeys.delete(pId)
-            pCheckbox.setIndeterminate(true)
-            this._indeterminateKeys.add(pId)
-          }
-        }
-      } while (parentData)
-    }
-
-    let data = this.renderList[parseInt(nodeEl.dataset.rowIndex!)]
-    this.emit("check", {
-      node: nodeEl,
-      data,
-      checkedData: this._checkedNodeKeys
-    });
+    this.#setCheckedKeys([...this.getCheckedKeys(false), nodeData[this.nodeKey]], !!obj.checked, nodeId)
+    const data = this.renderList[parseInt(nodeEl.dataset.rowIndex!)]
+    this.emit('check', { node: nodeEl, data, checked: !!obj.checked, checkedKeys: this.getCheckedKeys(false) })
   }
   onMouseleave(e: MouseEvent) {
     let t = e.relatedTarget as HTMLElement
@@ -1282,11 +1285,11 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.dragBar.style.height = "0"
   }
 
-  #selectNode(treeNode: HTMLElement, data: any) {
-    this.emit("select", { node: treeNode, data });
-    if (!data || !this.highlight) return;
-    this.activeNodeKey = data[this.nodeKey]
-    this.#applyActiveNode()
+  #selectNode(treeNode: HTMLElement | null, data: any) {
+    if (!data || this._disabledNodeKeys.has(String(data[this.nodeKey]))) return
+    this.#setActive(data)
+    // select 是公开选择 API 与 UI 共用的通知；受控同步/revealNode 不经过这里。
+    this.emit('select', { node: treeNode, data })
   }
   /**
    * 把当前选中 key 的高亮落到可见行上。
@@ -1298,30 +1301,73 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   #applyActiveNode() {
     if (!this.treeCon) return
     const active = this.activeNodeKey == null ? '' : String(this.activeNodeKey)
+    let descendant = ''
     this.treeCon.querySelectorAll<HTMLElement>('.ce-tree-node').forEach(row => {
-      row.classList.toggle('is-active', !!row.dataset.nodeKey && row.dataset.nodeKey === active)
+      const selected = !!row.dataset.nodeKey && row.dataset.nodeKey === active
+      row.classList.toggle('is-active', selected)
+      row.setAttribute('aria-selected', String(selected))
+      if (selected) descendant = row.id
     })
+    const root = this.shadowRoot?.querySelector('.ce-tree')
+    if (descendant) root?.setAttribute('aria-activedescendant', descendant)
+    else root?.removeAttribute('aria-activedescendant')
   }
-  __lastTreeNodeKey: string;
-  //todo 这里需要遍历data，如果不再 collapsedData 中，还需要修改 collapsedData ，并自动展开所有parent
-  selectNode(key: string) {
-    if (this.__lastTreeNodeKey === key) return;
-    let nodeData = findTreeNode(this.data, (node) => node[this.nodeKey] == key)
-    if (nodeData) {
-      this.__lastTreeNodeKey = key;
-      let node = this.treeCon.querySelector(`.ce-tree-node[data-node-key="${key}"]`) as HTMLElement
-      this.#selectNode(node, nodeData);
-      let oh = this.scroller.offsetHeight
-      let scrollTop = this.scroller.y
-      if (this.vList.length > 0) {
-        let i = findIndex(this.renderList, node => node[this.nodeKey] == key)
-        let scrollTo = (i + 2) * this.rowHeight
-        let offY = oh + scrollTop - scrollTo
-        if (offY < 0) {
-          this.scroller.scrollYTo(scrollTop - offY + this.rowHeight)
-        }
-      }
+  #setActive(data: Record<string, any>) {
+    this.activeNodeKey = data[this.nodeKey]
+    this.#applyActiveNode()
+  }
+  #syncSelectedKey() {
+    if (this.selectedKey === undefined) {
+      if (this.activeNodeKey != null && !this.#nodeByKey[String(this.activeNodeKey)]) this.clearSelection()
+      return
     }
+    const data = this.selectedKey == null ? undefined : this.#nodeByKey[String(this.selectedKey)]
+    if (!data || this._disabledNodeKeys.has(String(data[this.nodeKey]))) this.clearSelection()
+    else this.#setActive(data)
+  }
+  clearSelection() {
+    this.activeNodeKey = null
+    this.#applyActiveNode()
+  }
+  /** 展开祖先、定位并高亮，不产生 select（Picker 打开时使用）。 */
+  revealNode(key: string | number) {
+    const data = this.#nodeByKey[String(key)]
+    if (!data || this._disabledNodeKeys.has(String(key))) return false
+    const ancestors: Array<string | number> = []
+    let parent = this.parentMap.get(data)
+    while (parent) {
+      ancestors.push(parent[this.nodeKey])
+      parent = this.parentMap.get(parent)
+    }
+    if (ancestors.length) this.expandToNodes(ancestors)
+    this.#setActive(data)
+    this.nextTick(() => {
+      this.resetVirtualList()
+      this.#scrollActiveIntoView()
+    })
+    return true
+  }
+  #scrollActiveIntoView() {
+    if (!this.scroller || this.activeNodeKey == null) return
+    const index = this.renderList.findIndex(node => String(node[this.nodeKey]) === String(this.activeNodeKey))
+    if (index < 0) return
+    const top = index * this.rowHeight
+    const height = Math.max(this.vViewRows || 0, 1) * this.rowHeight
+    const current = this.scroller.y || 0
+    if (top < current) this.scroller.scrollYTo(top)
+    else if (top + this.rowHeight > current + height) this.scroller.scrollYTo(top - height + this.rowHeight)
+  }
+  /** Overlay/Picker 首开时刷新虚拟结构，不依赖布局尺寸是否已经稳定。 */
+  relocate() {
+    this.resetVirtualList()
+    this.#scrollActiveIntoView()
+  }
+  selectNode(key: string | number) {
+    const nodeData = this.#nodeByKey[String(key)]
+    if (!nodeData || this._disabledNodeKeys.has(String(key))) return
+    const node = this.vList?.find(row => row.dataset.nodeKey === String(key)) ?? null
+    this.#selectNode(node, nodeData)
+    this.#scrollActiveIntoView()
   }
   removeNode(key: string | HTMLElement) {
     let node =
@@ -1333,74 +1379,213 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     }
   }
 
-  getNode(key?: string) {
-    let nodeData = findTreeNode(this.data, (node) => node[this.nodeKey] == key)
-    if (nodeData) {
-      let node = this.treeCon.querySelector(`.ce-tree-node[data-node-key="${key}"]`)
-      return { node: node, data: nodeData }
+  get activeDescendant(): string {
+    if (this.activeNodeKey == null) return ''
+    return this.vList?.find(row => row.dataset.nodeKey === String(this.activeNodeKey))?.id ?? ''
+  }
+
+  /** 树根键盘交互；只移动启用项，搜索/虚拟滚动与普通视图共用 renderList。 */
+  onKeydown(input: KeyboardEvent | Record<string, any>) {
+    const e = (input instanceof KeyboardEvent ? input : input.event) as KeyboardEvent
+    if (!e || e.isComposing || (e as any).keyCode === 229) return
+    const enabled = this.renderList.filter(node => !this._disabledNodeKeys.has(String(node[this.nodeKey])))
+    if (!enabled.length) return
+    const key = e.key
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'Enter', ' ', 'Spacebar'].includes(key)) return
+    e.preventDefault()
+    e.stopPropagation()
+    let index = enabled.findIndex(node => String(node[this.nodeKey]) === String(this.activeNodeKey))
+    const current = index >= 0 ? enabled[index] : undefined
+    if (key === 'ArrowDown') index = index < 0 ? 0 : (index + 1) % enabled.length
+    else if (key === 'ArrowUp') index = index < 0 ? enabled.length - 1 : (index - 1 + enabled.length) % enabled.length
+    else if (key === 'Home') index = 0
+    else if (key === 'End') index = enabled.length - 1
+    else if (key === 'ArrowLeft') {
+      if (current && !isEmpty(current[this.childrenKey]) && this.expandedIdMap[String(current[this.nodeKey])]) {
+        this.toggleExpand(this.#rowFor(current))
+      } else {
+        const parent = current ? this.parentMap.get(current) : undefined
+        if (parent) index = enabled.findIndex(node => node === parent)
+      }
+    } else if (key === 'ArrowRight') {
+      if (!current) index = 0
+      else if (!isEmpty(current[this.childrenKey])) {
+        if (!this.expandedIdMap[String(current[this.nodeKey])]) this.toggleExpand(this.#rowFor(current))
+        else {
+          const child = (current[this.childrenKey] as Array<Record<string, any>>).find(node => !this._disabledNodeKeys.has(String(node[this.nodeKey])))
+          if (child) index = enabled.findIndex(node => node === child)
+        }
+      }
+    } else if (current) {
+      const showCheck = this.showCheck || this.hasAttribute('show-check')
+      const hasChildren = !isEmpty(current[this.childrenKey])
+      if (showCheck) this.toggleCheckNode(current[this.nodeKey], !this._checkedNodeKeys.has(String(current[this.nodeKey])))
+      else if ((this.expandOnClick || this.#expandOnClickFromAttr) && hasChildren) this.toggleExpand(this.#rowFor(current))
+      else this.#selectNode(this.#rowFor(current), current)
     }
-    return null
+    const next = enabled[index]
+    if (next && key !== 'Enter' && key !== ' ' && key !== 'Spacebar') {
+      this.#setActive(next)
+      this.nextTick(() => this.#scrollActiveIntoView())
+    }
+  }
+  #rowFor(data: Record<string, any>): HTMLElement | null {
+    return this.vList?.find(row => row.dataset.nodeKey === String(data[this.nodeKey])) ?? null
+  }
+
+  getNode(key?: string | number) {
+    const target = key ?? this.activeNodeKey
+    if (target == null) return null
+    const nodeData = this.#nodeByKey[String(target)]
+    if (!nodeData) return null
+    return { node: this.#rowFor(nodeData), data: nodeData }
   }
 
   setFormatter(formatter: Function) {
     this.__formatter = formatter
   }
   _setFormat(node: Record<string, any>, rowIndex: number): string {
-    if (!this.__formatter) return get<string>(this.renderList[rowIndex], 'label', '');
+    if (!this.__formatter) return get<string>(node, this.labelKey, '');
     return this.__formatter(node) as string
   }
 
+  #canCheck(node: Record<string, any>): boolean {
+    const key = String(node[this.nodeKey])
+    if (this._disabledNodeKeys.has(key) || this._disabledCheckboxNodeKeys.has(key)) return false
+    return this.checkType !== CheckType.Leaf || isEmpty(node[this.childrenKey])
+  }
+  /** 所有勾选 API 与 UI 的单一协调入口：过滤禁用/Leaf，并重算 Cascade 祖先半选。 */
+  #reconcileCheckedKeys(keys: Array<string | number>) {
+    const checked = new Set<string>()
+    for (const key of keys) {
+      const node = this.#nodeByKey[String(key)]
+      if (node && this.#canCheck(node)) checked.add(String(key))
+    }
+    if (this.checkType === CheckType.Cascade) {
+      this.#walk(this.data ?? [], node => {
+        if (checked.has(String(node[this.nodeKey]))) {
+          this.#walk(node[this.childrenKey] ?? [], child => {
+            if (this.#canCheck(child)) checked.add(String(child[this.nodeKey]))
+          })
+        }
+      })
+      const ordered: Array<Record<string, any>> = []
+      this.#walk(this.data ?? [], node => ordered.push(node))
+      for (let i = ordered.length - 1; i >= 0; i--) {
+        const node = ordered[i]
+        if (!this.#canCheck(node) || isEmpty(node[this.childrenKey])) continue
+        const children = (node[this.childrenKey] as Array<Record<string, any>>).filter(child => this.#canCheck(child))
+        const key = String(node[this.nodeKey])
+        if (children.length && children.every(child => checked.has(String(child[this.nodeKey])))) checked.add(key)
+        else checked.delete(key)
+      }
+    }
+    this._checkedNodeKeys = checked
+    this._indeterminateKeys.clear()
+    if (this.checkType === CheckType.Cascade) {
+      const ordered: Array<Record<string, any>> = []
+      this.#walk(this.data ?? [], node => ordered.push(node))
+      // 自底向上：子节点半选同样应使全部祖先半选，而不是只检查直接子节点的 checked。
+      for (let i = ordered.length - 1; i >= 0; i--) {
+        const node = ordered[i]
+        if (!this.#canCheck(node) || isEmpty(node[this.childrenKey])) continue
+        const children = (node[this.childrenKey] as Array<Record<string, any>>).filter(child => this.#canCheck(child))
+        const key = String(node[this.nodeKey])
+        if (!checked.has(key) && children.some(child => checked.has(String(child[this.nodeKey])) || this._indeterminateKeys.has(String(child[this.nodeKey])))) {
+          this._indeterminateKeys.add(key)
+        }
+      }
+    }
+    this.#paintChecks()
+  }
+  #paintChecks() {
+    if (!this.treeCon) return
+    this.#syncingCheckbox = true
+    try {
+      this.treeCon.querySelectorAll<HTMLElement>('.ce-tree-node').forEach(row => {
+        const key = row.dataset.nodeKey
+        const checkbox = row.querySelector<Checkbox>('ce-checkbox')
+        if (!key || !checkbox) return
+        const data = this.#nodeByKey[key]
+        if (data) checkbox.updateProps({ disabled: this._disabledNodeKeys.has(key) || this._disabledCheckboxNodeKeys.has(key) || (this.checkType === CheckType.Leaf && !isEmpty(data[this.childrenKey])) })
+        checkbox.toggleCheck(this._checkedNodeKeys.has(key))
+        checkbox.setIndeterminate(this._indeterminateKeys.has(key))
+      })
+    } finally {
+      this.#syncingCheckbox = false
+    }
+  }
+  #applyToggle(keys: Array<string | number>, checked: boolean, reconcile: boolean) {
+    for (const key of keys) {
+      const node = this.#nodeByKey[String(key)]
+      if (!node || !this.#canCheck(node)) continue
+      if (checked) this._checkedNodeKeys.add(String(key))
+      else this._checkedNodeKeys.delete(String(key))
+      if (this.checkType === CheckType.Cascade) {
+        this.#walk(node[this.childrenKey] ?? [], child => {
+          const childKey = String(child[this.nodeKey])
+          if (!this.#canCheck(child)) return
+          if (checked) this._checkedNodeKeys.add(childKey)
+          else this._checkedNodeKeys.delete(childKey)
+        })
+        // 取消已选父节点下的子项时，必须先解除父节点的 checked 状态；否则下一步
+        // 的 Cascade 协调会从旧父节点再次把该子项（及其后代）扩散回来。
+        if (!checked) {
+          let parent = this.parentMap.get(node)
+          while (parent) {
+            this._checkedNodeKeys.delete(String(parent[this.nodeKey]))
+            parent = this.parentMap.get(parent)
+          }
+        }
+      }
+    }
+    if (reconcile) this.#reconcileCheckedKeys(this.getCheckedKeys(false))
+    else this.#paintChecks()
+  }
+  #setCheckedKeys(keys: Array<string | number>, checked: boolean, toggleKey?: string) {
+    this.#applyToggle(keys, checked, false)
+    if (toggleKey) this.#applyToggle([this.#nodeByKey[toggleKey][this.nodeKey]], checked, false)
+    this.#reconcileCheckedKeys(this.getCheckedKeys(false))
+    this.refreshRenderSeed = Math.random()
+  }
+  setCheckedKeys(keys: Array<string | number>) {
+    this.#reconcileCheckedKeys(keys)
+    this.refreshRenderSeed = Math.random()
+    this.nextTick(() => this.resetVirtualList())
+  }
   getCheckedNodes(indeterminate = false) {
-    let rs = map(concat(toArray(this._checkedNodeKeys), indeterminate ? toArray(this._indeterminateKeys) : []), key => findTreeNode(this.data, (node) => node[this.nodeKey] == key))
-    return rs
+    return this.getCheckedKeys(indeterminate).map(key => this.#nodeByKey[String(key)]).filter(Boolean)
   }
   getCheckedKeys(indeterminate = false) {
-    const keys = concat(toArray(this._checkedNodeKeys), indeterminate ? toArray(this._indeterminateKeys) : [])
-    // 集合内键恒为字符串，对外还原成数据里的原始 key（通常是 number）
-    return map(keys, key => {
-      const node = this.#nodeByKey[key]
-      return node ? node[this.nodeKey] : key
+    // 按数据顺序返回，避免 Cascade 补算的祖先落在输入顺序末尾；多选 value
+    // 在外部更新后也能保持稳定、可预测的顺序。
+    const keys: Array<string | number> = []
+    this.#walk(this.data ?? [], node => {
+      const key = String(node[this.nodeKey])
+      if (this._checkedNodeKeys.has(key) || (indeterminate && this._indeterminateKeys.has(key))) {
+        // 集合内键恒为字符串，对外还原成数据里的原始 key（通常是 number）。
+        keys.push(this.#nodeByKey[key]?.[this.nodeKey] ?? key)
+      }
     })
+    return keys
   }
 
-  toggleCheckAll(checked: boolean) {
-    if (isEmpty(this.data)) return
-    // 递归全量：`data` 只是根节点数组，只遍历一层会漏掉所有子节点
-    const allKeys: string[] = []
-    walkTree(this.data, (node: any) => { allKeys.push(String(node[this.nodeKey])) })
-    // 无参调用语义为"切换"：未全选则全选，已全选则取消。
-    if (isUndefined(checked)) {
-      checked = this._checkedNodeKeys.size < allKeys.length
-    }
-    // 只同步 DOM 中存在的行（虚拟化/滚动外的行由下次 #fillRow 按集合回填）
-    this.treeCon?.querySelectorAll('.ce-tree-node').forEach(row => {
-      const key = (row as HTMLElement).dataset.nodeKey
-      if (!key) return
-      const cb = row.querySelector('ce-checkbox') as Checkbox | null
-      cb?.setIndeterminate(false)
-      cb?.toggleCheck(checked)
-    })
-    this._indeterminateKeys.clear()
-    this._checkedNodeKeys.clear()
-    if (checked) allKeys.forEach(k => this._checkedNodeKeys.add(k))
+  toggleCheckAll(checked?: boolean) {
+    const keys: Array<string | number> = []
+    this.#walk(this.data ?? [], (node: any) => { if (this.#canCheck(node)) keys.push(node[this.nodeKey]) })
+    if (isUndefined(checked)) checked = keys.length > 0 && keys.every(key => this._checkedNodeKeys.has(String(key)))
+    this.#applyToggle(keys, !!checked, true)
+    this.refreshRenderSeed = Math.random()
+    this.nextTick(() => this.resetVirtualList())
   }
-  toggleCheckNode(key: string, checked: boolean) {
-    let nodeData = findTreeNode(this.data, (node) => node[this.nodeKey] == key)
-    if (!nodeData) return;
-    const nodeCheckbox = this.treeCon.querySelector(`[data-node-key="${key}"] ce-checkbox`) as Checkbox
-    nodeCheckbox?.setIndeterminate(false)
-    nodeCheckbox?.toggleCheck(checked)
-    const ck = String(key)
-    if (checked) {
-      this._checkedNodeKeys.add(ck)
-    } else {
-      this._checkedNodeKeys.delete(ck)
-    }
-    this._indeterminateKeys.delete(ck)
+  toggleCheckNode(key: string | number, checked: boolean) {
+    this.#applyToggle([key], checked, true)
+    this.refreshRenderSeed = Math.random()
+    this.nextTick(() => this.resetVirtualList())
   }
-  toggleCheckNodes(keys: string[], checked: boolean) {
-    keys.forEach(key => {
-      this.toggleCheckNode(key, checked)
-    })
+  toggleCheckNodes(keys: Array<string | number>, checked: boolean) {
+    this.#applyToggle(keys, checked, true)
+    this.refreshRenderSeed = Math.random()
+    this.nextTick(() => this.resetVirtualList())
   }
 }

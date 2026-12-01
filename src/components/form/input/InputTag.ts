@@ -24,12 +24,15 @@ import { inputStyleSheet } from "./styleSheets";
  *  -(v,i,onClose) 自定义tag
  *  append
  * @events
+ *  input({value}) 原生输入文本变化时触发（供 filterable 外层控件复用树搜索）
+ *  keydown({value,event}) 原生键盘事件转发（供外层选择器处理开合/导航）
+ *  focus({value}) / blur({value}) 原生焦点事件转发
  *  close({value}) 关闭某个tag时触发
  *  clear 清除所有tag时触发
  *
  * @author holyhigh2
  */
-@emits('update:value', 'close', 'clear')
+@emits('update:value', 'input', 'keydown', 'focus', 'blur', 'close', 'clear')
 @tag("ce-input-tag")
 export class InputTag extends BaseInput {
   @query('ce-input')
@@ -44,6 +47,8 @@ export class InputTag extends BaseInput {
   //////////////////////////////////// props
 
   @prop({ type: Array }) value: string[] = []
+  /** 可选展示文本：value 仍作为标签身份，供外层按 key/path 精确关闭。 */
+  @prop({ type: Array }) displayValues: string[] = []
   @prop trigger = InputTag.TriggerType.Enter
   @prop maxCollapseTags = 0
   // 为 Select 单选模式提供：隐藏内部 ce-input 的输入框，仅保留 prepend 文本与 append 图标
@@ -77,19 +82,35 @@ export class InputTag extends BaseInput {
       :host(ce-input-tag) {
         /* 默认外观下宿主必须是 block：inline 盒 + block 子元素 + border 会触发
            布局膨胀（实测 62 → 97），与 ce-input 宿主的 display:block 保持一致 */
+        box-sizing: border-box;
         display: block;
+        min-height: var(--ce-control-height);
+        font-size: var(--ce-control-font-size);
+      }
+      :host(ce-input-tag[hide-input]) {
+        height: var(--ce-control-height);
+      }
+      :host(ce-input-tag[hide-input]) ce-input {
+        height: 100%;
+        min-height: 100%;
       }
       :host(ce-input-tag[appearance=""]) {
         border-width: var(--border-size, var(--ce-border-md));
         border-style: solid;
         border-color: rgb(var(--ce-color-border-rgb));
-        border-radius: var(--round-size, var(--ce-round-md));
+        border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-control)));
+        /* 底色由宿主承担：内层 ce-input 在标签模式下被显式置为 transparent
+           （见 input.scss 的 :host(ce-input.ce-input-tag)），宿主不画就没有任何
+           一层上色，浮层/卡片/页面底色会直接透上来 —— 表现为“下拉框没有背景”。
+           走主题变量而非写死白色，暗色主题下自动跟随。 */
+        background: var(--ce-color-bg);
       }
       :host(ce-input-tag[appearance="default"]) {
         border-width: var(--border-size, var(--ce-border-md));
         border-style: solid;
         border-color: rgb(var(--ce-color-border-rgb));
-        border-radius: var(--round-size, var(--ce-round-md));
+        border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-control)));
+        background: var(--ce-color-bg);
       }
       /* 下划线外观：视觉盒模型同样在宿主上。
          内层 ce-input 的 border 被 ce-input.ce-input-tag 的去框规则清掉，
@@ -112,6 +133,37 @@ export class InputTag extends BaseInput {
       :host(ce-input-tag:not([appearance="underlined"]):focus-within),
       :host(ce-input-tag:not([appearance="underlined"])[active]) {
         border-color: rgb(var(--form-item-color));
+      }
+      /* default 外观的悬停高亮：与 Input.ts 的 ce-input hover 规则对齐。禁用 / 加载中不响应。 */
+      :host(ce-input-tag:not([appearance="underlined"]):not([disabled], [loading]):hover) {
+        border-color: rgb(var(--form-item-color));
+      }
+      /* 宿主外观属性：pill / 焦点环 / 阴影 / 边框。取值链与 base/appearance.scss 一致。 */
+      :host(ce-input-tag[pill]) {
+        border-radius: var(--ce-round-pill) !important;
+      }
+      :host(ce-input-tag[appearance]:focus-visible) {
+        outline: 2px solid var(--ce-color-primary);
+        outline-offset: 2px;
+      }
+      :host(ce-input-tag[appearance][shadowed=""]) {
+        box-shadow: var(--shadow-size, var(--ce-shadow-sm));
+      }
+      :host(ce-input-tag[appearance][shadowed="hover"]:not([disabled], [loading]):hover),
+      :host(ce-input-tag[appearance][shadowed="focus"]:not([disabled], [loading]):focus-within),
+      :host(ce-input-tag[appearance][shadowed="both"]:not([disabled], [loading]):hover),
+      :host(ce-input-tag[appearance][shadowed="both"]:not([disabled], [loading]):focus-within) {
+        box-shadow: var(--shadow-size2, var(--shadow-size, var(--ce-shadow-sm)));
+      }
+      :host(ce-input-tag[appearance][bordered=""]) {
+        border-width: var(--border-size, var(--ce-border-md));
+        border-style: solid;
+      }
+      :host(ce-input-tag[appearance][bordered="hover"]:not([disabled], [loading]):hover),
+      :host(ce-input-tag[appearance][bordered="focus"]:not([disabled], [loading]):focus-within),
+      :host(ce-input-tag[appearance][bordered="both"]:not([disabled], [loading]):hover),
+      :host(ce-input-tag[appearance][bordered="both"]:not([disabled], [loading]):focus-within) {
+        border-width: var(--border-size2, var(--border-size, var(--ce-border-md)));
       }
     `];
   }
@@ -138,7 +190,7 @@ export class InputTag extends BaseInput {
   }
   render(): Template {
     return h`
-      <ce-input class="ce-input-tag ce-input-floating-icon ${this.hideInput ? 'ce-input-tag-hideinput' : ''}" clearable align="${this.align}" size="${this.size}" appearance="${this.appearance}" ?active="${this.active}" .maxlength="${this.maxlength}" ?disabled="${this.disabled}" ?readonly="${this.readonly}" ${bind(this.ariaAttrs)} @keyup="${this.onKeyup}">
+      <ce-input class="ce-input-tag ce-input-floating-icon ${this.hideInput ? 'ce-input-tag-hideinput' : ''}" clearable align="${this.align}" size="${this.size}" appearance="${this.appearance}" ?active="${this.active}" .maxlength="${this.maxlength}" ?disabled="${this.disabled}" ?readonly="${this.readonly}" ${bind(this.ariaAttrs)} @keyup="${this.onKeyup}" @keydown="${this.onKeydown}" @input="${this.onInput}" @focus="${this.onFocus}" @blur="${this.onBlur}">
         <div slot="prepend" class="ce-input-tags" style="display: contents;">
           <!--
             key 必须是**内容**（value + 下标），不能用下标：用下标时同长度改内容
@@ -146,13 +198,13 @@ export class InputTag extends BaseInput {
             下标后缀保证重复标签不撞 key（InputTag 入口有去重，但
             ce-select 多选的 selectLabelAry 允许同标签选项）。
           -->
-          ${forEach(this.eachValue, (v, i) => v + " " + i, (v, i) => h`${ifElse(
+          ${forEach(this.eachValue, (v: string, _key: string | number, i: number) => v + " " + i + " " + (this.displayValues[i] ?? ''), (v: string, _key: string | number, i: number) => h`${ifElse(
             !!this.slotHooks.default,
             () => h`<span>${html(this.customTagHTML(v, i))}</span>`,
-            () => h`<ce-tag content="${v}" closable @close="${this.onClose}">${v}</ce-tag>`
+            () => h`<ce-tag content="${v}" closable style="--ce-tag-h:1.5em" @close="${this.onClose}">${this.displayValues[i] ?? v}</ce-tag>`
           )}`)}
           ${ifTrue(this.maxCollapseTags > 0 && this.__plusCount > 0, () => h`
-              <ce-tag style="">+${this.__plusCount}</ce-tag>
+              <ce-tag style="--ce-tag-h:1.5em">+${this.__plusCount}</ce-tag>
           `)}
         </div>
         ${this.clearable}
@@ -176,11 +228,25 @@ export class InputTag extends BaseInput {
   }
 
   //////////////////////////////////// methods
+  /** 原样转发原生输入事件；标签值仍只由 Enter/空格等 trigger 提交。 */
+  onInput(obj: Record<string, any>) {
+    this.emit('input', obj)
+  }
+  onKeydown(obj: Record<string, any>) {
+    this.emit('keydown', obj, obj.event)
+  }
+  onFocus(obj: Record<string, any>, event?: Event) {
+    this.emit('focus', obj, event)
+  }
+  onBlur(obj: Record<string, any>, event?: Event) {
+    this.emit('blur', obj, event)
+  }
   __checkMax() {
     let maxNum = parseInt(this.max + "")
     this.inputEl.toggleAttribute('readonly', maxNum > 0 && size(this.__innerValue) >= maxNum)
   }
   onKeyup({ selectionText, event, value }: Record<string, any>) {
+    if (this.disabled || this.readonly) return
     if (event.key === this.trigger && this.trigger === InputTag.TriggerType.Enter ||
       event.key === " " && this.trigger === InputTag.TriggerType.Space ||
       (event.key === "," || event.key === "，") && this.trigger === InputTag.TriggerType.Comma
@@ -209,18 +275,21 @@ export class InputTag extends BaseInput {
     }
   }
   clear() {
+    if (this.disabled || this.readonly) return
     this.inputEl.toggleAttribute('readonly', false)
     this.__innerValue = []
     this.__checkMax()
     this.emit('update:value', { value: [] })
   }
   onClear() {
+    if (this.disabled || this.readonly) return
     this.clear()
     this.emit('clear')
     this.inputEl.focus()
   }
   onClose(ev: string | Record<string, any>) {
-    let v = isString(ev) ? ev : ev.target.getAttribute('content')
+    if (this.disabled || this.readonly) return
+    let v = isString(ev) ? ev : (ev.value ?? ev.detail?.value ?? ev.target?.getAttribute('content'))
     this.__innerValue = this.__innerValue.filter(iv => iv != v)
     this.__checkMax()
 

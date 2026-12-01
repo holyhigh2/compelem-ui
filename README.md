@@ -1,11 +1,11 @@
 # compelem-ui
 
-A Web Components UI library built on [compelem](https://www.npmjs.com/package/compelem), [myfx](https://www.npmjs.com/package/myfx) and [uiik](https://www.npmjs.com/package/uiik). 103 components, Shadow DOM encapsulated, no framework runtime required.
+A Web Components UI library built on [compelem](https://www.npmjs.com/package/compelem), [myfx](https://www.npmjs.com/package/myfx) and [uiik](https://www.npmjs.com/package/uiik). 109 components, Shadow DOM encapsulated, no framework runtime required.
 
 ## Features
 
 - **Web Components** — every component is a custom element; works with React / Vue / Svelte / plain HTML.
-- **103 components** — data display (`ce-table`, `ce-tree`, `ce-board`, `ce-editable` …), form (13 input variants, `ce-form` with rules), navigation, overlays, feedback, layout.
+- **109 components** — data display (`ce-table`, `ce-tree`, `ce-card-grid`, `ce-editable` …), form (`ce-tree-picker`, `ce-cascader`, `ce-upload`), navigation (`ce-steps`, `ce-breadcrumb`), overlays, feedback, layout.
 - **Per-component entries** — `import 'compelem-ui/ce-button'` loads only that component (~9 KB gzip).
 - **Themeable** — one CSS file of design tokens (`--ce-color-*`, `--ce-round-*`, `--ce-font-*`) drives all components.
 
@@ -16,7 +16,7 @@ npm install compelem-ui
 ```
 
 Peer dependencies (must be resolvable by your app): `compelem`, `myfx`, `uiik`.
-`exceljs` is **not** a dependency of this package at all — Excel export lives in the separate plugin [`compelem-ui-table-excel`](https://www.npmjs.com/package/compelem-ui-table-excel). `compelem-router` is also undeclared: `ce-card`'s `to` navigation loads it dynamically and degrades to "not navigable" when absent.
+`exceljs` is **not** a dependency of this package at all — Excel export lives in the separate plugin [`compelem-ui-table-excel`](https://www.npmjs.com/package/compelem-ui-table-excel). `compelem-router` is also undeclared: `ce-card` and `ce-breadcrumb` `to` navigation loads it dynamically and preserves native link behavior when absent.
 
 | Package | Range |
 |---|---|
@@ -67,7 +67,7 @@ import { Button } from 'compelem-ui/ce-button'
 
 ### Register everything at once
 
-`compelem-ui/register` exports every class and registers all 103 tags as a side effect. It is a single file and is not tree-shakable — use it for quick integration or local debugging:
+`compelem-ui/register` exports every class and registers all 109 tags as a side effect. It is a single file and is not tree-shakable — use it for quick integration or local debugging:
 
 ```js
 import 'compelem-ui/index.css'
@@ -140,7 +140,7 @@ For a single step, pass the target directly, e.g. `node scripts/gen.mjs types`,
 ### Build output (`dist/`)
 
 - `compelem-ui.es.js` — root entry (re-exports only)
-- `ce-<tag>.es.js` — 103 per-component self-registering entries
+- `ce-<tag>.es.js` — 109 per-component self-registering entries
 - `icons.es.js` — icon factories
 - `index.css` — design tokens + reset (must be imported explicitly)
 - `index.d.ts`, `entries/ce-<tag>.d.ts` — TypeScript declarations

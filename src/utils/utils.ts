@@ -22,6 +22,12 @@ export function showError(tagName: string, ...args: unknown[]): void {
   console.error(`[CompElem-UI <${lowerCase(tagName)}>]`, ...args);
 }
 
+/** emit-native 已由 CompElem.emit 派发原生事件，此处只补无包装器时的原生通道 */
+export function dispatchNativeFallback(host: HTMLElement, name: string, detail: Record<string, any>): void {
+  if (host.hasAttribute('emit-native')) return
+  host.dispatchEvent(new CustomEvent(name, { detail, bubbles: false, composed: false, cancelable: true }))
+}
+
 /**
  * HTML 转义（`&` `<` `>` `"` `'` 全部编码）。纯实现、无 DOM 依赖，SSR / node 单测可用。
  *
@@ -225,16 +231,23 @@ export function ensurePx(value: string | number): string {
     return value === 0 ? '0' : `${value}px`;
   }
 
-  // 2. 字符串：检查是否已经包含字母单位（px, rem, em, %, vw等）或结尾为 0
-  const hasUnit = /[a-zA-Z%]+$/.test(value);
+  const trimmed = value.trim();
+
+  // 2. CSS 函数值（min/max/clamp/calc/var/env/attr…）整体透传：
+  //    它们以 ')' 结尾，用「尾部字母单位」判断会误判为无单位并追加 px，
+  //    得到 min(720px, 100vw)px 这类非法值，最终整条声明失效。
+  if (/^[a-zA-Z-]+\([\s\S]*\)$/.test(trimmed)) return trimmed;
+
+  // 3. 字符串：检查是否已经包含字母单位（px, rem, em, %, vw等）或结尾为 0
+  const hasUnit = /[a-zA-Z%]+$/.test(trimmed);
 
   // 如果已经包含单位，或者值是 '0'/'auto'/'inherit' 等关键字，直接返回
-  if (hasUnit || value === '0' || value === 'auto' || value === 'inherit') {
-    return value;
+  if (hasUnit || trimmed === '0' || trimmed === 'auto' || trimmed === 'inherit') {
+    return trimmed;
   }
 
-  // 3. 纯数字字符串（如 '16'）追加 px
-  return `${value}px`;
+  // 4. 纯数字字符串（如 '16'）追加 px
+  return `${trimmed}px`;
 }
 
 /**

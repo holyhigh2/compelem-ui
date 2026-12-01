@@ -165,6 +165,14 @@ export class Column extends Field {
       this.rootCol.calcRootWidth()
     }
   }
+  @watch('hidden')
+  watchHidden(hidden: boolean) {
+    if (!this.tableRef || !this.prop) return;
+    const hiddenFields = this.tableRef._hiddenFieldList || [];
+    this.tableRef.hideColumns(hidden
+      ? [...new Set([...hiddenFields, this.prop])]
+      : hiddenFields.filter(prop => prop !== this.prop), true);
+  }
   // @watch('fixed', { immediate: true })
   // watchFixed(nv: string) {
   //   this.__fixed = nv
@@ -266,7 +274,7 @@ export class Column extends Field {
           <slot name="header" style="pointer-events:all"></slot>
         </div>
         ${ifTrue(this.sortable, () => h`
-          <ce-tag class="ce-table-sort-tag" ${show(!!this.sorted)} appearance="flat" size="md" color="rgb(156 163 175)" pill data-action="clear">
+          <ce-tag class="ce-table-sort-tag" ${show(!!this.sorted)} appearance="flat" size="sm" color="rgb(156 163 175)" pill data-action="clear">
             ${ifElse(this.sorted === SortType.Asc, () => h`<ce-icon class="ce-table-order" .svg="${ArrowUpSolid}" ></ce-icon>`, () => h`<ce-icon class="ce-table-order" .svg="${ArrowDownSolid}" size="sm" ></ce-icon>`)}
             <span class="ce-table-order" style="margin-right: .25rem;">${this.sortedOrder}</span>
             <ce-icon class="ce-table-close" .svg="${Close}"></ce-icon>
@@ -296,11 +304,8 @@ export class Column extends Field {
     }
   }
   initConfig(): void {
-    let level = 0
-    let table = this.tableRef = closest<Table>(this.parentComponent!, (node) => {
-      level++
-      return node instanceof Table
-    }, 'parentComponent')!
+    // slot 内容的 parentComponent 属于使用方，必须沿真实 DOM 查找宿主表格。
+    const table = this.tableRef = this.closest('ce-table') as Table
     if (some(this.children, c => c instanceof Column) || this.parentComponent instanceof Column) {
       this.headerHeight = table.headerHeight + ''
     }

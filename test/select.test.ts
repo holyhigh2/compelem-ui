@@ -41,6 +41,13 @@ describe('ce-select 折叠态取值', () => {
     expect(el.selectLabel).toBe('乙')
   })
 
+  it('空字符串选项显示对应 label', async () => {
+    const el = native(`<ce-select value=""></ce-select>`)
+    el.updateProps({ data: [{ value: '', label: '全部状态' }, ...DATA] })
+    await flush()
+    expect(el.selectLabel).toBe('全部状态')
+  })
+
   it('多选时 label 汇总为数组', async () => {
     const el = native(`<ce-select multiple></ce-select>`)
     // 走 updateProps 而不是属性：value 的类型是 [String, Array, Number] 联合，

@@ -2,68 +2,52 @@
 @use "../../../css/utils";
 
 ////////////////////////////////// size
-// 文本角色是 label（元信息）：字号固定 --ce-font-sm，不随 size 变；
-// size 只压盒模型。height / padding / gap 用 em 相对标签自身字号派生。
+// size 是字号档位（与全库 md = --ce-font-md 的契约一致），不是间距档位：
+// size → --ce-tag-fs，高度恒为 1.7em（行盒 1.25em + 上下各 0.225em），
+// 汉字光学留白 ≈ .35em；root 14/16 下比例不变。
+// 需要「同字号、更松/更紧」的密度变体时，覆盖 --ce-tag-h（例如输入框内芯片），
+// 不要新增 size 档。
 :host {
   --ce-tag-fs: var(--ce-font-sm);
-  --ce-tag-h: 1.5em;
-  --ce-tag-px: .5em;
-  --ce-tag-gap: .25em;
+  --ce-tag-h: 1.7em;
+  --ce-tag-px: .6875em; // 默认档 = sm
+  --ce-tag-gap: .1875em;
+  --ce-tag-dot-size: 6px;
 }
 
 :host([size="xs"]) {
-  --ce-tag-h: 1.25em;
-  --ce-tag-px: .375em;
+  --ce-tag-fs: var(--ce-font-xs);
+  --ce-tag-px: .625em;
   --ce-tag-gap: .1875em;
-
-  &::part(dot) {
-    width: 6px;
-    height: 6px;
-  }
+  --ce-tag-dot-size: 5px;
 }
 
 :host([size="sm"]) {
-  --ce-tag-h: 1.35em;
-  --ce-tag-px: .4375em;
+  --ce-tag-fs: var(--ce-font-sm);
+  --ce-tag-px: .6875em;
   --ce-tag-gap: .1875em;
-
-  &::part(dot) {
-    width: 6px;
-    height: 6px;
-  }
+  --ce-tag-dot-size: 6px;
 }
 
 :host([size="md"]) {
-  --ce-tag-h: 1.5em;
-  --ce-tag-px: .5em;
+  --ce-tag-fs: var(--ce-font-md);
+  --ce-tag-px: .75em;
   --ce-tag-gap: .25em;
-
-  &::part(dot) {
-    width: 6px;
-    height: 6px;
-  }
+  --ce-tag-dot-size: 6px;
 }
 
 :host([size="lg"]) {
-  --ce-tag-h: 1.75em;
-  --ce-tag-px: .75em;
+  --ce-tag-fs: var(--ce-font-lg);
+  --ce-tag-px: .875em;
   --ce-tag-gap: .375em;
-
-  &::part(dot) {
-    width: 8px;
-    height: 8px;
-  }
+  --ce-tag-dot-size: 8px;
 }
 
 :host([size="xl"]) {
-  --ce-tag-h: 2em;
-  --ce-tag-px: .875em;
+  --ce-tag-fs: var(--ce-font-xl);
+  --ce-tag-px: 1em;
   --ce-tag-gap: .375em;
-
-  &::part(dot) {
-    width: 8px;
-    height: 8px;
-  }
+  --ce-tag-dot-size: 8px;
 }
 
 :host {
@@ -72,9 +56,25 @@
   vertical-align: middle;
   color: currentColor;
   --color: initial;
+  /* 芯片角色在宿主上声明：tag 常被嵌进 select（多选）/ input-tag 的 shadow 内，
+     那里拿不到 document 级的角色映射表，只能靠继承 —— 而容器的角色是 control，
+     不显式钉死就会把 24px 的芯片渲染成 36px 控件的圆角。 */
+  --ce-role-radius: var(--ce-round-chip);
   height: var(--ce-tag-h);
   padding-inline: var(--ce-tag-px);
   font-size: var(--ce-tag-fs);
+}
+
+/* 圆角由宿主自绘，不依赖 document 上的 [appearance][rounded=""]：
+   那条规则是 document 作用域，匹配不到被搬进别的 shadow / 浮层的 tag
+   （甘特表状态列就是），那里 border-radius 会退回 0 —— 芯片变直角。
+   light DOM 里 document 规则优先级高于 :host，两边取值相同，不会互相打架。 */
+:host([rounded=""]) {
+  border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-chip)));
+}
+
+:host([pill]) {
+  border-radius: var(--ce-round-pill) !important;
 }
 
 :host([closable]) {
@@ -97,12 +97,17 @@
 
   .ce-tag-dot {
     display: inline-block;
+    width: var(--ce-tag-dot-size);
+    height: var(--ce-tag-dot-size);
     border-radius: var(--ce-round-pill);
     background-color: currentColor;
     margin-right: var(--ce-spacing-xs);
   }
 
   .ce-tag-content {
+    // 行盒必须小于宿主高度：继承 reset 的 1.5 会超过 1.35em 的旧盒高并被裁切。
+    // 固定 1.25 后高度 = 行盒 + 上下留白，字体/字号变化都不会再裁字。
+    line-height: var(--ce-lineh-sm, 1.25);
     text-overflow: ellipsis;
   }
 

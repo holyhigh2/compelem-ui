@@ -14,7 +14,9 @@ import style from "./style.scss?tmpl";
  *  image-fit {string} object-fit属性，默认 cover
  *
  * @slots
- *  default() 
+ *  default()
+ * @parts
+ *  root 头像根节点
  *
  * @author holyhigh2
  */
@@ -43,7 +45,7 @@ export class Avatar extends AppearanceElem {
 
   render(): Template {
     return h`
-    <div class="ce-avatar " ${styles({ 'background-color': this.color ? 'var(--color, var(--ce-color-gray-400))' : '' })}>
+    <div part="root" class="ce-avatar " ${styles({ 'background-color': this.color ? 'var(--color, var(--ce-color-gray-400))' : '' })}>
     ${ifTrue(!isBlank(this.image), () => h`
       <img src="${this.image}" class="ce-avatar-img" @load="${() => this.showImage = true}" @error="${this.onLoadError}" ${styles({
       'object-fit': this.imageFit

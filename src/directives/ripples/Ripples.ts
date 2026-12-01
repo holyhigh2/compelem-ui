@@ -61,6 +61,9 @@ export const ripples = directive((function Ripples(option?: RippleOption) {
       refer = option.refer(pointNode)
     }
     refer.style.overflow = 'hidden'
+    if (getComputedStyle(refer).position === 'static') {
+      refer.style.position = 'relative'
+    }
     let propagation = isUndefined(option.propagation) ? true : option.propagation
 
     if (propagation && pointNode.parentNode instanceof DocumentFragment && !renderComponent.renderRoot) {
@@ -129,7 +132,8 @@ export function onMousedown(target: Element, e: PointerEvent) {
   if (opts.inner) {
     target.appendChild(ripple)
   } else {
-    target.after(ripple)
+    const container = refer.shadowRoot ?? refer
+    container.appendChild(ripple)
   }
 
   setTimeout(() => {

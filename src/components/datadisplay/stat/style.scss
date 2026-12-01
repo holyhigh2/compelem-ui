@@ -4,21 +4,49 @@
 :host {}
 
 .ce-stat {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ce-spacing-sm);
   width: 100%;
   min-width: 0;
 
+  .ce-stat-icon {
+    display: grid;
+    place-items: center;
+    grid-column: 2;
+    grid-row: 1;
+    flex: none;
+    width: var(--ce-stat-icon-size, 2.5rem);
+    height: var(--ce-stat-icon-size, 2.5rem);
+    border-radius: var(--ce-stat-icon-radius, var(--ce-round-control));
+    background: var(--ce-stat-icon-bg, transparent);
+    color: var(--ce-stat-icon-color, inherit);
+    font-size: var(--ce-stat-icon-font-size, var(--ce-font-base));
+    margin-left: var(--ce-stat-icon-spacing, 0);
+  }
+
+  .ce-stat-footer {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: var(--ce-spacing-sm);
+    color: var(--ce-stat-footer-color, var(--ce-color-gray-500));
+    font-size: var(--ce-stat-footer-size, var(--ce-font-sm));
+    line-height: var(--ce-lineh-md);
+  }
+
   dl {
+    grid-column: 1;
+    grid-row: 1;
     min-width: 0;
+    margin: 0;
   }
 
   .ce-stat-title {
     margin: 0;
-    font-size: var(--ce-font-sm);
+    font-size: var(--ce-stat-title-size, var(--ce-font-sm));
     line-height: var(--ce-lineh-md-em);
-    color: var(--ce-color-gray-500);
+    color: var(--ce-stat-title-color, var(--ce-color-gray-500));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -26,9 +54,9 @@
 
   .ce-stat-value {
     margin: 0;
-    font-weight: 600;
-    font-size: 1.5em;
-    color: var(--ce-color-text-header);
+    font-weight: var(--ce-stat-value-weight, 600);
+    font-size: var(--ce-stat-value-size, 1.5em);
+    color: var(--ce-stat-value-color, var(--ce-color-text-header));
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
@@ -58,15 +86,16 @@
         color: var(--ce-color-error);
       }
 
+      // 环比标签走 ce-tag 的标准密度（1.7em / 行盒 1.25em），
+      // 只收窄左右内距以贴合数值行；高度与行高不再单独覆盖 ——
+      // 1.5em 会让上下光学留白掉到 0.125em，与 tag 契约的 ≥0.25em 冲突。
       ce-tag {
         padding-inline: var(--ce-spacing-xs) var(--ce-spacing-sm);
-        line-height: var(--ce-lineh-sm);
-        height: 1.5em;
       }
     }
   }
 
-  // 值在标题上方：看板卡片以数字为第一视觉位，标签退到下方
+  // 值在标题上方：卡片网格卡片以数字为第一视觉位，标签退到下方
   &.is-value-first {
     dl {
       display: flex;

@@ -23,14 +23,27 @@ const TREND_ICONS: Record<string, () => Template> = { up: ArrowUp, down: ArrowDo
  *  trendTag {boolean} 通过tag方式显示trend，默认false
  *  icon {string|function} 图标名称或图标工厂
  *  pattern {string} 数字格式，默认 ',###.##'；置空时直接渲染 value 原文（视为调用方已格式化，不参与补间）
- *  valueFirst {boolean} 值在标题上方，默认 false（标题在上）；用于"数字为主、标签为辅"的看板卡片
+ *  valueFirst {boolean} 值在标题上方，默认 false（标题在上）；用于"数字为主、标签为辅"的卡片网格卡片
  *  trendTone {string} 环比配色口径：auto（默认，涨=success 绿 / 跌=error 红）/ inverse（涨=error 红 / 跌=success 绿）
  *  trendPlacement {string} 环比位置：right（默认，数值右侧）/ below（数值下方独占一行）
  *  animationDuration {number} 数值动画时长（毫秒），0 表示关闭动画
  *  valueFrom {string|number} 入场动画起始值，仅在挂载时生效
+ *  --ce-stat-icon-size 图标容器尺寸，默认 2.5rem
+ *  --ce-stat-icon-bg 图标容器背景，默认 transparent
+ *  --ce-stat-icon-color 图标颜色，默认 inherit
+ *  --ce-stat-value-size 数值字号，默认 1.5em
+ *  --ce-stat-title-size 标题字号，默认 var(--ce-font-sm)
+ *  --ce-stat-footer-size 说明字号，默认 var(--ce-font-sm)
  *
  * @slots
  *  icon 自定义图标
+ *  footer 指标说明，独立显示在数值下方
+ * @parts
+ *  root 指标根节点
+ *  icon 图标容器
+ *  title 指标标题
+ *  value 指标数值
+ *  footer 指标说明
  *
  * @author holyhigh2
  */
@@ -48,7 +61,7 @@ export class Stat extends AppearanceElem {
   @prop trendTag = false
   /**
    * 值在标题上方（默认标题在上）。
-   * 看板类指标卡通常"数字大、标签小"，用 valueFirst 让数字占据第一视觉位。
+   * 卡片网格类指标卡通常"数字大、标签小"，用 valueFirst 让数字占据第一视觉位。
    */
   @prop({ type: Boolean }) valueFirst = false
   /**
@@ -134,15 +147,15 @@ export class Stat extends AppearanceElem {
       'is-trend-inverse': this.trendTone === 'inverse',
       'is-trend-below': this.trendPlacement === 'below',
     })}>
-      <div class="ce-stat-icon" ${show(!!this.icon || !isEmpty(this.slots.icon))}>
+      <div part="icon" class="ce-stat-icon" ${show(!!this.icon || !isEmpty(this.slots.icon))}>
         <ce-icon icon="${isString(this.icon) ? this.icon : ''}" .svg="${this.icon}" ${show(isEmpty(this.slots.icon))}></ce-icon >
         <slot name="icon"></slot>
       </div>
       <dl style="flex: 1;">
-        <dt class="ce-stat-title">
+        <dt part="title" class="ce-stat-title">
           ${this.title}
         </dt>
-        <dd class="ce-stat-value">
+        <dd part="value" class="ce-stat-value">
           <span style="white-space: nowrap;">
             ${this.pattern ? formatNumber(this.displayValue, this.pattern) : this.value}
             <span class="ce-stat-value-desc">${this.valueDesc}</span>
@@ -152,6 +165,7 @@ export class Stat extends AppearanceElem {
           </span>
         </dd>
       </dl>
+      <div part="footer" class="ce-stat-footer" ${show(!isEmpty(this.slots.footer))}><slot name="footer"></slot></div>
     </div>
     `;
   }

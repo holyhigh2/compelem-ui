@@ -6,6 +6,14 @@ import { ILoadable } from "../interfaces/ILoadable";
 import { ColorHelper } from "../utils/color";
 import { AppearanceSize, AppearanceSpace } from "../constants";
 
+export const CONTROL_SIZE_TOKENS: Record<AppearanceSize, { font: string; height: string }> = {
+    [AppearanceSize.XS]: { font: "var(--ce-font-xs)", height: "var(--ce-control-h-xs)" },
+    [AppearanceSize.SM]: { font: "var(--ce-font-sm)", height: "var(--ce-control-h-sm)" },
+    [AppearanceSize.MD]: { font: "var(--ce-font-md)", height: "var(--ce-control-h-md)" },
+    [AppearanceSize.LG]: { font: "var(--ce-font-lg)", height: "var(--ce-control-h-lg)" },
+    [AppearanceSize.XL]: { font: "var(--ce-font-xl)", height: "var(--ce-control-h-xl)" },
+};
+
 // 尺寸/间距词汇表已迁至 src/constants.ts（单一来源）；此处保留兼容导出，旧导入路径不变。
 export { AppearanceSize, AppearanceSpace };
 
@@ -136,6 +144,12 @@ export class AppearanceElem extends CompElem implements ILoadable, IColorable, I
     @prop({ type: Boolean }) hoverable = false;
 
     /////////////////////////////////// watches
+    @watch("size", { immediate: true })
+    __watchControlSize(nv: string) {
+        const tokens = CONTROL_SIZE_TOKENS[nv as AppearanceSize] || CONTROL_SIZE_TOKENS[AppearanceSize.MD]
+        this.style.setProperty('--ce-control-font-size', tokens.font)
+        this.style.setProperty('--ce-control-height', tokens.height)
+    }
     @watch(["width", 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight'], { immediate: true })
     __watchWidth(nv: any, ov: any, sourceName: string) {
         let v = isNumeric(nv) ? nv + 'px' : nv;
@@ -147,7 +161,14 @@ export class AppearanceElem extends CompElem implements ILoadable, IColorable, I
     __watchSRB(nv: any, ov: any, sourceName: string) {
         let v = nv
         if (Object.values(AppearanceSize).includes(nv) || AppearanceElem.RoundSize.includes(nv)) {
-            v = `var(--ce-${sourceName}-${nv})`
+            // round 的默认档不写死取值，改为回落到角色层 --ce-role-radius。
+            // 这个 watcher 带 immediate，默认值也会落成一个内联 --round-size，
+            // 而内联自定义属性优先级高于样式表：若默认档写成 var(--ce-round-md)，
+            // 输入框 / tag / 卡片又会重新坍缩成同一个数（角色分层等于没做）。
+            // 语义：round="md"（含默认）= 跟随角色；要写死请给数值，如 round="6"。
+            v = sourceName === 'round' && nv === AppearanceSize.MD
+                ? `var(--ce-role-radius, var(--ce-round-md))`
+                : `var(--ce-${sourceName}-${nv})`
         }
         this.style.setProperty(`--${sourceName}-size`, v);
     }

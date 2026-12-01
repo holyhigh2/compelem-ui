@@ -34,10 +34,19 @@ describe('overlay 表面', () => {
     expect(tokens).toMatch(/--ce-shadow-overlay: 0 0 0 1px rgb\(var\(--ce-color-border-rgb/)
   })
 
+  it('Select 的下拉浮层开启 surface', () => {
+    const source = read('src/components/form/select/Select.ts')
+    const overlays = source.match(/<ce-overlay\b[\s\S]*?>/g) ?? []
+    expect(overlays.length, 'Select.ts 未找到 overlay').toBeGreaterThan(0)
+    for (const tag of overlays) {
+      expect(tag, 'Select 的下拉浮层缺少 surface').toMatch(/<ce-overlay\s+surface\b/)
+    }
+  })
+
   it('面板类浮层都开启 surface', () => {
     const files = [
       'src/components/datadisplay/table/TableBar.ts',
-      'src/components/datadisplay/board/BoardBar.ts',
+      'src/components/datadisplay/card-grid/CardGridBar.ts',
       'src/components/datadisplay/table/ColumnConfigPane.ts',
       'src/components/form/input/InputColor.ts',
       'src/components/form/input/InputDate.ts',

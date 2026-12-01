@@ -77,7 +77,7 @@ export class Slider extends FormControl {
   @state private filled = 0;
   @state private __innerValue = this.value
 
-  private lastLeft = 0;
+  private lastPos = 0;
   private interval = 0;
 
   @csscope(Csscope.INNER)
@@ -101,21 +101,21 @@ export class Slider extends FormControl {
     // 切到 plaintext 后再改 value 会 `undefined.offsetWidth` 直接抛 TypeError。
     if (!this.trackEl) return
     // 必须减 min 再归一：min≠0 时（如 4~60 的档位滑杆）直接 nv/max 会把
-    // 初始位置算错（24/60=40%，正确 35.7%）。_moveThumbH 里的反向换算
+    // 初始位置算错（24/60=40%，正确 35.7%）。_moveThumb 里的反向换算
     // （(perc/100)*(max-min)+min）一直是 min-aware 的，只有这里漏了。
     // max===min（退化为单点）时除零会出 NaN，钳到 0。
     const span = this.max - this.min
     const ratio = span > 0 ? (nv - this.min) / span : 0
-    let left = this.trackEl.offsetWidth * ratio
-    this._moveThumbH(left)
-    this.lastLeft = left
+    let pos = this._trackLen() * ratio
+    this._moveThumb(pos)
+    this.lastPos = pos
     // thumb 被程序化挪走 ⇒ 挂在它上面的 tooltip（alwaysShow）不会自己跟（没有任何事件可听）
     relocateTooltip(this.thumbEl)
   }
   @watch('segments')
   function(nv: number[]) {
     this.nextTick(() => {
-      this._moveThumbH(this.lastLeft)
+      this._moveThumb(this.lastPos)
     })
   }
   /////////////////////////////////// computed
@@ -148,11 +148,11 @@ export class Slider extends FormControl {
    * 挂载后按当前值重钉一次 thumb。
    *
    * 为什么需要：`@watch('value')` 可能在挂载期就触发，那时轨道尚未布局
-   * （trackEl.offsetWidth === 0）⇒ left = 0 × ratio = 0，thumb 被钉在
-   * 轨道左端；而此后 value  prop 不再变化、watch 不再触发，thumb 永远
+   * （offsetWidth/offsetHeight === 0）⇒ 位置 = 0 × ratio = 0，thumb 被钉在
+   * 轨道起点；而此后 value  prop 不再变化、watch 不再触发，thumb 永远
    * 停在 0%。
    *
-   * 刻意不走 watchValue / _moveThumbH：那两个结尾会 emit
+   * 刻意不走 watchValue / _moveThumb：那两个结尾会 emit
    * `update:value`，挂载期不该对外广播「值变了」（受控方会收到一次
    * 凭空的变化通知）。这里只做定位 + 同步 __innerValue。
    */
@@ -161,9 +161,8 @@ export class Slider extends FormControl {
       if (!this.trackEl || !this.thumbEl) return;
       const span = this.max - this.min;
       const ratio = span > 0 ? (Number(this.value) - this.min) / span : 0;
-      this.lastLeft = this.trackEl.offsetWidth * ratio;
-      this.thumbEl.style.left = `${ratio * 100}%`;
-      if (this.trackFilledEl) this.trackFilledEl.style.width = `${ratio * 100}%`;
+      this.lastPos = this._trackLen() * ratio;
+      this._applyPerc(ratio * 100);
       this.__innerValue = Number(this.value);
       // 同上：重钉 thumb 后同步提示框（挂载期 tooltip 往往已经先算过一次坐标）
       relocateTooltip(this.thumbEl);
@@ -195,11 +194,16 @@ export class Slider extends FormControl {
         >
           <slot name="prepend"></slot>
         </div>
-        <div class="ce-form-slider-control" @pointerdown="${this.onMousedown}">
+        <div
+          class="ce-form-slider-control"
+          ${styles({ width: this.vertical ? this.thumbSize + 'px' : '' })}
+          @pointerdown="${this.onMousedown}"
+        >
           <div
             class="ce-form-slider-track"
             ${styles({
-      height: this.trackSize + 'px',
+      height: this.vertical ? '' : this.trackSize + 'px',
+      width: this.vertical ? this.trackSize + 'px' : '',
       'border-radius': this.round ? 'var(--ce-round-lg)' : '',
       'background-color': getOpacityColor(this.trackColor, .5),
     })}
@@ -207,7 +211,7 @@ export class Slider extends FormControl {
             <div
               class="ce-form-slider-track-filled"
               ${styles({
-      left: this.filled + 'px',
+      left: this.vertical ? '' : this.filled + 'px',
       'background': this.trackFilledColor,
       'transition': this.hideThumb ? 'all .3s' : '',
       'border-radius': this.round ? 'var(--ce-round-lg)' : ''
@@ -219,7 +223,8 @@ export class Slider extends FormControl {
                 class="ce-form-slider-tick"
                 data-perc="${p}"
                 ${styles({
-      left: p + '%',
+      left: this.vertical ? '' : p + '%',
+      bottom: this.vertical ? p + '%' : '',
       width: this.tickSize + 'px',
       height: this.tickSize + 'px'
     })}
@@ -229,7 +234,7 @@ export class Slider extends FormControl {
           </div>
           <div
             class="ce-form-slider-thumb"
-            ${tooltip({ content: this.__innerValue + '', placement: 'top', alwaysShow: this.tooltip == 'always', disabled: !this.tooltip || this.disabled, dragFollow: true })}
+            ${tooltip({ content: this.__innerValue + '', placement: this.vertical ? 'right' : 'top', alwaysShow: this.tooltip == 'always', disabled: !this.tooltip || this.disabled, dragFollow: true })}
             ${styles({
       'min-width': this.thumbSize + 'px',
       'min-height': this.thumbSize + 'px',
@@ -255,7 +260,8 @@ export class Slider extends FormControl {
               class="ce-form-slider-mark"
               data-perc="${p}"
               ${styles({
-      left: p + '%',
+      left: this.vertical ? '' : p + '%',
+      bottom: this.vertical ? p + '%' : '',
     })}
             >
               ${label}
@@ -278,20 +284,18 @@ export class Slider extends FormControl {
 
   onMousedown(e: MouseEvent) {
     if (this.hideThumb || this.disabled) return;
-    let thisRect = this.trackEl.getBoundingClientRect()
-    let left = e.clientX - thisRect.x
-    this._moveThumbH(left)
+    let pos = this._offsetFrom(e)
+    this._moveThumb(pos)
     this.renderRoot?.classList.add('is-dragging')
     e.preventDefault();
-    this.lastLeft = left;
+    this.lastPos = pos;
 
     this.#drag?.end(false)
     this.#drag = beginDrag(this, e as PointerEvent, {
       onMove: (ev) => {
-        thisRect = this.trackEl.getBoundingClientRect()
-        left = ev.clientX - thisRect.x
-        this._moveThumbH(left)
-        this.lastLeft = left
+        pos = this._offsetFrom(ev)
+        this._moveThumb(pos)
+        this.lastPos = pos
       },
       onEnd: () => this.onDragEnd()
     })
@@ -300,10 +304,37 @@ export class Slider extends FormControl {
     this.#drag = null
     this.renderRoot?.classList.remove('is-dragging')
   }
-  _moveThumbH(left: number) {
-    let totalLen = this.trackEl.offsetWidth
-    left = clamp(left, 0, totalLen)
-    let perc = left / totalLen * 100
+  /** 轨道可用长度：横向取宽，纵向取高 */
+  private _trackLen() {
+    return this.vertical ? this.trackEl.offsetHeight : this.trackEl.offsetWidth
+  }
+  /** 指针位置换算成轨道起点的偏移：横向从左侧算，纵向从底部算（值向上增长） */
+  private _offsetFrom(e: MouseEvent) {
+    const rect = this.trackEl.getBoundingClientRect()
+    return this.vertical ? rect.bottom - e.clientY : e.clientX - rect.left
+  }
+  /** 把百分比写到 thumb / 已填充轨道，横向用 left+width，纵向用 bottom+height */
+  private _applyPerc(perc: number) {
+    if (this.vertical) {
+      this.thumbEl.style.left = '50%'
+      this.thumbEl.style.bottom = `${perc}%`
+      if (this.trackFilledEl) {
+        this.trackFilledEl.style.width = ''
+        this.trackFilledEl.style.height = `${perc}%`
+      }
+    } else {
+      this.thumbEl.style.bottom = ''
+      this.thumbEl.style.left = `${perc}%`
+      if (this.trackFilledEl) {
+        this.trackFilledEl.style.height = ''
+        this.trackFilledEl.style.width = `${perc}%`
+      }
+    }
+  }
+  _moveThumb(pos: number) {
+    let totalLen = this._trackLen()
+    pos = clamp(pos, 0, totalLen)
+    let perc = totalLen > 0 ? pos / totalLen * 100 : 0
 
     if (this.step > 0) {
       let nextSeg = find(this.segments, seg => seg > perc) ?? 100
@@ -326,8 +357,7 @@ export class Slider extends FormControl {
       }
     }
 
-    this.thumbEl.style.left = `${perc}%`;
-    this.trackFilledEl.style.width = perc + "%";
+    this._applyPerc(perc)
 
     //计算value
     this.__innerValue = parseFloat(toFixed(lerp(this.min, this.max, perc / 100), 1))

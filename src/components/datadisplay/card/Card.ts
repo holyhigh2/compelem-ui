@@ -2,6 +2,7 @@ import { Csscope, Template, classes, computed, csscope, h, html, ifTrue, prop, s
 import { isBlank, isEmpty } from "myfx";
 import { APPEARANCE_LAYER, AppearanceElem } from "../../../base/Appearance";
 import { ripples } from "../../../directives/ripples/Ripples";
+import { navigateTo } from "../../../utils/navigation";
 import type { IconFactory } from "../../../icons/registry";
 import style from "./style.scss?tmpl";
 /**
@@ -17,6 +18,18 @@ import style from "./style.scss?tmpl";
  *  image {string} 卡片背景图片地址
  *  image-mask {string} 图片遮罩与图上文字配色：auto（默认，仅 image 属性时启用）| none | dark | light。另有 CSS 变量 --ce-card-image-mask（遮罩背景，默认底部重顶部轻的深色渐变）与 --ce-card-image-fg（图上文字色，默认白色）
  *  flush {boolean} 紧凑模式，去掉卡片内边距，默认 false
+ * @cssvars
+ *  --ce-card-body-gap 默认内容槽的子元素间距，默认 normal
+ *  --ce-card-body-display 默认内容槽布局方式，默认 flex
+ *  --ce-card-body-line-height 默认内容槽行高，默认 1.5
+ *  --ce-card-header-padding 头部内距，默认 0 0 --ce-card-gap
+ *  --ce-card-header-align 头部纵向对齐方式，默认 center
+ *  --ce-card-header-border 头部分隔线，默认 0
+ *  --ce-card-header-color 标题颜色，默认继承
+ *  --ce-card-header-weight 标题字重，默认 500
+ *  --ce-card-subtitle-color 描述颜色，默认继承
+ *  --ce-card-subtitle-gap 标题与描述间距，默认 0
+ *  --ce-card-subtitle-padding-bottom 描述底部内距，默认 .25rem
  * @events
  *
  * @slots
@@ -55,7 +68,7 @@ export class Card extends AppearanceElem {
    */
   @prop({ type: String }) imageMask: string = 'auto'
   // 默认开启阴影：卡片底色与页面底色同为背景色，缺少这层描边/投影就没有边界。
-  // Board 等内部卡片通过 shadow="xs" 指定投影级别，仍依赖该开关生效。
+  // CardGrid 等内部卡片通过 shadow="xs" 指定投影级别，仍依赖该开关生效。
   shadowed: string | boolean = true
   /**
    * 紧凑模式：去掉卡片内边距。与 `ce-list` 组合使用时可进一步收紧垂直间距
@@ -75,7 +88,7 @@ export class Card extends AppearanceElem {
   /////////////////////////////////// computed
   @computed
   get hasHeader() {
-    return !isEmpty(this.slots.prepend) || !isEmpty(this.slots.append) || !isBlank(this.title) || !isBlank(this.subtitle)
+    return !isEmpty(this.slots.header) || !isEmpty(this.slots.prepend) || !isEmpty(this.slots.append) || !isBlank(this.title) || !isBlank(this.subtitle)
   }
   @computed
   get hasBody() {
@@ -118,10 +131,13 @@ export class Card extends AppearanceElem {
             <slot name="prepend"></slot>
           </div>
           <div class="ce-card-content">
-            <h3>${this.title}</h3>
-            <p>${this.subtitle}</p>
-            <slot name="title"></slot>
-            <slot name="subtitle"></slot>
+            ${ifTrue(isEmpty(this.slots.header), () => h`
+              ${ifTrue(isEmpty(this.slots.title) && !isBlank(this.title), () => h`<h3>${this.title}</h3>`)}
+              ${ifTrue(isEmpty(this.slots.subtitle) && !isBlank(this.subtitle), () => h`<p>${this.subtitle}</p>`)}
+              <slot name="title"></slot>
+              <slot name="subtitle"></slot>
+            `)}
+            <slot name="header"></slot>
           </div>
           <div class="ce-card-append">
             <slot name="append"></slot>
@@ -150,19 +166,7 @@ export class Card extends AppearanceElem {
     if (this.href) {
       window.open(this.href, this.target)
     } else if (this.to) {
-      let router
-      try {
-        const lib = await import('compelem-router'!);
-        router = lib.useRouter?.()
-      } catch {
-        return
-      }
-      if (!router) return
-      try {
-        await router.push(this.to)
-      } catch (error) {
-        console.error(`compelem-router navigation failed for '${this.to}':`, error);
-      }
+      await navigateTo(this.to)
     }
   }
 }

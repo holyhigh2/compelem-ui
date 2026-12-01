@@ -66,8 +66,8 @@ export class Icon extends CompElem<null> {
     }
     this.style.animation = nv ? 'icon-spin ' + interval + 's infinite linear' : '';
   }
-  //////////////////////////////////// lifecycles
-  mounted(): void {
+  @watch('svg', { immediate: true })
+  watchSvg() {
     try {
       let path = ''
       if (isString(this.svg)) {
@@ -83,6 +83,10 @@ export class Icon extends CompElem<null> {
       this.innerHTML = this.path
     } catch (error) {
     }
+  }
+  //////////////////////////////////// lifecycles
+  mounted(): void {
+    this.watchSvg()
 
     if (!!this.icon && !this.path) {
       this.classList.add(this.icon)

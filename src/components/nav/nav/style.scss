@@ -51,17 +51,84 @@
   }
 
   &.ce-nav-appearance {
+    &-navbar {
+      .ce-nav-items {
+        align-items: center;
+
+        ::slotted(*) {
+          color: inherit;
+          font-weight: 500;
+          font-size: var(--ce-font-sm);
+          line-height: 1.25rem;
+          padding: 0.5rem 0.75rem;
+          margin-left: 1rem;
+          cursor: pointer;
+          border-radius: var(--ce-round-control);
+          white-space: nowrap;
+          text-align: left;
+          user-select: none;
+        }
+
+        ::slotted(:not(.active):hover) {
+          background-color: var(--ce-navbar-item-hover-bg, var(--hover-bg-color, rgb(255 255 255 / 0.1)));
+          box-shadow: var(--ce-navbar-item-hover-shadow, none);
+        }
+
+        ::slotted(.active) {
+          color: var(--ce-navbar-item-active-color, var(--ce-color-primary)) !important;
+          font-weight: 600;
+          box-shadow: var(--ce-navbar-item-active-shadow, none);
+        }
+      }
+
+      &.ce-navbar-nav-pill .ce-nav-items ::slotted(.active) {
+        background-color: var(--ce-navbar-item-active-bg, transparent);
+        border-radius: var(--ce-navbar-item-active-radius, var(--ce-round-pill));
+      }
+
+      &.ce-navbar-nav-block .ce-nav-items ::slotted(.active) {
+        background-color: var(--ce-navbar-item-active-bg, transparent);
+      }
+
+      &.ce-navbar-nav-border {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        height: auto;
+
+        .ce-nav-container {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          height: auto;
+        }
+
+        .ce-nav-items {
+          flex: 1;
+          align-items: stretch;
+          height: auto;
+        }
+
+        .ce-nav-items ::slotted(*) {
+          height: auto;
+          display: grid;
+          align-items: center;
+          border-radius: 0 !important;
+        }
+      }
+    }
+
     &-default {
       ::slotted(.active) {
         // background-color: fn.color(--ce-color-blue-50-rgb);
         color: var(--color-nav, var(--ce-color-primary));
         font-weight: 600;
-        border-radius: var(--ce-round-md);
+        border-radius: var(--ce-round-control);
       }
 
       ::slotted(:not([unhoverable]):hover) {
         background-color: var(--ce-color-bg-secondary);
-        border-radius: var(--ce-round-md);
+        border-radius: var(--ce-round-control);
       }
     }
 
@@ -263,13 +330,13 @@
             top: 0;
             bottom: 0;
             border-bottom-color: transparent;
-            border-top-left-radius: var(--ce-round-md);
-            border-top-right-radius: var(--ce-round-md);
+            border-top-left-radius: var(--ce-round-control);
+            border-top-right-radius: var(--ce-round-control);
           }
 
           ::slotted(*) {
-            border-top-left-radius: var(--ce-round-md);
-            border-top-right-radius: var(--ce-round-md);
+            border-top-left-radius: var(--ce-round-control);
+            border-top-right-radius: var(--ce-round-control);
             border-bottom-left-radius: 0;
             border-bottom-right-radius: 0;
           }
@@ -293,13 +360,13 @@
               border-bottom-color: fn.color(--ce-color-border-rgb);
               border-top-left-radius: 0;
               border-top-right-radius: 0;
-              border-bottom-left-radius: var(--ce-round-md);
-              border-bottom-right-radius: var(--ce-round-md);
+              border-bottom-left-radius: var(--ce-round-control);
+              border-bottom-right-radius: var(--ce-round-control);
             }
 
             ::slotted(*) {
-              border-bottom-left-radius: var(--ce-round-md);
-              border-bottom-right-radius: var(--ce-round-md);
+              border-bottom-left-radius: var(--ce-round-control);
+              border-bottom-right-radius: var(--ce-round-control);
               border-top-left-radius: 0;
               border-top-right-radius: 0;
             }
@@ -350,13 +417,13 @@
             left: 0;
             right: 0;
             border-right-color: transparent;
-            border-top-left-radius: var(--ce-round-md);
-            border-bottom-left-radius: var(--ce-round-md);
+            border-top-left-radius: var(--ce-round-control);
+            border-bottom-left-radius: var(--ce-round-control);
           }
 
           ::slotted(*) {
-            border-top-left-radius: var(--ce-round-md);
-            border-bottom-left-radius: var(--ce-round-md);
+            border-top-left-radius: var(--ce-round-control);
+            border-bottom-left-radius: var(--ce-round-control);
             border-top-right-radius: 0;
             border-bottom-right-radius: 0;
           }
@@ -380,15 +447,15 @@
               border-right-color: fn.color(--ce-color-border-rgb);
               border-top-left-radius: 0;
               border-bottom-left-radius: 0;
-              border-top-right-radius: var(--ce-round-md);
-              border-bottom-right-radius: var(--ce-round-md);
+              border-top-right-radius: var(--ce-round-control);
+              border-bottom-right-radius: var(--ce-round-control);
             }
 
             ::slotted(*) {
               border-top-left-radius: 0;
               border-bottom-left-radius: 0;
-              border-top-right-radius: var(--ce-round-md);
-              border-bottom-right-radius: var(--ce-round-md);
+              border-top-right-radius: var(--ce-round-control);
+              border-bottom-right-radius: var(--ce-round-control);
             }
           }
         }

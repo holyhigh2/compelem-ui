@@ -67,8 +67,8 @@
 
       &:hover {
         ce-icon.ce-input-close {
-          background: #e8e8e8;
-          border-radius: var(--round-size);
+          background: rgb(var(--ce-color-text-rgb) / 0.08);
+          border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-field)));
           transform: scale(1.1) !important;
         }
       }
@@ -130,7 +130,7 @@
 
   &-input-tag {
     .ce-input-floating {
-      border-radius: var(--round-size, var(--ce-round-md));
+      border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-control)));
     }
 
     .ce-input-close {
@@ -313,7 +313,7 @@
 .ce-range-input.ce-range-dual ce-input-date::part(input),
 .ce-range-input.ce-range-dual ce-input-time::part(input) {
   border: thin solid fn.color(--ce-color-border-rgb) !important;
-  border-radius: var(--round-size, var(--ce-round-md));
+  border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-control)));
 }
 
 .ce-range-input.ce-range-dual ce-input-number:focus-within::part(input),
@@ -335,42 +335,11 @@
 
 :host(ce-input-color) {
   display: block;
+  height: var(--ce-control-height);
+  width: var(--ce-control-height);
   border: 2px solid #fff;
   outline: 1px solid #333;
   margin: 1px;
   border-radius: var(--ce-round-sm);
-}
-
-//size
-// 取色器是正方形色块，边长与同档控件等高（--ce-control-h-* 为 em，随字号缩放）。
-// 字号必须与 ce-input 同档同源：xs 的 2em 若按默认 16px 解析会比 sm 的 1.75em 还大，
-// lg/xl 也会与 md 撞成同一尺寸。
-:host(ce-input-color[size="xl"]) {
-  height: var(--ce-control-h-xl);
-  width: var(--ce-control-h-xl);
-  font-size: var(--ce-font-xl);
-}
-
-:host(ce-input-color[size="lg"]) {
-  height: var(--ce-control-h-lg);
-  width: var(--ce-control-h-lg);
-  font-size: var(--ce-font-lg);
-}
-
-:host(ce-input-color[size="md"]) {
-  height: var(--ce-control-h-md);
-  width: var(--ce-control-h-md);
-  font-size: inherit;
-}
-
-:host(ce-input-color[size="sm"]) {
-  height: var(--ce-control-h-sm);
-  width: var(--ce-control-h-sm);
-  font-size: inherit;
-}
-
-:host(ce-input-color[size="xs"]) {
-  height: var(--ce-control-h-xs);
-  width: var(--ce-control-h-xs);
-  font-size: var(--ce-font-xs);
+  font-size: var(--ce-control-font-size);
 }

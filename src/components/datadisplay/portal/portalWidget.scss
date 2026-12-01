@@ -22,7 +22,7 @@
   // 边框同样可按 item 关掉（自带背景设计的卡片不需要描边）
   background: var(--ce-portal-widget-bg, var(--ce-color-bg));
   border: var(--ce-portal-widget-border, 1px solid var(--ce-color-border-secondary));
-  border-radius: var(--ce-round-md, 8px);
+  border-radius: var(--ce-role-radius, var(--ce-round-panel));
 
   &.is-plain {
     background: transparent;
@@ -101,7 +101,7 @@
     position: absolute;
     inset: 10px;
     border: 1px dashed var(--ce-color-border-tertiary, #e4e7ec);
-    border-radius: var(--ce-round-sm, 6px);
+    border-radius: max(0px, calc(var(--ce-role-radius, var(--ce-round-panel)) - 10px));
     pointer-events: none;
   }
 }
