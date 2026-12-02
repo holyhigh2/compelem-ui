@@ -267,7 +267,6 @@ export interface CeCascaderEvents {
   'change': CustomEvent<Record<string, any>>;
   'clear': CustomEvent<Record<string, any>>;
   'close': CustomEvent<Record<string, any>>;
-  'expand': CustomEvent<Record<string, any>>;
   'focus': CustomEvent<Record<string, any>>;
   'open': CustomEvent<Record<string, any>>;
   'update:value': CustomEvent<Record<string, any>>;

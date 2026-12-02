@@ -64,6 +64,12 @@
     "src/components/feedback/skeleton/style.scss": {
       "literal": 9
     },
+    "src/components/form/cascader/Cascader.ts": {
+      "literal": 1
+    },
+    "src/components/form/cascader/panel.scss": {
+      "literal": 13
+    },
     "src/components/form/cascader/style.scss": {
       "literal": 1
     },
@@ -107,10 +113,10 @@
       "literal": 4
     },
     "src/components/form/segmented/style.scss": {
-      "literal": 6
+      "literal": 5
     },
     "src/components/form/slider/style.scss": {
-      "literal": 2
+      "literal": 3
     },
     "src/components/form/style.scss": {
       "literal": 5

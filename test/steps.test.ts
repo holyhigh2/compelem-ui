@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { t } from '../src/locale'
 import { Icon } from '../src/components/icons_images/icon/Icon'
 import { Steps, type StepsItem } from '../src/components/nav/steps/Steps'
 import { flush } from './helpers'
@@ -37,8 +38,13 @@ describe('ce-steps 状态与受控选择', () => {
     await flush()
 
     expect(listItems(el).map(li => li.dataset.status)).toEqual(['finish', 'process', 'wait', 'error'])
-    expect(listItems(el)[0].textContent).toContain('完成')
-    expect(listItems(el)[3].textContent).toContain('错误')
+    // 状态以图标指示器 + 可访问名称表达：完成/错误显示符号，等待/进行中显示序号。
+    expect(listItems(el)[0].querySelector('.ce-steps__indicator ce-icon')).toBeTruthy()
+    expect(listItems(el)[3].querySelector('.ce-steps__indicator ce-icon')).toBeTruthy()
+    expect(listItems(el)[1].querySelector('.ce-steps__indicator ce-icon')).toBeNull()
+    expect(listItems(el)[1].querySelector('.ce-steps__indicator')!.textContent.trim()).toBe('2')
+    expect(el.labelOf(items[0], 'finish')).toBe(`需求, ${t('steps.finish')}`)
+    expect(el.labelOf(items[3], 'error')).toBe(`验收, ${t('steps.error')}`)
     expect(listItems(el).map(li => li.getAttribute('aria-current'))).toEqual(['false', 'step', 'false', 'false'])
     expect(el.renderRoot!.getAttribute('aria-label')).toBe('步骤')
     expect(el.renderRoot!.querySelectorAll('nav > ol > li')).toHaveLength(4)

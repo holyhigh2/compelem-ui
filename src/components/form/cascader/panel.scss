@@ -40,7 +40,7 @@
 .ce-cascader-option {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--ce-spacing-xs);
   padding: 0.3rem 0.4rem;
   border-radius: var(--ce-round-control, 4px);
   color: var(--ce-color-text);
@@ -151,11 +151,11 @@
 
 .ce-cascader-confirm {
   height: 1.75rem;
-  padding: 0 0.75rem;
+  padding: 0 var(--ce-spacing-lg);
   border: none;
   border-radius: var(--ce-round-control, 4px);
   background-color: var(--ce-color-primary);
-  color: #fff;
+  color: var(--ce-color-on-primary);
   font-size: var(--ce-font-sm);
   cursor: pointer;
 

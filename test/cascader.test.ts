@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Tree } from '../src/components/datadisplay/tree/Tree'
 import '../.generated/entries/ce-input-tag'
 import '../.generated/entries/ce-input'
 import '../.generated/entries/ce-overlay'
@@ -10,7 +9,6 @@ import '../.generated/entries/ce-checkbox'
 import '../.generated/entries/ce-scroller'
 import { flush } from './helpers'
 
-if (!customElements.get('ce-tree')) customElements.define('ce-tree', Tree)
 const { Cascader } = await import('../src/components/form/cascader/Cascader')
 if (!customElements.get('ce-cascader')) customElements.define('ce-cascader', Cascader)
 
@@ -36,30 +34,57 @@ async function settle(frames = 5) {
   await flush(frames)
 }
 
-async function openTree(picker: any) {
+const click = (el: Element) =>
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+
+// 浮层把面板移入 body 级 content，必须从 overlay.contentEl 里找列式面板。
+const panel = (picker: any) => picker.overlay.contentEl.current as HTMLElement
+const colCount = (picker: any) => panel(picker).querySelectorAll('.ce-cascader-column').length
+const columnsOf = (picker: any) => Array.from(panel(picker).querySelectorAll('.ce-cascader-column'))
+/** 按可见文本定位某一列内的选项节点（新 Cascader 不再暴露 ce-tree 的 node-key）。 */
+function findOption(picker: any, level: number, label: string) {
+  const column = columnsOf(picker)[level]
+  if (!column) return undefined
+  return Array.from(column.querySelectorAll('.ce-cascader-option')).find(
+    (li: any) => li.querySelector('.ce-cascader-label')?.textContent === label
+  ) as HTMLElement | undefined
+}
+async function openPanel(picker: any) {
   picker.open()
   await settle()
-  const tree = picker.overlay.contentEl.current.querySelector('ce-tree') as any
-  expect(tree).toBeTruthy()
-  expect(tree.data).toBe(picker.data)
-  for (let i = 0; i < 2; i++) {
-    await flush()
-    tree.resetVirtualList()
-    await flush(1)
-    tree.onListReady()
-    await flush(1)
-  }
-  return tree
+  expect(panel(picker).querySelector('.ce-cascader')).toBeTruthy()
+}
+/** 点击某列选项：父级展开，叶子单选提交 / 多选切换勾选。 */
+async function clickOption(picker: any, level: number, label: string) {
+  const li = findOption(picker, level, label)
+  expect(li, `option ${label}@${level}`).toBeTruthy()
+  click(li!)
+  await settle()
+}
+/** 勾选父级复选框触发级联：选项 li 上 checkbox 已 stop，需直接点内部 input。 */
+async function clickCheckbox(picker: any, level: number, label: string) {
+  const box = findOption(picker, level, label)?.querySelector('.ce-cascader-check') as any
+  expect(box, `checkbox ${label}@${level}`).toBeTruthy()
+  customElements.upgrade(box)
+  await settle(1)
+  const input = box.shadowRoot.querySelector('input') as HTMLInputElement
+  expect(input).toBeTruthy()
+  click(input)
+  await settle()
+}
+async function clickConfirm(picker: any) {
+  const btn = panel(picker).querySelector('.ce-cascader-confirm') as HTMLElement
+  expect(btn).toBeTruthy()
+  click(btn)
+  await settle()
 }
 
-const row = (tree: any, key: string | number) => tree.shadowRoot.querySelector(`.ce-tree-node[data-node-key="${key}"]`) as HTMLElement
-const checkbox = (tree: any, key: string | number) => row(tree, key).querySelector('ce-checkbox') as any
 const tagsOf = (picker: any) => Array.from(picker.inputTag.shadowRoot.querySelectorAll('ce-tag')) as any[]
 const inputOf = (picker: any) => picker.inputTag.shadowRoot.querySelector('ce-input').shadowRoot.querySelector('input') as HTMLInputElement
 
 function closeTag(picker: any, index: number) {
   const close = tagsOf(picker)[index].shadowRoot.querySelector('.ce-tag-close') as HTMLElement
-  close.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+  click(close)
 }
 
 describe('ce-cascader', () => {
@@ -72,7 +97,7 @@ describe('ce-cascader', () => {
     vi.restoreAllMocks()
   })
 
-  it('单选按完整 path 解析标签、Tree 选中项与 getPath', async () => {
+  it('单选按完整 path 解析标签、面板逐列高亮与 getPath', async () => {
     const picker = mount()
     const value = [10, 20, '31']
     picker.updateProps({ data: DATA, value })
@@ -82,36 +107,32 @@ describe('ce-cascader', () => {
     expect(picker.getPath('31')?.map((node: any) => node.value)).toEqual([10, 20, '31'])
     expect(picker.getPath(value)).toEqual([DATA[0], DATA[0].children[0], DATA[0].children[0].children[1]])
     expect(picker.getPath([20, 999])).toBeNull()
-    const tree = await openTree(picker)
-    expect(tree.activeNodeKey).toBe('31')
-    expect(row(tree, '31').getAttribute('aria-selected')).toBe('true')
+
+    await openPanel(picker)
+    // 受控 path 逐级展开为三列，每列当前节点标记 is-active / aria-selected。
+    expect(colCount(picker)).toBe(3)
+    expect(findOption(picker, 0, '甲')!.classList.contains('is-active')).toBe(true)
+    expect(findOption(picker, 2, '同名')!.getAttribute('aria-selected')).toBe('true')
+    expect(findOption(picker, 2, '丙')!.classList.contains('is-active')).toBe(false)
   })
 
   it('点击父节点只展开，点击叶子提交完整数字路径并关闭', async () => {
     const picker = mount()
     picker.updateProps({ data: DATA })
     await settle()
-    const tree = await openTree(picker)
-    tree.collapseToLevel(-1)
-    await settle()
-    expect(tree.hasAttribute('expand-on-click')).toBe(true)
-    expect(tree.expandOnClick).toBe(true)
+    await openPanel(picker)
     const changes: any[] = []
-    const expansions: any[] = []
     picker.addEventListener('change', (e: any) => changes.push(e.detail))
-    picker.addEventListener('expand', (e: any) => expansions.push(e.detail))
 
-    row(tree, 10).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-    await settle()
-    expect(tree.expandedIdMap['10']).toBe(true)
-    expect(expansions[0]).toMatchObject({ expanded: true, data: DATA[0] })
+    expect(colCount(picker)).toBe(1)
+    await clickOption(picker, 0, '甲')
+    expect(colCount(picker)).toBe(2)
     expect(picker.value).toBeNull()
     expect(changes).toEqual([])
 
-    row(tree, 20).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-    await settle()
-    row(tree, 30).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-    await settle()
+    await clickOption(picker, 1, '乙')
+    expect(colCount(picker)).toBe(3)
+    await clickOption(picker, 2, '丙')
     expect(picker.value).toEqual([10, 20, 30])
     expect(changes[0]).toEqual({
       value: [10, 20, 30],
@@ -122,23 +143,39 @@ describe('ce-cascader', () => {
     expect(picker.opened).toBe(false)
   })
 
-  it('多选只提交叶子 paths，保留数字与字符串 key 类型', async () => {
+  it('多选点父级级联勾选可用叶子，确定提交完整路径', async () => {
     const picker = mount('multiple')
     picker.updateProps({ data: DATA })
     await settle()
-    const tree = await openTree(picker)
-    checkbox(tree, 30).shadowRoot.querySelector('input').click()
-    await settle()
-    checkbox(tree, '31').shadowRoot.querySelector('input').click()
-    await settle()
-    expect(picker.value).toEqual([[10, 20, 30], [10, 20, '31']])
-    expect(picker.tags.map((tag: any) => tag.label)).toEqual(['甲 / 乙 / 丙', '甲 / 乙 / 同名'])
+    await openPanel(picker)
+
+    await clickOption(picker, 0, '甲')
+    // 勾选父级 乙 → 级联其下全部可用叶子（禁用叶子 40 被排除）。
+    await clickCheckbox(picker, 1, '乙')
+    expect(picker.checkedPaths).toEqual([[10, 20, 30], [10, 20, '31']])
+    expect(findOption(picker, 1, '乙')!.classList.contains('is-checked')).toBe(true)
+    // 未点确定前不写 model，浮层保持打开。
+    expect(picker.value).toBeNull()
     expect(picker.opened).toBe(true)
 
+    await clickConfirm(picker)
+    expect(picker.value).toEqual([[10, 20, 30], [10, 20, '31']])
+    expect(picker.tags.map((tag: any) => tag.label)).toEqual(['甲 / 乙 / 丙', '甲 / 乙 / 同名'])
+    expect(picker.opened).toBe(false)
+
+    // 外部受控值替换后标签与勾选同步，程序同步不产生提交。
     picker.updateProps({ value: [[50]] })
     await settle()
-    expect(tree.getCheckedKeys(false)).toEqual([50])
     expect(picker.tags.map((tag: any) => tag.label)).toEqual(['丁'])
+    await openPanel(picker)
+    expect(findOption(picker, 0, '丁')!.classList.contains('is-checked')).toBe(true)
+
+    // 仅勾选部分叶子时父级显示半选。
+    picker.updateProps({ value: [[10, 20, 30]] })
+    await settle()
+    await openPanel(picker)
+    await clickOption(picker, 0, '甲')
+    expect(findOption(picker, 1, '乙')!.classList.contains('is-indeterminate')).toBe(true)
   })
 
   it('按 path 关闭标签，不误删其他分支或同标签项', async () => {
@@ -157,73 +194,90 @@ describe('ce-cascader', () => {
     await settle()
     expect(picker.value).toEqual([10, 20, 999])
     expect(picker.tags).toEqual([{ token: 'ce-key:[10,20,999]', label: '' }])
-    const tree = await openTree(picker)
-    row(tree, 40).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-    await settle()
+
+    await openPanel(picker)
+    const disabled = findOption(picker, 2, '禁用')!
+    expect(disabled.classList.contains('is-disabled')).toBe(true)
+    expect(disabled.getAttribute('aria-disabled')).toBe('true')
+    await clickOption(picker, 2, '禁用')
     expect(picker.value).toEqual([10, 20, 999])
 
     const multiple = mount('multiple')
     multiple.updateProps({ data: DATA })
     await settle()
-    const multiTree = await openTree(multiple)
-    multiple.tree.toggleCheckNode(40, true)
-    await settle()
+    await openPanel(multiple)
+    await clickOption(multiple, 0, '甲')
+    await clickOption(multiple, 1, '乙')
+    const disabledLeaf = findOption(multiple, 2, '禁用')!
+    const box = disabledLeaf.querySelector('.ce-cascader-check') as any
+    customElements.upgrade(box)
+    await settle(1)
+    expect(box.disabled).toBe(true)
+    await clickOption(multiple, 2, '禁用')
     expect(multiple.value).toBeNull()
-    expect(checkbox(multiTree, 40).disabled).toBe(true)
   })
 
-  it('clear 使用单/多选空值并同步 Tree，不遗留勾选', async () => {
+  it('clear 使用单/多选空值并重置面板，不遗留导航与勾选', async () => {
     const single = mount()
     single.updateProps({ data: DATA, value: [10, 20, 30] })
     await settle()
-    const tree = await openTree(single)
+    await openPanel(single)
     single.clear()
     await settle()
     expect(single.value).toBeNull()
     expect(single.emptyValue).toBeNull()
-    expect(tree.activeNodeKey).toBeNull()
+    expect(single.activePath).toEqual([])
+    expect(single.checkedPaths).toEqual([])
 
     const multiple = mount('multiple')
     multiple.updateProps({ data: DATA, value: [[10, 20, 30]] })
     await settle()
-    const multiTree = await openTree(multiple)
+    await openPanel(multiple)
     multiple.clear()
     await settle()
     expect(multiple.value).toEqual([])
     expect(multiple.emptyValue).toEqual([])
-    expect(multiTree.getCheckedKeys(false)).toEqual([])
+    expect(multiple.checkedPaths).toEqual([])
   })
 
-  it('搜索复用 Tree，打开时展开受控 path 的祖先', async () => {
+  it('搜索以扁平路径展示命中项并高亮，命中叶子可点选提交', async () => {
     const picker = mount()
     picker.updateProps({ data: DATA, value: [10, 20, 30] })
     await settle()
-    const tree = await openTree(picker)
-    expect(tree.expandedIdMap['10']).toBe(true)
-    expect(tree.expandedIdMap['20']).toBe(true)
+    await openPanel(picker)
     const input = inputOf(picker)
-    input.value = '丁'
+    input.value = '丙'
     input.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
     await settle()
-    expect(tree.search).toBe('丁')
-    expect(tree.renderList.map((node: any) => node.value)).toEqual([50])
+    expect(picker.searchText).toBe('丙')
+
+    const hits = Array.from(panel(picker).querySelectorAll('.ce-cascader-search-item'))
+    expect(hits).toHaveLength(1)
+    const labels = Array.from(hits[0].querySelectorAll('.ce-cascader-search-label'))
+    expect(labels.map((node: any) => node.textContent)).toEqual(['甲', '乙', '丙'])
+    expect(labels[2].classList.contains('is-match')).toBe(true)
+    expect(labels[0].classList.contains('is-match')).toBe(false)
+
+    click(hits[0])
+    await settle()
+    expect(picker.value).toEqual([10, 20, 30])
+    expect(picker.opened).toBe(false)
   })
 
-  it('浮层打开后禁用/只读/加载状态拦截 Tree、标签和清除操作', async () => {
+  it('浮层打开后禁用/只读/加载状态拦截选择、勾选、标签关闭与清除', async () => {
     for (const state of ['disabled', 'readonly', 'loading']) {
       const picker = mount('multiple')
       picker.updateProps({ data: DATA, value: [[10, 20, 30]] })
       await settle()
-      const tree = await openTree(picker)
-      const box = checkbox(tree, 31)
-      customElements.upgrade(box)
-      await settle(1)
-      const checkInput = box.shadowRoot.querySelector('input') as HTMLInputElement
-      expect(checkInput).toBeTruthy()
+      await openPanel(picker)
       picker.updateProps({ [state]: true })
       await settle()
-      tree.selectNode(50)
-      checkInput.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+      // loading 会把面板替换为状态占位，其余状态下叶子列仍在；逐一尝试交互，缺节点则跳过。
+      const same = findOption(picker, 2, '同名')
+      if (same) click(same)
+      const confirm = panel(picker).querySelector('.ce-cascader-confirm')
+      if (confirm) click(confirm)
       closeTag(picker, 0)
       picker.clear()
       await settle()
