@@ -68,7 +68,6 @@
     height: 100%;
 
     .ce-table-cell {
-
       // display: inline-block;
       &:last-child {
         border-right: 0;
@@ -261,7 +260,6 @@
 
     .ce-table-v-wrapper:not(.ce-table-group-stats) {
       .ce-table-row:hover {
-
         .ce-table-cell.expandable[column="__index"],
         .ce-table-cell.expandable[column="__selection"] {
           span[name="selectlabel"] {
@@ -300,7 +298,6 @@
   }
 
   &.is-highlight {
-
     .ce-table-body .ce-table-v-wrapper:not(.ce-table-group-stats) .ce-table-row:hover .ce-table-column-scroll,
     .ce-table-body .ce-table-v-wrapper:not(.ce-table-group-stats) .ce-table-row:hover .ce-table-column-fixed {
       .ce-table-cell {
@@ -426,20 +423,10 @@
   }
 }
 
-// 视口外的格子跳过渲染与布局。100 列时横向内容宽 12000px、可见区约 1200px，
-// 九成格子白算一遍样式与布局。
-// 格子尺寸由行高和 `--column-width-*` 决定、与内容无关，跳过不影响几何。
-// 代价是隐式 `contain: layout paint`：格内 `position:fixed` 的元素会被裁在格子里，
-// 所以弹层必须挂到 body（`ce-overlay` 已如此）。打印/导出需要完整渲染时，
-// 用 `optimizeRender=false` 关掉，即下面这条 `.is-no-render-opt`。
 .ce-table.is-no-render-opt .ce-table-cell {
   content-visibility: visible;
 }
 
-// 列窗口外的格子：显式标记为跳过渲染（`hidden` 比 `auto` 多跳过样式重算）。
-// `auto` 的解冻粒度是**整个 .ce-table-v-wrapper 子树** —— 行一滚进视口，一行上百个
-// 格子全部解冻、重算样式；盖上 `hidden` 后它们不再随行解冻，回收一行只需处理
-// 视口内那十几列。几何不受影响：格子宽高来自 `--column-width-*` 与行高。
 .ce-table-cell.is-col-offscreen {
   content-visibility: hidden;
 }
@@ -493,10 +480,6 @@
   }
 
   &[__note] {
-    // 用 ::before 而不是 ::after：可编辑表格的**填充柄**（editableStyle.scss:183
-    // `.ce-table-selected-cell-bottom.ce-table-selected-cell-right::after`）也是 ::after，
-    // 一个元素只有一个 ::after，两条规则会被**逐条声明合并**成同一个盒子 ——
-    // 选中带批注的格时，绿色 4px 方块 + 黄色边框叠在一起，角标变成一个绿底黄角的怪块。
     &::before {
       z-index: 2;
       content: "";
@@ -519,20 +502,6 @@
   // &.is-show-all {
   //   overflow: visible;
   //   border: 0;
-
-  //   .ce-table-cell-content {
-  //     overflow: auto;
-  //     height: initial;
-  //     line-height: normal;
-  //     position: absolute;
-  //     word-break: break-all;
-  //     white-space: normal;
-  //     background: #fff;
-  //     border: 2px solid var(--ce-color-primary) !important;
-  //     z-index: 9;
-  //     background-color: #fff;
-  //     max-height: calc(var(--table-body-height) / 2);
-  //   }
 
   // }
 
@@ -700,7 +669,6 @@
 }
 
 .ce-table-body.is-striped {
-
   .ce-table-body-container>.ce-table-v-wrapper[data-row-index$="1"],
   .ce-table-body-container>.ce-table-v-wrapper[data-row-index$="3"],
   .ce-table-body-container>.ce-table-v-wrapper[data-row-index$="5"],

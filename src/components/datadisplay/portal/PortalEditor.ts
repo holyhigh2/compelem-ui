@@ -56,7 +56,6 @@ interface DragPayload {
 @emits('append', 'change', 'config')
 @tag('ce-portal-editor')
 export class PortalEditor extends ParentPortal {
-
   // 重新声明以触发 compelem 的属性表继承合并（同旧实现）
   @prop widgets: any[] = []
 
@@ -948,10 +947,6 @@ export class PortalEditor extends ParentPortal {
                 <div ${classes({
                   'ce-portal-palette-item': true,
                   'has-preview': !!(w.img || w.preview),
-                  // 达到上限：置灰不可再添加。两种上限分开判 ——
-                  //  `__full()` 是整块画布配额，`__atLimit()` 是宿主给的单类上限
-                  //  （欢迎卡片 / 每日一句这类"一个人只要一张"的卡）。
-                  // 同类型可以摆多张的挂件（如两个列表挂件取不同数据源）不受影响。
                   'is-disabled': this.__full() || this.__atLimit(w),
                 })}
                      data-key="${widgetKey(w)}"

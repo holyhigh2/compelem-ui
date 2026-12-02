@@ -100,10 +100,6 @@ export class Slider extends FormControl {
     // mounted() 里有 `if (!this.trackEl) return` 守卫，watch 路径却没有 ⇒
     // 切到 plaintext 后再改 value 会 `undefined.offsetWidth` 直接抛 TypeError。
     if (!this.trackEl) return
-    // 必须减 min 再归一：min≠0 时（如 4~60 的档位滑杆）直接 nv/max 会把
-    // 初始位置算错（24/60=40%，正确 35.7%）。_moveThumb 里的反向换算
-    // （(perc/100)*(max-min)+min）一直是 min-aware 的，只有这里漏了。
-    // max===min（退化为单点）时除零会出 NaN，钳到 0。
     const span = this.max - this.min
     const ratio = span > 0 ? (nv - this.min) / span : 0
     let pos = this._trackLen() * ratio
@@ -364,6 +360,5 @@ export class Slider extends FormControl {
     this.emit('update:value', { value: this.__innerValue })
   }
   onChange(e: Event) {
-
   }
 }

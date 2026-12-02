@@ -101,16 +101,14 @@ export class PanelGroup extends CompElem<null> {
     panels.forEach(panel => {
       if (this.#configuredPanels.has(panel)) return
       this.#configuredPanels.add(panel)
-      // Panel 的 emit() 默认通道不派发 CustomEvent（仅框架内部处理器可达），
-      // 原生 addEventListener 无法收到；改为 emit-native 使其派发真实 CustomEvent
-      panel.setAttribute('emit-native', '')
       // 组内面板启用连接式手风琴外观（去阴影、直角、分隔线），对齐 vuetify expansion-panels
       panel.setAttribute('grouped', '')
       // 组内面板默认可折叠（对齐 vuetify：expansion-panel 天然可展开/收起），
       // 避免成员未声明 collapsible 时 header 不可点、body 恒展开
       panel.setAttribute('collapsible', '')
-      panel.addEventListener('expand', this.onPanelExpand.bind(this) as EventListener)
-      panel.addEventListener('collapse', this.onPanelCollapse.bind(this) as EventListener)
+      // 用实例订阅监听面板事件
+      panel.on('expand', this.onPanelExpand.bind(this))
+      panel.on('collapse', this.onPanelCollapse.bind(this))
     })
   }
 
@@ -165,8 +163,8 @@ export class PanelGroup extends CompElem<null> {
     return this.value ? [this.value] : []
   }
 
-  private onPanelExpand(e: CustomEvent) {
-    const value = e.detail?.value
+  private onPanelExpand(arg: Record<string, any>) {
+    const value = arg?.value
     if (value === undefined) return
 
     let expandedValues = this.getExpandedValues()
@@ -190,8 +188,8 @@ export class PanelGroup extends CompElem<null> {
     this.updateValue(expandedValues)
   }
 
-  private onPanelCollapse(e: CustomEvent) {
-    const value = e.detail?.value
+  private onPanelCollapse(arg: Record<string, any>) {
+    const value = arg?.value
     if (value === undefined) return
 
     let expandedValues = this.getExpandedValues()

@@ -116,7 +116,6 @@
   }
 
   &:not(&.is-disabled) {
-
     &.is-indeterminate .ce-form-checkbox-container .ce-form-checkbox-box,
     .ce-form-checkbox-container input:checked~.ce-form-checkbox-box {
       border-color: transparent !important;
@@ -139,11 +138,6 @@
       }
     }
 
-    // &.is-indeterminate .ce-form-checkbox-box .ce-form-checkbox-box,
-    // .ce-form-checkbox-box input:not(input:checked):focus ~ .ce-form-checkbox-box {
-    //   border-color: fn.color(--border-color, 0.6);
-    // }
-
     &:hover .ce-form-checkbox-container input:not(input:checked)~.ce-form-checkbox-box,
     .ce-form-checkbox-container input:not(input:checked):hover~.ce-form-checkbox-box {
       border-color: var(--border-color);
@@ -163,12 +157,6 @@
   }
 }
 
-// 缁勫唴闂磋窛锛氱敤 flex + gap 鍚屾椂瑕嗙洊姘村钩涓庡瀭鐩翠袱涓柟鍚戙€?
-// 涓嶉噰鐢?::slotted(*:not(:first-child)) 鐨?margin 鏂规 鈥斺€?瀹冨湪 flex-wrap 鎹㈣鏃?
-// 姣忚鏈」鍙充晶浠嶄細娈嬬暀涓€娈靛杈硅窛锛圗lement Plus 鐨?margin-right:30px 灏辨槸涓烘鍦?
-// bordered 鍙樹綋涓婇澶栨墦琛ヤ竵锛夛紝鑰?gap 鍙湪鐩搁偦椤逛箣闂寸敓鏁堬紝鎹㈣鑷甫琛岃窛銆?
-// 闄勫甫鏁堟灉锛歴lotted 鐨?ce-checkbox 鎴愪负 flex item 鍚庤鍧楀寲锛屽叾 :host 涓婄殑
-// vertical-align: super 涓嶅啀鍙備笌鍩虹嚎瀵归綈锛岀粍鍐呬笉浼氬啀鍑虹幇鏁翠綋涓婃诞銆?
 .ce-form-checkbox-group {
   display: flex;
   flex-wrap: wrap;
@@ -176,10 +164,6 @@
   row-gap: 0.5rem;
 }
 
-// 绂佺敤鎬佽“鍑忛噺鎺у埗锛堣 base/appearance.scss 鐨?--ce-disabled-opacity锛夛細
-// ce-checkbox-group 鍙槸"鐘舵€佷笅鍙戝鍣?锛宒isabled 浼氫笅娌夌粰姣忎釜 ce-checkbox锛?
-// 鐢?ce-checkbox 鑷韩鐨?.is-disabled锛堟枃瀛?澶栨/鍕鹃€夋爣璁版敼鐢ㄦ绾ц壊 + cursor锛夎〃杈俱€?
-// 鑻?group 鍐嶅彔涓€灞?opacity锛岀埗瀛愮浉涔?0.25 脳 0.25 = 0.0625锛岀鐢ㄦ€佸嚑涔庝笉鍙銆?
 :host(ce-checkbox-group) {
   --ce-disabled-opacity: 1;
 }

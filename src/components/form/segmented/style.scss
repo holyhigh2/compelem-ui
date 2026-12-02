@@ -40,10 +40,6 @@
   }
 }
 
-// 滑块：绝对定位，尺寸/位移由组件按选中项的**实测几何**写成 px inline style。
-// 选项允许因 --ce-segmented-item-min-width:fit-content 而不等宽，等分百分比会错位，
-// 因此不再用百分比；挂载后与选项尺寸变化时（ResizeObserver）重新对齐。
-// 水平态给 left/width + height:100%，垂直态给 top/height + width:100%，两条轴都显式写全。
 .ce-segmented-thumb {
   position: absolute;
   top: 0;
@@ -135,15 +131,6 @@
     padding-block: 0.5rem;
   }
 
-  // 分隔符：画在非首项的左边界、垂直居中，即每两个相邻选项之间一条。
-  // 用兄弟选择器而非 :first-child —— thumb 是 items 的第一个子元素（非 item），
-  // :first-child 会漏掉真正的首项。
-  //
-  // 线宽 0.5px 而非 1px：选项 flex 等分，在分数缩放（125%/150%）下每项宽度落在
-  // 非整数设备像素上（如 38px×1.25=47.5），1px 硬边线会被抗锯齿成"一实一糊"——
-  // 对齐整像素那条看着粗深、错位那条被摊成两个半透明像素显得浅细。0.5px 让两条
-  // 都走亚像素抗锯齿，视觉一致；其代价是等效不透明度减半，故颜色加深一档
-  // （gray-300 → gray-400）补偿，保证 1x 下依然清晰。
   .is-divided & ~ &::before {
     content: "";
     position: absolute;

@@ -272,11 +272,6 @@ export class Drawer extends CompElem {
       el.classList.remove("ce-drawer-open");
       popLayer(el);
       restoreFocus(el);
-      // closed 必须在真正收尾（退出 top-layer、移除 open 类、display:none）之后发。
-      // 早先它绑在 @transitionend.debounce 上，比这里早约 50~100ms：调用方若在
-      // @closed 里切 placement（示例页「先关再切方向」正是如此），面板仍可见，
-      // 换方向会从旧边缘瞬移到新边缘（transform 两端恰好相同、无过渡可依），
-      // 表现为闪一下。收尾后再发让「关闭完成」名副其实，所有调用方都受益。
       this.emit("closed");
       this.#timer = null;
     }, 300);

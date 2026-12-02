@@ -71,12 +71,6 @@ export const splits = directive((function Splits(option?: SplitOption) {
           minSize: option.minSize,
           sticky: option.sticky,
           handleSize: option.handleSize,
-          // 不要在这里兜底成 'start'。uiik 的语义是：
-          //   oneSideMode = 'start' → 只写 dom1；'end' → 只写 dom2；
-          //   **不传（undefined）→ updateStart 与 updateEnd 都为真，两侧都写**。
-          // 强制单侧时，「三栏 + 中栏 flex:1」这类布局的右侧把手会失效：
-          // 该把手的 dom1 是中栏，而 flex-basis:0% 会让写入的 width 被完全忽略，
-          // 真正该变的 dom2 没被写过一个字节。
           oneSideMode: option.oneSideMode,
           onSticky: option.onSticky,
           onEnd: option.onEnd,

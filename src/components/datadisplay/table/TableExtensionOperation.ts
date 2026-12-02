@@ -29,7 +29,6 @@ enum SelectType {
  */
 export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: T) {
   return class TableExtensionOperation extends spuerClass {
-
     //是否开启扩展
     declare extended: boolean
 
@@ -244,14 +243,6 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       if (!startTd
         && this.rightSelectedCellColIndex >= 0
         && this.bottomSelectedCellRowIndex >= 0) {
-        // 选区右下角格在样式里带 `pointer-events:none`（只放行 content 与 ::after）：
-        // 按在它身上但没按中 content 时，e.target 是行内滚动容器，closest 拿不到格子
-        // ⇒ 走到这里会把按下整个吞掉并清空选区（用户表现为"再框选没反应"）。
-        // 按坐标回退解析为选区右下角格，恢复普通框选语义
-        // （是否进入填充拖拽仍由 onBeforeSelect 的角格命中区判定把关）。
-        // `_getCellDom` 定义在 `Editable`（子类）：本扩展同时混入**基础 Table**
-        // （只读预览用的 `ce-table`），那里没有这个方法 —— 不能用 `this._getCellDom(...)`
-        // 直接调，否则按空处时会抛 `is not a function`。
         const getCellDom = (this as any)._getCellDom
         const rbCell = (typeof getCellDom === 'function'
           ? getCellDom.call(this, this.bottomSelectedCellRowIndex, this.rightSelectedCellColIndex)
@@ -351,10 +342,6 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
             moveX = moveX + that.vScrollWidth - viewWidth - scroller.x
           }
           eachRight(posMap, (v, k: number) => {
-            // if (propMap[v] === ColumnProp.Index || propMap[v] === ColumnProp.Selection) {
-            //   colIndex = v + 1;
-            //   return false
-            // }
             if (moveX > k && v > colIndex) {
               colIndex = v;
               return false;
@@ -423,10 +410,6 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
     __clearSelector() {
       this.__selectedCells = []
       this.__renderSelector()
-      // this._reStats(0)
-      // each(this._columnFootMap, (v: ColumnFoot, k) => {
-      //   v.selected = false
-      // })
     }
     __getSelectDragHandles(se: MouseEvent) {
       let that = this;
@@ -460,19 +443,6 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
 
           that.__locateSelector(startPos, endPos)
 
-          //__locateSelector 只更新选中状态/索引字段并重绘，既不派发 select 事件，
-          //也不写 selectedCellsPos；而 Sn 行拖拽、Sn 列拖拽、填充拖拽三条路径
-          //都额外调用了 _selectedCells。行体框选是主路径却遗漏了这一步，
-          //导致「框选结束后触发 select({cellsPos})」的文档约定在行体框选下失效
-          //（selectedCellsPos 也恒为 null）。此处补齐以与其余路径一致。
-          //
-          // `_selectedCells` / `selectedCellsPos` 只存在于 `Editable`（子类），
-          //   本扩展却同时混入**基础 Table** —— 只读预览用的 `<ce-table>` 就是一个
-          //   基础 Table（`ReportDoc` 预览不开放编辑）。在那里直接调会抛
-          //   `that._selectedCells is not a function`（2026-10-21 预览界面报障，
-          //   栈顶就在本行），且发生在 document 的 mouseup 上 ⇒ 拖选后整页报错。
-          //   基础表本来就没有「单元格坐标矩阵」语义（`TableEvents` 里也没有 select），
-          //   所以只在方法存在时补发。
           const syncSelectedCells = (that as any)._selectedCells
           if (typeof syncSelectedCells === 'function') syncSelectedCells.call(that, startPos, endPos)
         },
@@ -588,5 +558,4 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       }
     }
   }
-
 }

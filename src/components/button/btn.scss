@@ -1,10 +1,5 @@
 @use "../../css/functions" as fn;
 
-////////////////////////////////// size
-// 字号：五档全部走 rem 档（root.scss 字号契约第 1 条：md = --ce-font-md，
-// 全库没有第二套 md 定义）。密度由宿主改 --ce-font-base 统一控制，不靠上下文继承。
-// 盒模型：height / padding / gap 用 em（或 --ce-control-h-* 的 em 值）相对按钮
-// 自身字号派生，所以档位切换时盒模型自动跟随。
 :host {
   --ce-button-fs: var(--ce-control-font-size);
   --ce-button-h: var(--ce-control-height);

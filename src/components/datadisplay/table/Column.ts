@@ -173,10 +173,6 @@ export class Column extends Field {
       ? [...new Set([...hiddenFields, this.prop])]
       : hiddenFields.filter(prop => prop !== this.prop), true);
   }
-  // @watch('fixed', { immediate: true })
-  // watchFixed(nv: string) {
-  //   this.__fixed = nv
-  // }
   @watch('align', { immediate: false })
   watchAlign(nv: string) {
     this.__setColumnAlign()
@@ -313,7 +309,6 @@ export class Column extends Field {
     if (this.parentComponent instanceof Column) {
       this.rootCol = closest(this, node => !(node.parentComponent instanceof Column), 'parentComponent') as Column;
     }
-
   }
   mounted() {
     const that = this;

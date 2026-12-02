@@ -180,10 +180,6 @@
     column-gap: 1rem;
   }
 }
-// 禁用态衰减量控制（见 base/appearance.scss 的 --ce-disabled-opacity）：
-// ce-radio-group 只是"状态下发容器"，disabled 会下沉给每个 ce-radio，
-// 由 ce-radio 自身的 .is-disabled（文字/外环/原点改用次级色 + cursor）表达。
-// 若 group 再叠一层 opacity，父子相乘 0.25 × 0.25 = 0.0625，禁用态几乎不可见。
 :host(ce-radio-group) {
   --ce-disabled-opacity: 1;
 }

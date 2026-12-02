@@ -83,7 +83,8 @@ describe('useToast', () => {
     const msg = messageById(id)!
 
     vi.advanceTimersByTime(1)
-    msg.dispatchEvent(new Event('close'))
+    // 走组件事件通道
+    ;(msg as any).emit('close')
     expect(msg.isConnected).toBe(false)
   })
 

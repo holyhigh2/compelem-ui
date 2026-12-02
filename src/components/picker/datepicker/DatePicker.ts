@@ -69,7 +69,6 @@ function parseDateByPattern(value: string, pattern: string): Date | null {
 @emits('change', 'update:value')
 @tag("ce-date-picker")
 export class DatePicker extends AppearanceElem {
-
   //////////////////////////////////// props
   @prop({
     type: [String], model: true
@@ -170,12 +169,6 @@ export class DatePicker extends AppearanceElem {
     let calendars = sort<HTMLElement>(this.calendarMonths, (a, b) => parseFloat(a.style.transform.replace(/translateY\((.*?)\)/, '$1')) - parseFloat(b.style.transform.replace(/translateY\((.*?)\)/, '$1')));
     calendars[1].setAttribute('date', this.renderDateObj.y + "-" + this.renderDateObj.m)
 
-    // 关键：这里**不能**用 css`` 模板。compelem 的 css() 按模板字符串数组缓存 CssTemplate
-    // （CssTemplateCacheMap），insertStyleSheet 再按 CssTemplate 缓存同一个 CSSStyleSheet
-    // （CssTemplateSheetMap）。同一模板点的多个 ce-date-picker 实例会拿到**同一张样式表**，
-    // replaceSync 时互相覆盖 → 范围面板两个日历的选中高亮联动（改一个，另一个也跟着变，
-    // 而 startValue/endValue 其实各自独立）。
-    // 传 new CSSStyleSheet() 可绕开缓存，保证每个实例独占一张样式表。
     this.__updatableStyle = this.insertStyleSheet(new CSSStyleSheet())
     this.__updatableStyle?.replaceSync(this.__selectedCss())
   }
@@ -396,7 +389,6 @@ export class DatePicker extends AppearanceElem {
         }, 50);
       }
     }, 'transform');
-
   }
   _getCalendarPaneRenderObject(year: number, month: number, dates: Array<any>) {
     return {

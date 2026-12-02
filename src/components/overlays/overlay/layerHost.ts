@@ -60,13 +60,6 @@ export function deactivateLayer(el: HTMLElement): void {
   } catch {
     /* 已隐藏 / 未连接：noop */
   }
-  // 刻意**保留** `popover="manual"` 属性，不要 removeAttribute。
-  // UA 的 `[popover]:not(:popover-open){display:none}` 依赖这个属性；一旦删掉，
-  // 关闭态元素会从 display:none 变回 display:block。共享 overlay 容器还带着
-  // `position:fixed;inset:0`，于是变成铺满视口的空 div 永久吞掉页面点击
-  // （2026-11-10 真机复现：最后一个浮层关闭后 elementFromPoint 全命中
-  // .ce-overlay-container，编辑区完全点不动）。
-  // 属性残留无害：isLayerActive() 按 :popover-open 判定，activateLayer() 幂等。
 }
 
 /** 元素此刻是否真的在 top-layer（也是组件判「是否打开」的唯一依据） */
@@ -147,10 +140,6 @@ function isOutsideClick(e: MouseEvent): boolean {
   const path = (e.composedPath?.() ?? []) as any[];
   // 命中任一已登记层（含 shadow 内子树与 slot 投影内容）都算层内
   if (STACK.some((l) => path.includes(l.el))) return false;
-  // 兜底：命中共享容器里**已打开的浮层内容**才算层内。
-  // 不能判「命中容器就算层内」：容器是铺满视口的 popover，点页面任意
-  // 位置（包括遮罩/背景）都会命中它，那样 outside-click 永远不会触发
-  // （真机验证：backdrop=initial 点外部不关）。
   const container = document.querySelector('.ce-overlay-container');
   if (container) {
     const target = e.target as Element | null;
@@ -169,21 +158,12 @@ function onMouseDown(e: MouseEvent): void {
   // 下拉 / 嵌套 Overlay 未登记，其外部点击行为由组件自己处理，这里不拦、不关。
   if (!top.onOutsideClick) return;
   if (!isOutsideClick(e)) return;
-  // 模态浮层用非模态 popover + ::backdrop(pointer-events:none) 实现，浏览器不会
-  // 产生 inert：若不拦，遮罩上的点击会穿透到背后的按钮（实测：点遮罩上的「左侧」
-  // 按钮会一边关抽屉、一边把按钮也点了）。这里在捕获阶段掐断 mousedown，并记下
-  // 标志，让随后的 click / mouseup 一并被拦（见 onClickCapture）。
   e.preventDefault();
   e.stopPropagation();
   blockClickUntil = performance.now() + 800;
   top.onOutsideClick(e);
 }
 
-// mousedown 的 stopPropagation 挡不住独立的 click 事件落到同一按钮上，
-// 因此在捕获阶段再拦一次紧随其后的 click。用一次性时间窗而非在 click 时重新
-// 判定 isOutsideClick：抽屉已在 mousedown 里关闭，栈随时可能变，重判不可靠。
-// 800ms 兜底是为了「按下后拖出窗口松开」这类不产生 click 的情况——否则标志
-// 会残留并误吞下一次正常点击。
 let blockClickUntil = 0;
 function onClickCapture(e: MouseEvent): void {
   if (performance.now() > blockClickUntil) return;

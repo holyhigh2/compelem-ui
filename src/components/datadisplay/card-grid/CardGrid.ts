@@ -127,7 +127,6 @@ export class CardGrid extends FieldContainer(CompElem) {
   /////////////////////////////////// computed
   @computed
   get renderList() {
-
     let data = this.filterData || this.innerData
     if (this.sortOrders && this.sortOrders.length > 0) {
       data = this._sortFields(data)
@@ -147,12 +146,6 @@ export class CardGrid extends FieldContainer(CompElem) {
     )
   }
   render(): Template {
-    // keyFn 必须是纯函数：ForEach 在同一轮更新内最多调用它两轮（探测轮只走脏索引 / 构建轮走全部项），
-    // 且两轮共享外部状态。
-    // 给「数据行」「空位」两个命名空间加前缀以保证互不相交
-    // （keyFn 的返回值不落 DOM，只用于 ForEach 内部的 key 序列比较，加前缀无副作用）。
-    // 另注意 ForEach.ts:190 在 keyFn 返回 nil 时会静默跳过该项，
-    // 所以缺 rowKey 字段的行必须落到空位分支，不能返回 undefined —— 否则整行无声消失。
     return h`
       <div
         part="root"
@@ -286,7 +279,6 @@ export class CardGrid extends FieldContainer(CompElem) {
   #lastDataSize = 0
   @debounced(500)
   checkLoad(overflowCheck = true) {
-
     const that = this
     if (overflowCheck) {
       if (!this.scroller.isOverflow('v') && this.#lastDataSize !== this.innerData.length) {
@@ -376,11 +368,6 @@ export class CardGrid extends FieldContainer(CompElem) {
     }
 
     let f = this._fieldMap.get(field)
-    // tag 判定必须依据字段声明的数据类型，不能用 tagMap.has(field)：
-    // tagMap 只承载配色，字段声明 data-type="tag" 但未配 tag-colors 时其值就是
-    // undefined，has() 仍为 true ⇒ 会渲染出 color="undefined"，ce-tag 收到非法
-    // 色值后既没有底色、文字也退回灰阶，标签形同失效。同理，字段类型从 tag 改回
-    // 文本后 tagMap 的旧配色残留，也会让文本被误渲染成 tag。
     let isTag = !isSet && this.dataTypeMap.get(field) === DataType.Tag
     let color: string | undefined
     if (isTag) {
@@ -483,7 +470,6 @@ export class CardGrid extends FieldContainer(CompElem) {
             void cardItem.offsetWidth
             cardItem.classList.add('changed')
           }
-
         }
       })
       //data-card
@@ -504,7 +490,6 @@ export class CardGrid extends FieldContainer(CompElem) {
         }
         if (rowData[PROG_TAG_COLOR])
           progressLinear?.setAttribute('color', rowData[PROG_TAG_COLOR])
-
       }
     })
   }

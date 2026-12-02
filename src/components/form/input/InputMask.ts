@@ -66,10 +66,6 @@ interface Range {
 @tag("ce-input-mask")
 export class InputMask extends ControlBox {
   changeDisplay(stateName: string, enabled: boolean): void {
-    // 对齐 FormControl 抽象契约：按显示态名切换对应布尔 prop
-    // （readonly/disabled/plaintext/error 等继承 prop）；无同名布尔 prop 时
-    // 退回 is-${stateName} class 切换（如 is-plaintext/is-readonly），
-    // 与 :host([readonly]) / .is-xxx 等 CSS 选择器语义一致。
     const target = (this as Record<string, any>)[stateName]
     if (typeof target === 'boolean') {
       (this as Record<string, any>)[stateName] = enabled
@@ -285,7 +281,6 @@ export class InputMask extends ControlBox {
 
           lastCharHandled = true;
       }
-
     });
     minBitInBlock.push(minBitRequired);
     maxBitInBlock.push(maxBitRequired)
@@ -321,13 +316,6 @@ export class InputMask extends ControlBox {
       return bit.char || this.placeholderChar;
     }).join("");
 
-    // let minLen = this.__maskBitList.length;
-    // eachRight(this.__maskBitList, bit => {
-    //   if (bit.optional) {
-    //     minLen--;
-    //   }
-    // })
-    // this.__minLen = minLen
     this.__staticCharRegExp = new RegExp(`[${Array.from(this.__staticCharSet).join('')}]`, 'g')
   }
   @watch("blocks", { immediate: true })
@@ -440,13 +428,6 @@ export class InputMask extends ControlBox {
             curPoint++
           continue
         }
-        // if (v === this.skipOptionalChar || v === mb.char) {
-        //   bitMatchBuffer.push(mb.char!)
-        //   maskedValue += bitMatchBuffer.join('')
-        //   continue
-        // } else {
-        //   break
-        // }
       }
       valueIndex++
       // buffers.push()
@@ -499,10 +480,6 @@ export class InputMask extends ControlBox {
     let maskIndex = 0;
     let unmaskedValue = '';
     this.__maskedValue = '';
-    // 光标记账：首次出现「已消费原始字符数 valueIndex == 光标位 curPoint」时，
-    // 锁定当时的输出长度作为目标光标位（= 最后一枚被消费字符在输出串中的后一位）。
-    // 取代旧的 staticStrLen 位置补偿——后者只判位置、不区分该分隔符是用户键入的
-    // （光标已计入，不该补）还是掩码自动插入的（才需补），在替换/重排场景会多补（P0-2）。
     let caretOut: number | null = null;
     const lock = () => {
       if (caretOut === null && valueIndex === curPoint) caretOut = this.__maskedValue.length;
@@ -522,7 +499,6 @@ export class InputMask extends ControlBox {
         if (bit && bit.char) {
           // this.__maskedValue += bit.char
           if (isDel) {
-
           } else {
             curPoint++
           }
@@ -561,7 +537,6 @@ export class InputMask extends ControlBox {
                 this.__maskedValue += charStr
                 curPoint = curPoint + size(charStr)
               }
-
             }
 
             lastBlockStr = ''
@@ -574,11 +549,6 @@ export class InputMask extends ControlBox {
           lastMaskedBlockStr += v
           lock()
         } else if (this.__staticCharSet.has(v)) {
-          //重排模型：分隔符出现在「可编辑位」上，说明本次编辑已打乱掩码结构
-          //（如段内删除后的 123-567-8900）——丢弃该字符：只消费值、不推进掩码位。
-          //maskIndex 在取 bit 时已自增，丢弃须回退，否则会连掩码位一起跳过。
-          //掩码自身的分隔符会在对应 bit 上自动插入，无需在此「提前终结当前段」；
-          //旧逻辑允许提前终结，会让段长脱离掩码定义（P1-3，与 IMask 的 123-5678-900 不符）。
           maskIndex--
           lock()
           continue
@@ -594,10 +564,6 @@ export class InputMask extends ControlBox {
           continue
         }
       } else if (bit.char) {
-          // maskIndex 在取 bit 时已自增，当前位是 maskIndex - 1，前一位是 maskIndex - 2。
-          // 旧写法判断的是当前分隔符位本身（exp 恒为 undefined），导致每段输入到分隔符时
-          // 都不上栈，首段被丢弃、后续段整体前移，再被前一段的 blocks 范围钳制
-          // （如 09:30 按 00:00 掩码被当成 30 分 → 小时钳到 23 → 显示 23:）。
           if (this.__maskBitList[maskIndex - 2]?.exp) {
             maskedBlocks.push(lastMaskedBlockStr)
             blocks.push(lastBlockStr)
@@ -617,7 +583,6 @@ export class InputMask extends ControlBox {
           // 光标记账：分隔符无论由用户键入（已消费）还是掩码自动插入（未消费），
           // 都在 valueIndex 归位后对齐一次
           lock()
-
       } else { continue }
     }
 
@@ -741,13 +706,6 @@ export class InputMask extends ControlBox {
     //skip placeholder
     let maskBit = this.__maskBitList[currentCIndex]
     if (maskBit && maskBit.char && this.greedy) {
-      // for (let i = currentCIndex; i < this.__maskBitList.length; i++) {
-      //   const bit = this.__maskBitList[i];
-      //   if (bit.char) currentCIndex++
-      //   else {
-      //     break
-      //   }
-      // }
     }
     if (this.input) {
       let ci = currentCIndex
@@ -764,10 +722,6 @@ export class InputMask extends ControlBox {
     let valueIndex = 0;
     let maskIndex = 0;
     let unmaskedValue = '';
-    // guide 模式的显示值恒为完整掩码长度（含占位符）。占位符不参与掩码运算，
-    // 否则每个占位符都会消耗一个掩码位，把光标顶回已填内容之前（P0-1 跨界输入
-    // 光标回退 1 位 → 后续字符两两反序）、整串粘贴光标停在 11 而非 13（P2-4）。
-    // 剔除后按「光标前的占位符个数」回退光标坐标，换算到裸值坐标系。
     let phBefore = 0;
     for (let i = 0; i < curPoint && i < value.length; i++) {
       if (value[i] === this.placeholderChar) phBefore++;
@@ -851,10 +805,6 @@ export class InputMask extends ControlBox {
           continue
         }
       } else if (bit.char) {
-        // if (v === this.placeholderChar) {
-        //   maskIndex--
-        //   continue
-        // } else {
         maskedBlocks.push(lastMaskedBlockStr)
         blocks.push(lastBlockStr)
         this.__maskedValue += bit.char
@@ -1099,19 +1049,6 @@ export class InputMask extends ControlBox {
     let isDel = isString(inputType) && startsWith(inputType, 'delete')
     let p = (ev.target as HTMLInputElement)?.selectionStart ?? (value ?? '').length
     if (this.guide) {
-      // if (isDel && this.greedy) {
-      //   let oldValueLen = value.length
-      //   each(tail(this.__maskBlockStartBitList), (bitIndex, i: number) => {
-      //     let dividerSize = this.__maskBlockDividerList[i].length
-      //     let startIndex = bitIndex - dividerSize
-      //     if (p >= startIndex && p <= bitIndex - 1) {
-      //       let suffix = value.substring(bitIndex - 1, value.length)
-      //       value = value.substring(0, bitIndex - dividerSize - 1) + suffix
-      //     }
-      //   })
-      //   p = p - (oldValueLen - value.length)
-      // }
-      // enforce=false：输入阶段只排布格式，越界值（25 点）不当场改成 23
       this._maskValueGuide(value, p, isDel, false);
     } else {
       if (isDel && this.greedy) {
@@ -1178,7 +1115,7 @@ export class InputMask extends ControlBox {
     this._bindComposition();
 
     // 段选中：聚焦后把光标所在掩码段整段选中，对齐原生 time/date 交互。
-    // 同时挂一次内层 input 的 mouseup 监听（原生监听，免疫 emit-native 通道泄漏），
+    // 同时挂一次内层 input 的 mouseup 监听（原生监听，不经过组件事件通道），
     // 用于实现「点击进入段即选中」。
     if (this.selectSegment) {
       if (!this._segMouseBound) {
@@ -1214,10 +1151,6 @@ export class InputMask extends ControlBox {
     }
 
     if (this.guide) {
-      // 基准必须是「当前显示值里第一个未填写的掩码位」，不能用 __maskedValue.length：
-      // 后者是上次掩码运算的产物，长度恒等于完整掩码长度（含占位符），
-      // 于是点击末尾时 focusCurPos == cIndex，"focusCurPos < cIndex" 不成立，
-      // 光标被留在最后一个占位符之后，后续键入会被掩码整体丢弃。
       let focusCurPos = isObject(obj) ? this.input.inputRef.current?.selectionStart || 0 : 0;
       let shown = this.input?.inputRef?.current?.value ?? this.__maskedValue;
       let cIndex = this._firstEmptyBitIndex(shown);
@@ -1297,7 +1230,6 @@ export class InputMask extends ControlBox {
   }
   _getMaskValue(startIndex: number) {
     let value = map(slice(this.__maskBitList, startIndex), (bit, i) => {
-
       return bit.char || this.placeholderChar;
     }).join("");
     return value;

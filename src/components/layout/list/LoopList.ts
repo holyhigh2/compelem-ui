@@ -117,7 +117,6 @@ export class LoopList extends VirtualLoop(AppearanceElem) {
           li.toggleAttribute('active', false)
         }
       })
-
   }
   @watch('data', { immediate: false })
   watchData(nv: boolean) {
@@ -209,7 +208,6 @@ export class LoopList extends VirtualLoop(AppearanceElem) {
     if (selectChanged || dataChanged || (this.scrollingSize > 0 && this.scrollingSize != this.vList.length)) {
       this.scrollToSelected(selectChanged || dataChanged)
     }
-
   }
   /**
    * scrollV 的行内容同步回调：滚动后按 rowIndex 从 data 取值回填行文本/value，
@@ -268,10 +266,6 @@ export class LoopList extends VirtualLoop(AppearanceElem) {
   scrollToSelected(force?: boolean) {
     if (!this.data || !this.data.length) return
     if (isBlank(this.select) || !isNumeric(this.select)) return
-    // vList 仅在 onListReady（DOM 就绪 + @mutate.child.debounce:100）后才被赋值。
-    // openTimePanel 在 nextTick 里同步调用本方法时，overlay portal 可能尚未完成布局，
-    // vList 仍为 undefined → 访问 .length/.sort 抛 "Cannot read properties of undefined"。
-    // 此时直接返回：onListReady 在列表就绪后会再次调用本方法完成滚动定位，行为一致。
     if (!this.vList || this.vList.length < 1) return
     let inView = some(this.vList, (li: ListItem) => {
       let sameVal = li.value === this.select

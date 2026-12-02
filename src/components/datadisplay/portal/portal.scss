@@ -36,11 +36,6 @@
   box-sizing: border-box;
 }
 
-// 视图态：行高下限仍是 rowHeight（拖多大就占多大），但**内容更高时整行跟着长**。
-// 卡片靠 `--ce-portal-widget-h` 保住最小高度，内容撑得更高时这一行一起变高 ——
-// 否则矮卡片里的内容只剩「压扁」和「内部滚动条」两条路。
-// 编辑态必须保持固定行高：拖拽落位是按 rowHeight 从像素坐标反推行号的，
-// 行高一旦不等高，落位就会错行。
 .ce-portal-grid:not(.is-editor) {
   grid-auto-rows: minmax(var(--portal-row-height, 100px), auto);
 }
@@ -112,12 +107,6 @@
   border-radius: var(--ce-role-radius, var(--ce-round-panel));
 }
 
-// 空态下网格只有一行轨道，这一行要同时满足两件事：
-// 1) 至少容得下标题+描述+按钮（否则会被 .ce-portal 的 overflow:hidden 裁掉一半）；
-// 2) 画布有确定高度时（消费方给 ce-portal 定了高，如 height:100%）吃掉整块高度，
-//    空态块随之撑满，内容（ce-empty 宿主自带 flex 居中）就落在画布垂直中线上；
-//    没有确定高度时 1fr 退化为内容高度，不会出现布局跳动。
-// 编辑态没有空态块（画布由虚线单元格铺满），不涉及这条规则。
 .ce-portal-grid.is-empty {
   height: 100%;
   grid-auto-rows: minmax(160px, 1fr);

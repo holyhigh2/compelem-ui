@@ -161,11 +161,6 @@ export class AppearanceElem extends CompElem implements ILoadable, IColorable, I
     __watchSRB(nv: any, ov: any, sourceName: string) {
         let v = nv
         if (Object.values(AppearanceSize).includes(nv) || AppearanceElem.RoundSize.includes(nv)) {
-            // round 的默认档不写死取值，改为回落到角色层 --ce-role-radius。
-            // 这个 watcher 带 immediate，默认值也会落成一个内联 --round-size，
-            // 而内联自定义属性优先级高于样式表：若默认档写成 var(--ce-round-md)，
-            // 输入框 / tag / 卡片又会重新坍缩成同一个数（角色分层等于没做）。
-            // 语义：round="md"（含默认）= 跟随角色；要写死请给数值，如 round="6"。
             v = sourceName === 'round' && nv === AppearanceSize.MD
                 ? `var(--ce-role-radius, var(--ce-round-md))`
                 : `var(--ce-${sourceName}-${nv})`
@@ -192,10 +187,6 @@ export class AppearanceElem extends CompElem implements ILoadable, IColorable, I
     __watchActiveColor(nv: any, ov: any, sourceName: string) {
         ColorHelper.setColor(nv, this.style, '--active-color')
     }
-    //////////////////////////////////// lifecycles
-    // 单点维护：`APPEARANCE_LAYER` 是全仓唯一定义处，改 class / 新增 part 只动这一行。
-    // 同文件时编译器会把它折进建树序列（零运行期开销）；跨文件时落回运行期 `html` 指令。
-    //子类可覆盖后实现指定元素应用外观
     get renderEl() {
         return this.renderRoot
     }

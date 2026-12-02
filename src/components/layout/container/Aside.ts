@@ -18,10 +18,6 @@ export class Aside extends CompElem<null> {
         min-width: 1rem;
         text-align: center;
         flex-direction: column;
-        /* 折叠动画默认关闭（0s = 旧行为：宽度瞬时切换）。
-           需要动画时在任意外层设 --ce-aside-transition-duration: .3s；
-           与内部 ce-list 共用同一条曲线时，再设 --ce-aside-transition-timing-function，
-           并把列表侧的 --ce-list-transition-duration 设成同一时长，避免「行在动、外壳不动」的错帧。 */
         transition: width var(--ce-aside-transition-duration, 0s) var(--ce-aside-transition-timing-function, ease);
       }  
     `;
@@ -37,5 +33,4 @@ export class Aside extends CompElem<null> {
   //////////////////////////////////// lifecycles
 
   //////////////////////////////////// methods
-
 }

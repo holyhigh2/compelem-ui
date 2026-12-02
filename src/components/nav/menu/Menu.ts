@@ -5,7 +5,6 @@ import { CONTROL_SIZE_TOKENS } from "../../../base/Appearance";
 import { measureRowColumn, RowColumnFlags, rowColumnVars } from "../../../base/RowColumns";
 import { CaretRight, Check } from "../../../icons/icons";
 import { tooltip } from "../../../directives/tooltip/Tooltip";
-import { dispatchNativeFallback } from "../../../utils/utils";
 import style from "./style.scss?tmpl";
 
 const enum CheckMode {
@@ -633,16 +632,6 @@ export class Menu extends CompElem {
     </li>`;
   }
   //////////////////////////////////// methods
-  /**
-   * 只补**原生 DOM 通道**。框架通道（`emit`）由调用点自己发 ——
-   * 因为编译期 E-EMIT-ARG 要求 `this.emit()` 的第一个实参是字面量常量，
-   * 才能拿它去比对 `@emits` 声明集；转发形参的办法会绕过该校验，丢掉拼写错误的保护。
-   * 所以调用点的写法是固定的三行：
-   *   const arg = { ... }; this.emit("hover", arg); this.#dispatch("hover", arg);
-   */
-  #dispatch(name: string, arg: Record<string, any>) {
-    dispatchNativeFallback(this, name, arg)
-  }
   #resolveItem(li: HTMLElement | null | undefined) {
     if (!li) return undefined;
     let dataPath = split(li.dataset.path, "-");
@@ -708,7 +697,6 @@ export class Menu extends CompElem {
       path: li.dataset.path,
     };
     this.emit("hover", arg);
-    this.#dispatch("hover", arg);
 
     //收起同层已展开的其他子菜单
     const level = li.dataset.level!;
@@ -763,10 +751,6 @@ export class Menu extends CompElem {
       if (!wrapper) return;
       const host = this as unknown as HTMLElement;
       const hostRect = host.getBoundingClientRect();
-      // 子层 ul 的绝对定位包含块是 **:host**（摊平后 li/div 都不定位，见 render 注释），
-      //   所以 top 必须是「行相对宿主」的偏移。旧代码硬编码 top:-4（那是嵌套结构下
-      //   相对 li 的值），摊平后等于把二级菜单顶到整个一级菜单的顶部 —— 即
-      //   「默认比一级菜单还高」的根因。getBox 相对 parent padding box，正是该坐标系。
       const box = getBox(wrapper, host);
       const subRect = sub.getBoundingClientRect();
       const pos = this.vertical
@@ -790,7 +774,6 @@ export class Menu extends CompElem {
     });
     const arg = { item: this.#resolveItem(li), el: li, path: pathKey };
     this.emit("submenu-open", arg);
-    this.#dispatch("submenu-open", arg);
   }
   #collapse(li: HTMLElement) {
     const pathKey = li.dataset.path;
@@ -808,7 +791,6 @@ export class Menu extends CompElem {
     this.expandedMap = map;
     const arg = { path: pathKey };
     this.emit("submenu-close", arg);
-    this.#dispatch("submenu-close", arg);
   }
   //---------- 列宽实测
   /**
@@ -908,7 +890,6 @@ export class Menu extends CompElem {
       path: li.dataset.path,
     };
     this.emit("select", selArg);
-    this.#dispatch("select", selArg);
   }
   //---------- 键盘
   #activeLi: HTMLElement | null = null;
@@ -959,7 +940,6 @@ export class Menu extends CompElem {
             this.#focus(parentLi);
           } else {
             this.emit("escape", {});
-            this.#dispatch("escape", {});
           }
         }
         break;
@@ -1071,10 +1051,6 @@ export class Menu extends CompElem {
       this._syncExtras();
       this._measureAll();
       const root = this.renderRoot!.querySelector<HTMLElement>("ul.ce-menu__list--root")!;
-      // 先复位再量宽：菜单若停留在上次的靠右位置，收缩宽度已被包含块可用宽度压窄，
-      // 直接量到的是「被挤压后的宽」而非自然宽（report-builder 系统配置弹层实测：
-      // 靠右时 112px ↔ 自然 ~250px）。left:0 处可用空间最大 ⇒ 量得自然宽，
-      // 后续按自然宽翻边，宽度才不会被包含块再压窄。
       this.style.left = "0px";
       this.style.top = "0px";
       const menuW = root.offsetWidth;
@@ -1083,11 +1059,6 @@ export class Menu extends CompElem {
       let y = top;
       const pos = window.getComputedStyle(this).position;
       if (pos === "fixed") {
-        // `fixed` 的包含块未必是视口：任何带 transform / perspective / filter /
-        //    backdrop-filter / will-change / contain 的祖先都会成为包含块，此时
-        //    left/top 相对它解析、收缩宽度也受它的可用宽度约束。用 window.innerWidth
-        //    比会永久判「没超」⇒ 靠右既不左移、又被压窄（系统配置弹层实测复现）。
-        //    钳制边界改用包含块的 padding box（clientWidth/Height）。
         const cb = fixedContainingBlock(this);
         const cbW = cb ? cb.clientWidth : window.innerWidth;
         const cbH = cb ? cb.clientHeight : window.innerHeight;

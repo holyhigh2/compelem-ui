@@ -3,10 +3,6 @@
 @use "../../../css/row";
 @use "../../../css/utils";
 
-// 折叠/展开几何动画与 ce-list 共用同一组开关（--ce-list-transition-duration /
-// --ce-list-transition-timing-function），保证外壳与行的曲线、时长一致；
-// hover 变色单独走 --ce-list-item-hover-transition-duration，不受折叠开关影响。
-// 默认值全部等于旧行为（0.3s / ease）。
 $_lt: var(--ce-list-transition-duration, 0.3s) var(--ce-list-transition-timing-function, ease);
 $_hover: background-color var(--ce-list-item-hover-transition-duration, 0.3s);
 
@@ -24,11 +20,6 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, 0.3s);
   // --list-item-padding-block: var(--ce-list-item-padding-block, 1rem)，
   // 单行项保持 0，避免影响表格/卡片网格工具栏、下拉菜单等紧凑场景
   padding-block: var(--list-item-padding-block, 0);
-  // 行高**下限**：档位值（--list-item-min-height，由下方 :host([space=...]) 给出）
-  // 可被公开 token --ce-list-item-min-height 整体顶掉（如设置面板的卡片行）。
-  // 默认 auto —— 未声明 space 的场景（listpicker / 卡片网格字段行等自带显式 height）
-  // 不该被强加 32px 下限。min-height 只当下限：两行项实际高度仍由
-  // padding-block + 内容（标题+间距+副标题）与右侧控件三者取最大。
   min-height: var(--ce-list-item-min-height, var(--list-item-min-height, auto));
   overflow: hidden;
   position: relative;
@@ -175,25 +166,6 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, 0.3s);
     width: fit-content;
   }
 
-  // ── 主副标题层级 ─────────────────────────────────────────────
-  // 「主标题更大」只在**两行项**（存在副标题）成立，此时 heading 1.125em / subheading
-  // 0.875em（相对条目自身字号，比值 1.29 恒定），层级靠**色阶**而非透明度表达：
-  // 标题 --ce-color-text(gray-700)，副标题 --ce-color-text-secondary(gray-600，
-  // 与 Windows 设置的描述色 #616161 同档）。
-  //
-  // 这里是 --ce-font-*-em 档的**合法用法**（见 css/root.scss 字号契约第 2 条）：
-  // 主副标题必须等比跟随条目字号，属于「相对自身」的派生值，不是字号档位。
-  // 条目字号本身由宿主用 rem 档（--ce-font-sm）设定，不要再写成 em，
-  // 否则 0.875em × 0.875em 双重复合（列表项曾因此从 12.25px 掉到 10.7px）。
-  //
-  // 单行项走 .ce-list-content.ce-list-line1 分支：标题即条目文字本身，回到 1em。
-  // 原来无条件 1.125em，等于把菜单 / 导航 / 工具栏 / listpicker 等全部单行项文字
-  // 放大 12.5% —— 放大对主副层级有意义，对单行项纯属副作用。
-  //
-  // 覆盖入口（消费方无需 ::part() 打洞，也无需各自写 px 断点）：
-  //   --ce-list-item-heading-size / -subheading-size  字号（em 或 rem 均可）
-  //   --ce-list-item-heading-color                   标题色，默认 --ce-color-text
-  //   --ce-list-item-subtitle-color / -subtitle-opacity  副标题色 / 透明度，默认次文本色 / 1
   .ce-list-heading {
     transition: all $_lt;
     font-size: var(--ce-list-item-heading-size, var(--ce-font-lg-em));
@@ -225,11 +197,6 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, 0.3s);
     line-height: 1.25;
   }
 
-  // ── 附加行（extra 槽）─────────────────────────────────────
-  // 主/副标题下方的整行区域：内容列（1fr）满宽，槽内子元素默认拉满。
-  // 用于"描述在上、宽控件独占一行"的设置条目；与副标题的间距走公开 token。
-  // 容器无条件渲染（见 ListItem.ts 模板注释），无分配内容时 is-empty 隐藏，
-  // 避免 8px 间距凭空垫高单行项。
   .ce-list-extra {
     width: 100%;
     // 内容列是 white-space:nowrap 的文本语义，附加行是控件区，必须复位，

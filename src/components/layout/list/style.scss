@@ -1,11 +1,6 @@
 @use "../../../css/mixins";
 @use "../../../css/utils";
 
-// ── 折叠/展开几何动画 ─────────────────────────────────────────
-// 统一走两个开关，默认值等于旧行为：
-//   --ce-list-transition-duration        几何动画时长，设 0s 即整体关闭插值
-//   --ce-list-transition-timing-function 缓动，外壳与行共用同一条曲线
-// hover 变色单独用 --ce-list-item-hover-transition-duration 控制（见 style-item.scss）。
 $_lt: var(--ce-list-transition-duration, 0.3s) var(--ce-list-transition-timing-function, ease);
 
 :host {
@@ -60,10 +55,6 @@ $_lt: var(--ce-list-transition-duration, 0.3s) var(--ce-list-transition-timing-f
     line-height: var(--ce-lineh-lg);
   }
 
-  // 分隔线不用 CSS 画：ce-list 的 slot 无法在 slotted 节点之间插入 DOM，
-  // ::slotted() 后面也不能接 ::after，靠容器背景画线又要求等行高。
-  // 统一由调用方在列表项之间插入 <ce-divider> 组件 —— 实测只占 1px、不撑高行，
-  // inset="2rem" 即两端各内缩 1rem（对齐 Material 的 inset divider）。
   .ce-list-container {
     display: grid;
     position: relative;

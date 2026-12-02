@@ -491,7 +491,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       tableBodyContainerWrapperPaddingRight: `${this.paddingRight}px`,
       tableColumnBorderRight: this.columnLine ? 'thin solid var(--table-color-border)' : 'initial'
     }
-
   }
 
   _columnMetaMap = new Map<string, Record<string, any>>()
@@ -1000,14 +999,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       if (this.showFooter)
         this.TableConfigPane?.onStat(this)
 
-      // 修正 `--table-body-height` 恒为 0 的根因：
-      // `resetVirtualList()` 在顶部量的 `tableBody.offsetHeight` 是**行填充之前**的值（填充发生在本回调
-      // 的 `__fillCells()` 之后、`setTimeout(0)` 此刻已 reflow），空表体高度为 0；
-      // 而基础用法 `<ce-table>` 不设高度、`--table-height` 兜底 `100%` 相对 auto 父解析成 `auto`，
-      // `.ce-table-body{flex:1}` 在空内容时高度必为 0 ⇒ 首次测量恒为 0 且之后无二次测量
-      // ⇒ `--table-body-height:0px` ⇒ `getFullViewStyle` 的 `max-height:calc(0/2)=0` 把点击展开框压扁。
-      // 此处行已填充且已 reflow，量到的是真实表体高度，写入 state 即刷新 `--table-body-height`。
-      // 固定高度示例在 `resetVirtualList` 顶部已量到真实值，这里同值不触发重复写入。
       let bh = this.tableBody?.offsetHeight ?? 0
       if (this.tableBodyHeight !== bh) this.tableBodyHeight = bh
       this.#emitViewchange()
@@ -1091,15 +1082,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.__updatableFullView = this.__insertOwnSheet(css`${this.getFullViewStyle('', -1)}`)
     this.__updatableFillColor = this.__insertOwnSheet(css`${this.__getFillColorStyle()}`)
 
-    //scroller track
-    // `scrollerWidth > 0` 才追加「滚动条占位列」(`__scroller`，fixed-right，
-    //    背景不透明)。它只在最右侧为**纵向滚动条**预留一条 `scrollerWidth` 宽的
-    //    槽位 —— 宽度恒为 `scrollerWidth`，且**覆盖**在 `.ce-table-column-scroll`
-    //    之上（fixed 列）。当表格宽度恰好 = Σ列宽（如报表预览：块宽 = Σ列宽、
-    //    无内部滚动）时，这条不透明的占位列会盖住最后一列右侧 `scrollerWidth`
-    //    像素 ⇒ 数字被裁。
-    //    故 `scrollerWidth <= 0` 时**完全不建**占位列：无 fixed-right 区域、
-    //    无覆盖、无那条左边线。调用方（如只读的报表预览，永不纵向滚动）据此关闭。
     if (this.scrollerWidth > 0) {
       const scrollerCol = this.__scrollerCol = new Column({ prop: '__scroller', resizable: false, fixed: "right", width: this.scrollerWidth, minWidth: this.scrollerWidth, lastColumn: true })
       this.appendChild(scrollerCol)
@@ -1212,16 +1194,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       //preventDefault()
       this.bodyCon.scrollLeft = 0
-      // 上面那句**归零对象不对**，它自己的 `scrollLeft` 本来就是 0。
-      //    真正被原生滚走的是 `ce-scroller` 内部的 `.ce-scroller-content-wrapper`
-      //    （`overflow:hidden` 只挡用户，JS 写 `scrollLeft` 照样生效），而
-      //    `.ce-table-body-container`（**行号槽、固定列**都在里面）正好在它内部；
-      //    外边那圈 `.ce-table-column-scroll` 又做了 `translateX(paddingLeft - to)`。
-      //    ⇒ 行号槽只承担"原生"那一份、数据列承担"原生 + transform"两份，相对错位 `to` px；
-      //      表头/表尾在 wrapper 之外（锚在 `position:relative` 的 `.ce-table` 上）⇒ 看着反而正常。
-      // 必须**排队到微任务**再清：`Scroller.moveThumb` 是先 `emit('scroll')`（→ 走到这里）
-      //    再写 `contentWrapper.scrollLeft = to`，此刻它还没被写、读到的还是旧值
-      //    （首次触发时恒为 0），同步清等于没清。
       const cw = this.scroller?.contentWrapper
       if (cw) queueMicrotask(() => { if (cw.scrollLeft) cw.scrollLeft = 0 })
       // 表头隐藏时不能拿 `tableHead` 当同步源（见 __scrollLeft 注释）：
@@ -1238,7 +1210,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       // 横向滚进来的列要补数据（窗口外的格子留着上一轮的值）
       this.__syncColWindow()
-
     } else {
       if (to === this.__lastYTo) return;
       if (el) {
@@ -1399,18 +1370,10 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     return true
   }
   onListReady() {
-    // 本方法由 `@mutate.child.debounce:100`（MutationObserver + 100ms 防抖）驱动，可能是
-    // 销毁后才到达的迟到回调：此时 `this.allColumns` 里的 Column 代理已不可读
-    // （`Reflect.get called on non-object`）。销毁落定后 isMounted 为 false；
-    // 离场动画的 freeze 窗口里 isMounted 仍为 true（shadow 未拆），靠 isDestroyed 挡掉。
     if (!this.isMounted || this.isDestroyed) return;
 
     (this.scroller as any).calcBounding_$__()
 
-    // `__lastHeight` 是 `onResize()` 判断"容器高度真的变了"的基线。行池就绪时
-    // 布局已定，在这里同步；只靠 `onResize()` 自己写会让基线停在 0，首次 resize
-    // （即使只是宽度变化，例如弹窗给 body 补 `padding-right` 收起滚动条）会被
-    // 判成高度突变 >5 而整表重填一次。
     const bodyHeight = this.tableBody?.offsetHeight ?? 0
     if (bodyHeight > 0) this.__lastHeight = bodyHeight
 
@@ -1467,10 +1430,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     })
 
     this.nextTick(() => {
-      // vPillar 来自 @query('#vpillar')，**可能取不到**：该访问器会被实例上的同名
-      // 自有属性遮蔽（见 mixins/Virtualized.ts 的无初始化器字段声明），且首帧 mutate
-      // 早于模板插入时也解析不到。无守卫时会抛未捕获 TypeError，
-      // 并且**中断后续 ready 流程**（scroller.reposition 不再执行）。这里只做「有就设」。
       if (this.vPillar) {
         this.vPillar.style.height = this.vScrollHeight + 'px'
       }
@@ -1484,12 +1443,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
     this.#scheduleUpdateLastColProp()
 
-    // 虚拟列表 DOM 就绪 ⇒ 调度补填（`__fillCells` 给行打 `available` 标）。
-    //    0.31 起这一步**必须**显式驱动：`updated()` 只在 `forceUpdate()` 时触发，
-    //    「置 `#updateView` 等下一次重渲染」的老路已断（详见 `updated()` 上方注释）。
-    //    放在本方法末尾是因为这里是「wrapper 集合刚被 (重)建好」的唯一汇聚点：
-    //    两个驱动源（`resetVirtualList()` 与 `@mutate.child.debounce:100`）都经过它，
-    //    且此处的 `initV()` 已把 `this.vList` 赋好。
     this.#scheduleViewUpdate()
   }
   //------------------ 可继承接口
@@ -1909,13 +1862,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     })
   }
   getFullViewStyle(prop: string, rowIndex: number) {
-    // 固定列场景下钳制展开框（clickView 全量展示框）不越过固定列边界：
-    // 行的滚动区容器带 transform（横向滚动位移，updateScrollLeft）⇒ 独立层叠上下文（z=auto），
-    // 行内 .ce-table-column-fixed（z-index:1）恒压过展开内容 —— 展开框内层 z-index:9 无效，
-    // 表现为文字被自己行的固定格拦腰截断；跨行部分（v-wrapper z-index:9）又会盖住
-    // 下方行的固定列区域。z-index 无法修复（上下文陷阱），只能按固定列几何对
-    // 展开单元格做 clip-path 裁剪。裁剪基准取展开瞬间的滚动位置；展开态下继续
-    // 横向滚动裁剪线不再跟随（原行为是整个被切花，可接受）。
     let clipCss = ''
     if (rowIndex >= 0 && prop) {
       const row = this.bodyCon?.querySelector<HTMLElement>(`.ce-table-v-wrapper[data-row-index="${rowIndex}"]`)
@@ -2442,7 +2388,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         this.onListReady()
       }
     }
-
   }
 
   #fxLCols: Record<string, any>[] = []
@@ -2623,7 +2568,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (this._firstFilled) {
       this.refreshView()
     }
-
   }
   @debounced(100)
   _fitWidth() {
@@ -2769,13 +2713,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
     this.__setDataColumns()
   }
-  /////////////////////////////////  仅由列调用 开始
-  // _updateHeaderRows(rows: number) {
-  //   if (rows > this.headerRows) {
-  //     this.headerRows = rows
-  //   }
-  // }
-  /////////////////////////////////  仅由列调用 结束
   #updateLastColPropScheduled = false
   #scheduleUpdateLastColProp() {
     if (this.#updateLastColPropScheduled) return
@@ -2809,10 +2746,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     // 整表填充是「列已经建完」的时机：清掉上一次几何测量失败的记忆，让窗口能重算。
     // 首屏列是逐个插入的，`_updateScrollWidth` 很可能在列没建完时量过一次。
     this.#colMeasureFailed = false
-    // 只有 `#applyViewUpdate()` 的 urgent 分支置过 consume 的这轮才播放动画。
-    // 展开期间任何其它来源的填充（MutationObserver、resize、外部 forceUpdate）都会
-    // 走到这里，它们拿不到新行位置，也不能把待用的快照清掉 —— 那会让紧随其后的
-    // 真正这一轮失去 FLIP，只剩 CSS 门控里的缩进与 caret 过渡。
     const consuming = this.#treeAnimConsume
     this.#treeAnimConsume = false
     this.#treeAnimActive = consuming && this.#treeAnimSnapshot != null
@@ -2880,10 +2813,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     } else if (row.classList.contains(GROUP_STATS)) {
       row.classList.remove(GROUP_STATS)
     }
-    //填充行数据
-    // 逐格 `row.querySelector('.ce-table-cell[column=…]')` 是整行线性扫描，一行 100 列
-    // 就是 200 次全行查找。这里先遍历一次建索引，后面按 prop 直取。
-    // `__legacyFill`（仅 demo 压测用）走回优化前的逐格查找，此时不建索引。
     const legacy = this.__legacyFill
     const cellMap = new Map<string, HTMLElement>()
     const contentMap = new Map<string, HTMLElement>()
@@ -3168,7 +3097,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       } else {
         writeText(textContentEl, html)
       }
-
     }
   }
   __fillTag(colors: Record<string, string>, value: any, content: Element, c: Record<string, any>, isGroupRow: boolean, isGroupCol: boolean) {
@@ -3273,7 +3201,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
           imgEl.setAttribute('src', v)
         }, 20);
       }
-
     })
   }
   __fillUser(rowData: Record<string, any>, value: any, content: Element, c: Record<string, any>, isGroupRow: boolean, isGroupCol: boolean, avatarField: string, avatarColor: string) {
@@ -3665,7 +3592,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     each(viewCellMap, (rowEl, key) => {
       rowEl.textContent = values[key] ?? ''
     })
-
   }
   updateCell(prop: string, rowIndex: number, value: string | number) {
     let rowEl = this.bodyCon.querySelector('.ce-table-row[data-row-index="' + rowIndex + '"] [column="' + prop + '"] .ce-table-cell-content')
@@ -3856,7 +3782,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
           if (checkboxEl) {
             checkboxEl.checked = false
           }
-
         }
       } else {
         if (isUndefined(checked) || checked === true) {

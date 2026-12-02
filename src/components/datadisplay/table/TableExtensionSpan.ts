@@ -35,7 +35,6 @@ const SPAN_MARK = 'data-span'
  */
 export function TableExtensionSpan<T extends Constructor<any>>(spuerClass: T) {
   return class TableExtensionSpan extends spuerClass {
-
     //行合并隐藏单元格 rowIndex-prop
     __hideRowCellsMap: Record<string, any[]> = {}
     __mergedRowCellsMap: Record<string, number> = {}
@@ -202,13 +201,11 @@ export function TableExtensionSpan<T extends Constructor<any>>(spuerClass: T) {
 
         let cls = this.__rowCellClassMap[midRow + ":" + prop] = [] as string[]
         cls.push('block-span-cell-content')
-
       })
 
       each(this.__hideRowCellsMap, (iList, prop) => {
         let mIndexAry = middleIndexMap[prop]
         iList.forEach(([rIndex, applyStripe], i) => {
-
           let cls = this.__rowCellClassMap[rIndex + ":" + prop]
           if (!cls) {
             cls = this.__rowCellClassMap[rIndex + ":" + prop] = [] as string[]
@@ -233,12 +230,6 @@ export function TableExtensionSpan<T extends Constructor<any>>(spuerClass: T) {
       each(this.__mergedColCellsMap, (colSpan, k) => {
         let [rIndex, prop] = parseSpanKey(k)
         let idx = this.allColumns.findIndex((col: any) => col.prop === prop)
-        // 找不到锚列（列还没渲染出来 / 数据里的 prop 与列对不上）时整块跳过。
-        //    旧实现直接 `findIndex(...) + 1` 当起点，`findIndex` 返回 -1 ⇒ `i = 0`，
-        //    接着 `allColumns[si + i]` 在越界处抛
-        //    `TypeError: Cannot read properties of undefined (reading 'prop')`。
-        //    这条路径由 `.data` setter 派发的 `@span` 驱动，而 span 与列渲染的先后
-        //    不保证（0.30 起模板取值与列渲染分属不同 effect 轮次）⇒ 必须按"取不到就跳过"处理。
         if (idx < 0) return
         let i = idx + 1
         // 横跨的列同样可能越过末列（span 数据来自模型，列数可能比它少）⇒ 按实有列裁剪。
@@ -300,10 +291,6 @@ export function TableExtensionSpan<T extends Constructor<any>>(spuerClass: T) {
       cellEl.setAttribute(SPAN_MARK, '')
       cellEl.classList.remove(...SPAN_CELL_CLASSES)
       if (cellCls) {
-        // 只加 `__getSpanCellStyle` 算好的 class。这里**不要**再补
-        // `transparent-span-cell`：条纹关闭时那块格子也应保留自己的底色，
-        // 否则合并块会变成"锚行有色、其余格全透明"（旧实现在这里无条件补，
-        // 靠宿主内联样式才压得住，属于隐形依赖）。
         cellEl.classList.add(...cellCls)
       }
 

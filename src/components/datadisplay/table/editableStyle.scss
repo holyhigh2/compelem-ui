@@ -247,10 +247,6 @@ header[role="rowgroup"] {
       display: none;
     }
 
-    // 溢出内容编辑期钳制：长文本单元格进入编辑时内容层会被切换为
-    // visible/auto 并纵向展开，绘制在输入框之上（z-index 1 压不住），
-    // 表现为"输入框被盖住、单元格不可编辑"。编辑期间钳制回 hidden ——
-    // 全文本已在输入框内编辑，无信息损失。
     .ce-table-cell.active-input {
       overflow: hidden !important;
 
@@ -368,7 +364,6 @@ header[role="rowgroup"] {
   }
 
   &.is-show-row-indicator {
-
     .ce-table-head ce-column[all],
     .ce-table-body-container .ce-table-row::before {
       content: attr(data-row-sn);
@@ -387,7 +382,6 @@ header[role="rowgroup"] {
   }
 
   &.is-show-column-indicator {
-
     .ce-table-head ce-column[all]:before,
     ::slotted(ce-column):before {
       min-height: 20px;
@@ -408,7 +402,6 @@ header[role="rowgroup"] {
   // show-header=false 且开启列标识时：表头收窄为一条仅显示 A/B/C 列标的窄条（Excel 式），
   // 列标题区域随数据侧列定义不再渲染文本
   &.is-header-hidden.is-show-column-indicator {
-
     .ce-table-head {
       display: block;
       height: var(--ce-editable-col-indicator-height, 20px);

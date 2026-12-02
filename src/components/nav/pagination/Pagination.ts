@@ -44,7 +44,6 @@ import style from "./pagination.scss?tmpl";
 @emits('change')
 @tag("ce-pagination")
 export class Pagination extends AppearanceElem {
-
   //////////////////////////////////// props
   @prop({ type: Number, model: true }) value = 1;
   @prop({ type: Number }) total = 0;
@@ -127,10 +126,6 @@ export class Pagination extends AppearanceElem {
 
   //////////////////////////////////// lifecycles
   render(): Template {
-    // 原 `const tp = this.totalPages` 局部变量已移除：tp 被 ifTrue / forEach 回调引用，
-    // 而回调的插值在按类烘焙的 effect 工厂里求值，看不到 render() 的局部作用域
-    // （报「引用了无法解析的自由标识符 'tp'」）。直接读 `this.totalPages`（getter, 开销可忽略），
-    // 顺带让 props 依赖被正确的信号追踪覆盖。
     return h`
     <nav class="ce-pagination" part="root" aria-label="${t('pagination.label')}" ${classes({ [`__${this.align}`]: true })}>
       <ce-button part="prev" class="ce-pagination-prev" .icon="${ChevronLeft}" circle appearance="outlined"

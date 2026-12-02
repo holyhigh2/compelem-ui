@@ -18,7 +18,6 @@ import style from "./style.scss?tmpl";
  */
 @tag('ce-divider')
 export class Divider extends CompElem implements IColorable {
-
   //////////////////////////////////// props
   @prop({ type: String }) color: string = 'lightgray';
   @prop vertical = false;
@@ -43,10 +42,6 @@ export class Divider extends CompElem implements IColorable {
   __watchColor(nv: any, ov: any, sourceName: string) {
     ColorHelper.setColor(nv, this.style, '--color-divider')
   }
-  /////////////////////////////////// lifecycles
-  // 初始 render 早于 slots 填充，且 slot 必须常驻渲染才能收到 slotchange
-  // （slot 若放在 ifTrue 分支里，无内容时永不创建，插槽功能自锁）。
-  // 因此 wrapper 常驻渲染，由响应式 state 切换显隐。
   @state hasDefaultContent = false;
   slotChange(slot: HTMLSlotElement, name: string): void {
     if (!name) this.hasDefaultContent = !isEmpty(this.slots.default);
@@ -62,5 +57,4 @@ export class Divider extends CompElem implements IColorable {
   }
 
   //////////////////////////////////// methods
-
 }

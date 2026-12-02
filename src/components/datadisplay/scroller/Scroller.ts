@@ -65,7 +65,6 @@ export type ScrollerEndPayload = {
 @emits('scroll', 'scrollchange', 'scrollend')
 @tag('ce-scroller')
 export class Scroller extends CompElem implements IColorable {
-
   //////////////////////////////////// props
   @prop autoHide = true;
   @prop rounded = true;
@@ -129,7 +128,6 @@ export class Scroller extends CompElem implements IColorable {
     }, 200);
   }
   mounted(): void {
-
   }
 
   render(): Template {
@@ -231,10 +229,6 @@ export class Scroller extends CompElem implements IColorable {
 
     if (this.dragging) return
 
-    // 内容骤减（数据清空/重建、宿主弹窗重开）时浏览器会把原生 scrollTop 夹紧，
-    // 而 this.y 仍是旧值。两份状态一旦分叉：滑块停在旧位置、内容却在顶部，且
-    // onWheel 的两个早退判断分别读 scrollTop 与 y ⇒ 两个方向都滚不动。
-    // 以原生 scrollTop 为准收敛，并清掉 moveThumb 的去重闩，让这次落位真正生效。
     const nativeTop = this.contentWrapper.scrollTop
     if (Math.abs(nativeTop - this.y) > 1) {
       this.y = nativeTop

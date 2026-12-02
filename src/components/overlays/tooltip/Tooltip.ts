@@ -246,12 +246,10 @@ export class Tooltip extends CompElem implements IPlacement {
     if (this.dragFollow) {
       node.addEventListener("pointerdown", this.hook_dragstart);
     }
-
   }
   updateContent(content: string) {
     // this.content = content
     this.setAttribute('content', content)
-
   }
   updateAlwasy(alwaysShow: boolean) {
     // 组件内不能直接给 prop 赋值（E-PROP-ASSIGN），走 updateProps 才会真正落值
@@ -309,10 +307,6 @@ export class Tooltip extends CompElem implements IPlacement {
    * 不缓存结果：overlay 关掉再打开会换新的 `.ce-overlay` 实例，必须重新解析。
    */
   private __resolveContainer(): HTMLElement {
-    // composed=true：跨 shadow 边界。键必须用 `parentNode` 而不是 `parentElement` ——
-    // closest 只在**当前节点本身就是 ShadowRoot** 时才跳 host，而 `parentElement`
-    // 走到 shadow 顶层会直接给 null（永远变不成 ShadowRoot），边界就断在那里。
-    // `parentNode` 在 shadow 顶层给的是 ShadowRoot 本身，才能接上 host。
     const layer = closest(
       this.__anchor as any,
       (node: any) => node instanceof Element && node.classList?.contains('ce-overlay'),
@@ -442,19 +436,6 @@ export class Tooltip extends CompElem implements IPlacement {
     this._relocate();
   }
 
-  // ══════════════════════════════ alwaysShow 的持续跟随
-  //
-  // 组件文档承诺 alwaysShow「一直显示，同时持续监控目标元素变化（位置、尺寸）」，
-  // 但实现里只在 `open()` 那一刻算一次坐标 —— 目标此后移动就再也不跟。
-  //
-  // 实测（`artifacts/diag17.mjs`，打开 ce-dialog 时逐帧采样）：
-  //   t=485ms 目标 y=626 ⇒ 写入 top=595（当时正确）
-  //   t=704ms 目标 y=640（弹窗仍在居中：表面 x/y/高同时在变）
-  //   t=773ms 目标 y=663 稳定 ⇒ 提示框仍停在 595，**永久高出 37px**
-  //   （设置弹框里 `tooltip="always"` 的滑杆即此症状）
-  //
-  // 注意：这类"迟到几何变化"**没有任何事件可听**（不是 scroll / resize，
-  // 目标尺寸也没变，只是祖先被平移）⇒ 只能用有限时长的逐帧观察窗兜住。
   /**
    * 「目标还在、提示框还挂着、未禁用」才允许写坐标。
    *
@@ -657,11 +638,6 @@ export class Tooltip extends CompElem implements IPlacement {
     this.__timer = scheduleSettle(root, () => {
       // 同上：隐藏已被取消（如鼠标移入/重新打开）就不要摘节点
       if (token !== this.__hideToken) return;
-      // 组件可能已被销毁（路由切换 / 父级卸载）：此时 `renderRoot` 是
-      // **undefined**（`CompElem#destroy()` 把 `#renderRoot` 置 null，getter 里
-      // `null?.deref()` 得 undefined）。原写法 `this.renderRoot!.parentElement`
-      // 会抛 `Cannot read properties of undefined (reading 'parentElement')`。
-      // 实测：compelem-ui-website 从 `#/components/tooltip` 切到别的路由必现。
       if (this.renderRoot?.parentElement === this.container)
         this.container.removeChild(this.renderRoot)
       this.__timer = null;
@@ -853,6 +829,5 @@ export class Tooltip extends CompElem implements IPlacement {
     this.__closeTimer = setTimeout(() => {
       this.close()
     }, 100);
-
   }
 }

@@ -69,11 +69,6 @@ export class InputNumber extends ControlBox implements IInputRange {
     return [formStyleSheet, inputStyleSheet];
   }
 
-  /////////////////////////////////// watches
-  // 原为 `{ immediate: true, once: true }`：once 之后 watch 不再触发，
-  // 于是下面 else 分支（removeEventListener）永远不会执行，动态改 scrollable
-  // 既挂不上也摘不掉（一次生效后再改永久无效）。去掉 once；addEventListener
-  // 同 (type, listener) 幂等，重复执行不会叠加监听。
   @watch('scrollable', { immediate: true })
   function(nv: any) {
     if (nv) {
@@ -166,8 +161,8 @@ export class InputNumber extends ControlBox implements IInputRange {
   //////////////////////////////////// methods
   /**
    * 从事件对象中解析输入值。兼容两种事件载荷形态：
-   *  - 常规（compelem 内部通道）：obj.value
-   *  - emit-native（组件派发原生 CustomEvent，arg 放在 detail 上）：obj.detail.value
+   *  - 组件事件通道（直接传 arg）：obj.value
+   *  - 原生 CustomEvent（arg 放在 detail 上）：obj.detail.value
    * 两者皆缺失时回落到真实 <input> 的当前值，确保非数字输入在任何配置下都能被正确读取与清除。
    */
   private __resolveValue(obj: Record<string, any>): string {

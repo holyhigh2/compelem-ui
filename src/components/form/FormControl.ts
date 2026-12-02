@@ -24,7 +24,6 @@ import { FormItem } from "./FormItem";
  * @author holyhigh2
  */
 export abstract class FormControl extends AriaElem {
-
   @prop plaintext = false;
 
   @prop error = false;
@@ -59,10 +58,6 @@ export abstract class FormControl extends AriaElem {
     this.formItem = closest(this.parentComponent!, (node) => node instanceof FormItem, "parentComponent")!
     if (this.formItem) {
       this.formItem.control = this;
-      // 控件回填后补拉 form model 初始值。两处既有推送都会错过：
-      // 1) Form 的 @watch('model', immediate) 在 form 初始化时触发，此时 formItems 为空；
-      // 2) FormItem._addToForm 在 connectedCallback 触发，此时 control 尚未回填。
-      // 必须走 updateProps：value 多为 model prop，直接赋值只会 emit 不写入
       if (this.form && isObject(this.form.formModel)) {
         const modelKey = this.name || get(this.formItem, 'prop', '');
         if (modelKey) {

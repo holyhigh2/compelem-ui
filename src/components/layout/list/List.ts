@@ -158,7 +158,6 @@ export class List extends AppearanceElem {
               this._toggleSelect(item, true)
             }
           })
-
         }, { root: this.renderRoot, threshold: [0.01] }
       );
     }
@@ -227,17 +226,6 @@ export class List extends AppearanceElem {
 
   slotChange(slot: HTMLSlotElement, name: string): void {
     this._syncItemProps()
-    // 预选值回填必须走 slotChange，不能只靠 `@watch('select', {immediate:true})`。
-    //
-    // 原因：watch 的 immediate 回调发生在**属性初始化期**，此刻 slot 尚未分发内容，
-    // `_resetSelectItem()` 开头的 `if (!this.slotEl) return` 直接返回 ⇒ 受控的 `select`
-    // 值（如 `select="dt-1"`）**永远不会落到子项的 active 属性上**。
-    // 现象：列表初始无任何高亮项，手点一下才亮（`_toggleSelect` 会直接写 active）。
-    //
-    // 下方 `afterSlotChange()` 里的 `_resetSelectItem()` 正是这条回填链路，但它此前
-    // 被 `maxRows > 0` 挡在门外（虚拟滚动场景才需要）—— 于是**非虚拟列表的预选值全部失效**。
-    // 这里放宽为「只要 isMounted 就跑一次回填」；`afterSlotChange` 内部其余逻辑
-    // （测量首项行高、给 scroller 用）在非虚拟场景下是无害的幂等操作。
     if (this.isMounted) {
       this.afterSlotChange()
     }

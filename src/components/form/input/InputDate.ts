@@ -331,19 +331,12 @@ export class InputDate extends ControlBox implements IInputRange {
     this.emit('update:value', { value })
   }
   onFocus() {
-    // triggerMode 为 none 时不弹自己的面板。
-    // ce-input-date-range 内部的 ce-input-date 带 trigger-mode="none"：
-    // 它是 readonly 但仍可聚焦，若不判断就会在范围面板之外再叠一层单日期面板
-    // if (this.triggerMode !== 'none') {
-    //   this.openDatePanel()
-    // }
     this.emit('focus')
   }
   clear() {
     this.__innerValue = this.selectedDate = this.selectedTime = ''
   }
   onClose() {
-
   }
   closePanel() {
     this.datePanel.close()

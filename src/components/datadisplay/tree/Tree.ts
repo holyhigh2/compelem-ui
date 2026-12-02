@@ -68,6 +68,7 @@ export enum CheckType {
  *  search {string} 搜索关键字，可过滤显示节点
  *  selectedKey {string|number|null} 受控选中键
  *  checkedKeys {Array<string|number>} 受控勾选键；省略时使用节点 checked 状态
+ *  scrollerSize {number} 竖向滚动条占位宽度，节点区据此收窄。默认10
  *
  * @methods
  *  appendNode(parentNodeKey,data) 追加一个子节点，parentNode为null时，追加到根
@@ -129,7 +130,10 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
 
   @prop showDrag = false;
   @prop accordion = false;
-  @prop({ type: [String, Function] }) caretIcon: string | IconFactory = CaretRight;
+  /**
+   * 
+   */
+  @prop({ type: [String, Function], attribute: false }) caretIcon: string | IconFactory = CaretRight;
 
   /**
    * 实际的折叠图标。
@@ -202,6 +206,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
 
   ///////////////////////////////////////////虚拟化
   @prop rowHeight = 30;
+  /** 竖向滚动条占用的宽度，节点区按此值收窄，避免条带压住节点背景与文字 */
+  @prop scrollerSize = 10
   @state vRowHeight = 0
   @state vCachedRows = 0;
 
@@ -276,7 +282,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   }
   get cssVars() {
     return {
-      treeRowHeight: `${this.rowHeight}px`
+      treeRowHeight: `${this.rowHeight}px`,
+      treeScrollSize: `${this.scrollerSize}px`
     }
   }
   /////////////////////////////////// watches
@@ -410,7 +417,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
       "is-show-check": this.showCheck || this.hasAttribute('show-check'),
       "is-show-drag": this.showDrag || this.hasAttribute('show-drag')
     })} tabindex="0" aria-activedescendant="${this.activeDescendant}" @keydown="${this.onKeydown}" @resize.debounce="${this.onResize}" @dragleave="${this.onMouseleave}">
-        <ce-scroller @scroll="${this.onScroll}" wheel-step="80" .s-width="${this.vScrollWidth}" .s-height="${this.vScrollHeight}">
+        <ce-scroller @scroll="${this.onScroll}" wheel-step="80" size="${this.scrollerSize}" .s-width="${this.vScrollWidth}" .s-height="${this.vScrollHeight}">
           <ul class="ce-tree-container"  @mutate.child.debounce:100="${this.onListReady}">
             <li id="vpillar" ></li>
             ${forEach(range(this.vCachedRows), (data, i) => i, (data, i) => h`
@@ -549,7 +556,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
       this.resetVirtualList()
     })
     // setTimeout(() => {
-
     // }, 100);
     // this.resetVirtualList();
   }
@@ -831,7 +837,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
       this._scrolled = true
       this.__lastXTo = to
       preventDefault()
-
     } else {
       if (to === this.__lastYTo) return;
 
@@ -871,7 +876,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
 
       this.#fillRow(row, rowIndex)
     })
-
   }
   #fillRow(node: HTMLElement, rowIndex: number) {
     const rowData = this.renderList[rowIndex];
@@ -933,10 +937,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     if (hasChildren) node.setAttribute('aria-expanded', String(!!this.expandedIdMap[String(key)]))
     else node.removeAttribute('aria-expanded')
 
-    //填充行数据
-    // 自定义节点内容统一走插槽：使用者用 ${slot(props => h`...`, 'cell')} 传入。
-    // 旧的 rowData.cellTmpl（数据里塞运行时函数）在 0.30 无法成立 ——
-    // 回调不在任何 render 体内，编译器不会为它生成 subViews，取不到 DOM 结构。
     let cellFn = this.slotHooks.cell
     //id
     node.dataset.nodeKey = key

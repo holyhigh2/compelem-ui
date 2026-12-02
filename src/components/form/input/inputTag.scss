@@ -1,0 +1,104 @@
+:host(ce-input-tag) {
+  // 默认外观下宿主必须是 block：inline 盒 + block 子元素 + border 会触发
+  // 布局膨胀（实测 62 → 97），与 ce-input 宿主的 display:block 保持一致
+  box-sizing: border-box;
+  display: block;
+  min-height: var(--ce-control-height);
+  font-size: var(--ce-control-font-size);
+}
+
+:host(ce-input-tag[hide-input]) {
+  height: var(--ce-control-height);
+}
+
+:host(ce-input-tag[hide-input]) ce-input {
+  height: 100%;
+  min-height: 100%;
+}
+
+:host(ce-input-tag[appearance=""]) {
+  border-width: var(--border-size, var(--ce-border-md));
+  border-style: solid;
+  border-color: rgb(var(--ce-color-border-rgb));
+  border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-control)));
+  background: var(--ce-color-bg);
+}
+
+:host(ce-input-tag[appearance="default"]) {
+  border-width: var(--border-size, var(--ce-border-md));
+  border-style: solid;
+  border-color: rgb(var(--ce-color-border-rgb));
+  border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-control)));
+  background: var(--ce-color-bg);
+}
+
+:host(ce-input-tag[appearance="underlined"]) {
+  border-width: 0 0 var(--border-size, var(--ce-border-md));
+  border-style: solid;
+  border-color: rgb(var(--ce-color-border-rgb));
+  border-radius: 0;
+  // 底色也画在宿主上：内层 ce-input 的白底只覆盖内容盒，下划线那 1px 会透出
+  // 后层（卡片背景图 / 半透明标题栏），边缘看起来像缺了一条。
+  background: var(--ce-color-bg);
+}
+
+:host(ce-input-tag:not([appearance="underlined"]):focus-within),
+:host(ce-input-tag:not([appearance="underlined"])[active]) {
+  border-color: rgb(var(--form-item-color));
+}
+
+// default 外观的悬停高亮：与 Input.ts 的 ce-input hover 规则对齐。禁用 / 加载中不响应。
+:host(ce-input-tag:not([appearance="underlined"]):not([disabled], [loading]):hover) {
+  border-color: rgb(var(--form-item-color));
+}
+
+// 宿主外观属性：pill / 焦点环 / 阴影 / 边框。取值链与 base/appearance.scss 一致。
+:host(ce-input-tag[pill]) {
+  border-radius: var(--ce-round-pill) !important;
+}
+
+:host(ce-input-tag[appearance]:focus-visible) {
+  outline: 2px solid var(--ce-color-primary);
+  outline-offset: 2px;
+}
+
+:host(ce-input-tag[appearance][shadowed=""]) {
+  box-shadow: var(--shadow-size, var(--ce-shadow-sm));
+}
+
+:host(ce-input-tag[appearance][shadowed="hover"]:not([disabled], [loading]):hover),
+:host(ce-input-tag[appearance][shadowed="focus"]:not([disabled], [loading]):focus-within),
+:host(ce-input-tag[appearance][shadowed="both"]:not([disabled], [loading]):hover),
+:host(ce-input-tag[appearance][shadowed="both"]:not([disabled], [loading]):focus-within) {
+  box-shadow: var(--shadow-size2, var(--shadow-size, var(--ce-shadow-sm)));
+}
+
+:host(ce-input-tag[appearance][bordered=""]) {
+  border-width: var(--border-size, var(--ce-border-md));
+  border-style: solid;
+}
+
+:host(ce-input-tag[appearance][bordered="hover"]:not([disabled], [loading]):hover),
+:host(ce-input-tag[appearance][bordered="focus"]:not([disabled], [loading]):focus-within),
+:host(ce-input-tag[appearance][bordered="both"]:not([disabled], [loading]):hover),
+:host(ce-input-tag[appearance][bordered="both"]:not([disabled], [loading]):focus-within) {
+  border-width: var(--border-size2, var(--border-size, var(--ce-border-md)));
+}
+
+:host(ce-input-tag) .ce-input-tag-display {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:host(ce-input-tag[hide-input]) .ce-input-tag-display {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// 多选：单个超长芯片同样要封顶在容器宽度内，否则会把整行撑破。
+// 芯片自身的省略号由 ce-tag 的 .ce-tag-content 负责。
+:host(ce-input-tag) .ce-input-tag-display > ce-tag {
+  max-width: 100%;
+}

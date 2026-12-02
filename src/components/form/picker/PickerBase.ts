@@ -95,10 +95,10 @@ export abstract class PickerBase extends ControlBox {
     }
     if (tree.dataset.pickerEventsBound !== 'true') {
       tree.dataset.pickerEventsBound = 'true'
-      // Overlay 把 Tree 移到 body 后，包装组件事件链不再可靠；直接监听原生自定义事件。
-      tree.addEventListener('select', this.onTreeSelect.bind(this))
-      tree.addEventListener('check', this.onTreeCheck.bind(this))
-      tree.addEventListener('expand', this.onTreeExpand.bind(this))
+      // 用实例订阅监听 Tree 事件
+      tree.on('select', this.onTreeSelect.bind(this))
+      tree.on('check', this.onTreeCheck.bind(this))
+      tree.on('expand', this.onTreeExpand.bind(this))
     }
     return tree
   }
@@ -259,10 +259,8 @@ export abstract class PickerBase extends ControlBox {
             ${ifElse(this.loading, () => h`<div class="ce-picker-state" ${styles(this.stateStyle)}>${t('picker.loading')}</div>`, () => h`
               ${ifElse(this.emptyResult, () => h`<div class="ce-picker-state" ${styles(this.stateStyle)}>${t('picker.empty')}</div>`, () => h`
                 <ce-tree
-                  emit-native
                   ref="${this.treePanel}"
                   contextmenu="false"
-                  round="false"
                   .data="${this.data}"
                   .node-key="${this.nodeKey}"
                   .label-key="${this.labelKey}"

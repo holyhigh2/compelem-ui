@@ -46,12 +46,6 @@ const style = document.createElement('style')
 style.textContent = styleStr.getCssText()
 const ToastContainer = document.createElement('div')
 ToastContainer.className = "ce-toast-container";
-// 每个方位一条 aria-live 通道：消息是程序化插进 DOM 的，没有 live region 读屏完全不会播报。
-// 全部用 polite——错误级别由消息自身的 role=alert 负责升级为 assertive，
-// 六个方位若都标 assertive，屏幕阅读器会被同时打断。
-// 通知条的播报语义（role=status/alert）由各消息组件自己承担：
-// 容器只做定位，不再叠加 aria-live —— 嵌在 live region 里的 live region
-// 会被部分读屏（JAWS 一类）整段忽略，结果是「什么都不播报」。
 ToastContainer.innerHTML = `
 <div class="ce-toast-con ce-toast-top-left"></div>
 <div class="ce-toast-con ce-toast-top-center"></div>
@@ -111,7 +105,8 @@ class Toast implements IToast {
       setTimeout(() => {
         msgNode.classList.add(ClassName)
       }, 0);
-      msgNode.addEventListener('close', () => {
+      // 用实例订阅监听消息关闭
+      msg.on('close', () => {
         dismiss(msgNode)
       })
 

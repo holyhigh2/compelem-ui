@@ -21,10 +21,6 @@
     cursor: not-allowed;
 
     .ce-form-toggle-track {
-      // filter: opacity(0.5);
-      // background-color: fn.color(--ce-color-disabled-rgb);
-      // 灰轨改引语义 token：浅色下同为 gray-200（外观不变），暗色下为 gray-800，
-      // 不会在深色页面里留一块浅灰白轨。
       background-color: var(--ce-color-border-secondary);
 
       ~.ce-form-toggle-thumb {

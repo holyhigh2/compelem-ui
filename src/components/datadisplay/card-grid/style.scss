@@ -47,10 +47,6 @@
     }
   }
 
-  // 数据变动高亮：只高亮变化的那一行字段（.ce-card-grid-card 是字段值容器）。
-  // 行本身可能已有浅色底、子元素也会盖住父级 background，所以用覆盖层做提示：
-  // 快速淡入（约 90ms）→ 短暂停留 → 慢速淡出（约 400ms），闪两次；
-  // 无位移、无横向扫动，不会被误读成加载中的 shimmer；第二遍更淡，两遍之间完全淡出。
   .ce-card-grid-card.changed::after {
     content: '';
     position: absolute;

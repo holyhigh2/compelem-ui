@@ -172,24 +172,11 @@ export class TableBar extends CompElem {
     super(...args)
   }
   beforeMount(): void {
-    // this.tableRef = (this.wrapperComponent?.renderRoot ?? document.body)?.querySelector(this.target) as Table
-    // if (this.tableRef) {
-    //   this.tableRef._setTableBar(this)
-    // }
   }
   mounted(): void {
-    // 宿主组件的内容可能被 overlay 搬到 document.body（典型：ce-table-bar 嵌在
-    // ce-dialog 里时，整个子树物理搬移出 wrapperComponent.renderRoot）⇒ 从
-    // renderRoot 找不到 target 时必须退文档级查找，否则 tableRef 为 undefined、
-    // _setTableBar 从未调用，复选后 selection slot 等 table 联动全部失效。
     this.tableRef = (this.wrapperComponent?.renderRoot?.querySelector(this.target) ?? document.querySelector(this.target)) as Table
     if (!this.tableRef) return
     if (typeof (this.tableRef as any)._setTableBar !== "function") {
-      // target 命中的是自定义元素但尚未 upgrade：compelem 渲染管线里本 mounted()
-      // 可能跑在子组件的浏览器 upgrade 之前（2026-10-15 探针实证：节点已
-      // isConnected、customElements.get(tag) 已有定义，但 matches(':defined')
-      // 为 false、原型仍是 HTMLElement）⇒ 主动补齐升级后重试（upgrade 幂等，
-      // 对已升级节点是 no-op）。
       const tag = (this.tableRef as any).tagName?.toLowerCase()
       if (tag && customElements.get(tag)) customElements.upgrade(this.tableRef)
     }

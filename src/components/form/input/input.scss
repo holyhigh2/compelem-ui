@@ -7,11 +7,6 @@
   display: block;
   margin-bottom: 0;
   font-size: var(--ce-control-font-size);
-  /* 输入框自身要有底色。
-     不带底色时，凡是放在有色/图案背景上的输入框（门户卡片背景图、玻璃效果标题栏…）
-     都会把后层透上来，看起来像"半透明输入框"，边框里的文字对比度也跟着掉。
-     用主题变量而不是写死 #fff：暗色主题下 --ce-color-bg 是深色，自适应。
-     underlined / plaintext 两种外观单独回落透明，见下。 */
   background: var(--ce-color-bg);
   transition: margin-bottom 0.2s;
 }
@@ -37,13 +32,8 @@
   border-width: 0;
   border-bottom: 1px solid fn.color(--ce-color-border-rgb);
   border-radius: 0 !important;
-  /* 底色沿用 :host(ce-input) 的主题底色，不在这里置空。
-     早先这里写过 background: transparent，理由是"下划线贴着版面写字不该填底色"；
-     但实际放到门户那种带背景图的卡片标题栏里，透明会让后层透上来、文字对比度掉，
-     与其它外观的行为也不一致（default 有底色）。底色由内层统一负责。 */
 
   &::part(control) {
-
     >input,
     .ce-input-label {
       text-align: left;
@@ -198,11 +188,6 @@
     width: 100%;
     top: 100%;
   }
-
-  // &.is-active .ce-control,
-  // &:not(.is-disabled, &:focus-within):hover .ce-control {
-  //   border-color: fn.color(--form-item-color);
-  // }
 
   &:focus-within .ce-input-label,
   .ce-input-label.is-empty {
@@ -364,11 +349,6 @@
   }
 }
 
-//size
-// 字号与高度由 AppearanceElem 按 size 统一发布到宿主，这里只调整各档的留白。
-// 多行（type="textarea"）与标签输入（.ce-input-tag）不锁高度：前者由 rows 决定，
-// 后者要随标签换行。
-// 左右留白走 --ce-input-px，使用方可按场景覆盖；默认值按档位给，md 为 .625em。
 :host(ce-input[size="xl"]) {
   padding-inline: var(--ce-input-px, .75em);
   padding-block: var(--ce-spacing-xs);
@@ -409,11 +389,6 @@
 // 通过 display:contents 把 prepend 里的标签提升到 .ce-input 的同一 flex 容器中，
 // 使标签与输入框真正按行流动：输入框只在没有 >=80px 的剩余空间时才换行。
 :host(ce-input.ce-input-tag) {
-  // 内层 ce-input 仅作为输入引擎（取值/焦点/事件/clear 均委托于此），
-  // 视觉盒模型由 InputTag 宿主承担。若内层仍按上方
-  // `:host(ce-input[appearance=""])` 规则画框，将与宿主框形成「框中框」双边框
-  // ——ce-select（宿主 .ctl 框 + 内层框）与独立 ce-input-tag 均受累。
-  // 声明位置在本规则（后声明胜出同权重的 appearance 规则）。
   border: 0;
   box-sizing: border-box;
   // 内层不画底色，避免紧凑档位下覆盖外框的圆角与底边。
@@ -450,11 +425,6 @@
   }
 }
 
-// Select 单选模式：InputTag 的 hide-input 置位时，隐藏内部 ce-input 的输入区。
-// 仅隐藏 input 并不够——.ce-form-control 仍受 `.ce-input-tag` 的
-// `flex: 1 0 80px / min-width: 80px` 约束，会在 flex 行里保留至少 80px 的空占位，
-// 当剩余宽度不足时把 append（caret 图标）挤到第二行。故整体隐藏该容器，
-// 再用 margin-left: auto 让 append（clear + caret）贴右，保持与普通输入框一致的右对齐观感。
 :host(ce-input.ce-input-tag-hideinput) {
   // 高度校平：control 隐藏后宿主只剩 prepend 文本 + append caret，比同档
   // ce-input 矮，同一表单里 select 与 input 会不齐。取该档统一的控件高度
@@ -471,6 +441,7 @@
     flex: 1 1 auto;
     min-width: 0;
     width: 100%;
+    flex-wrap: nowrap;
   }
 
   .ce-form-control {

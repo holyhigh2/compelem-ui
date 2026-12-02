@@ -25,7 +25,6 @@ const ValueMap = new WeakMap<Button, string>()
 @emits("change", "update:value")
 @tag("ce-button-group")
 export class ButtonGroup extends AppearanceElem {
-
   //////////////////////////////////// props
   @prop({ type: [String, Array], model: true }) value: string | string[] = ''
   @prop divided = false
@@ -77,19 +76,10 @@ export class ButtonGroup extends AppearanceElem {
   mounted(): void {
     this.setButtonProps()
     this.syncSelection()
-    // ① mounted 时子按钮常已存在但**尚未完成自定义元素升级**（instanceof Button 为 false），
-    //    或父模板的 patch 把子按钮插在 mounted 之后：两种情况下 mounted 这次下发都会落空。
-    // ② 用一拍宏任务补一次（与 syncSelection 同一时机）；更晚到位的由下面的
-    //    MutationObserver 兜底。
     setTimeout(() => {
       this.setButtonProps()
       this.syncSelection()
     }, 0)
-    // 子按钮可能晚于 mounted 才到位（子视图动态渲染、列表 forEach、ifTrue 切换）：
-    // mounted 里那一次下发会落空，而此后没有任何 trigger（@watch 只跟踪组自身的 prop）
-    // ⇒ 组上 appearance/size/round 永远不下发，子按钮停在默认值上，改一次属性才生效。
-    // 本组件是 light DOM（render() 返回 null，没有 <slot>），slotchange 无从触发，
-    // 因此用 MutationObserver 观察 childList（属性变更不在此列，仍由 @watch 负责）。
     if (!this.#childObserver && typeof MutationObserver !== 'undefined') {
       this.#childObserver = new MutationObserver(records => {
         // 只在"增删的节点确实是按钮"时才下发：文本节点更新、内部包装节点重排

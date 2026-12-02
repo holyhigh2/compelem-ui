@@ -113,14 +113,14 @@ export class InputTime extends BaseInput {
         <ce-card class="ce-input-time-card" style="padding: var(--ce-spacing-xs);" ref="${this.timePane}">
           <ce-row gap="0" style="height: 14rem;overflow: hidden;" @mutate.child.debounce:100="${this.onColChange}">
             <ce-col>
-              <ce-loop-list ref="${this.hourListEl}" style="width: 3.5rem;padding: 0 var(--ce-spacing-xs) 0 0" gap="5" row-height="32" emit-native></ce-loop-list>
+              <ce-loop-list ref="${this.hourListEl}" style="width: 3.5rem;padding: 0 var(--ce-spacing-xs) 0 0" gap="5" row-height="32"></ce-loop-list>
             </ce-col>
             <ce-col>
-              <ce-loop-list ref="${this.minListEl}" class="ce-input-min-list" style="width: 3.5rem;padding: 0" gap="5" row-height="32" emit-native></ce-loop-list>
+              <ce-loop-list ref="${this.minListEl}" class="ce-input-min-list" style="width: 3.5rem;padding: 0" gap="5" row-height="32"></ce-loop-list>
             </ce-col>
             ${ifTrue(!this.hideSeconds, () => h`
               <ce-col>
-                <ce-loop-list ref="${this.secListEl}" class="ce-input-sec-list" style="width: 3.5rem;padding: 0 0 0 var(--ce-spacing-xs)" gap="5" row-height="32" emit-native></ce-loop-list>
+                <ce-loop-list ref="${this.secListEl}" class="ce-input-sec-list" style="width: 3.5rem;padding: 0 0 0 var(--ce-spacing-xs)" gap="5" row-height="32"></ce-loop-list>
               </ce-col>
             `)}
           </ce-row>
@@ -142,19 +142,16 @@ export class InputTime extends BaseInput {
   onChangeMask(obj: Record<string, any>) {
     this.emit('change', obj)
   }
-  /** 面板中某一列被点选：从 loop-list 的 select 事件取 value 写回对应 state。
-   *  overlay portal 把 loop-list 物理移动到 body，compelem 内部事件通道（emitEvent 依赖 wrapperComponent）无法跨 portal 投递，
-   *  故面板 loop-list 改用 emit-native 走原生 dispatchEvent，并在 openTimePanel 中直接 addEventListener 监听 select（原生监听随 DOM 移动保留，不依赖内部通道）。
-   *  emit-native 的 CustomEvent 把 arg 放在 detail 上（e.item 在原生事件上不存在），故读 e.detail.item.value。*/
+  /** 面板中某一列被点选：从 loop-list 的 select 事件取 value 写回对应 state */
   private __onHour = (e: any) => this.onHourSelect(e)
   private __onMin = (e: any) => this.onMinSelect(e)
   private __onSec = (e: any) => this.onSecSelect(e)
   private __selBound = false
   private bindSelectListeners() {
     if (this.__selBound) return
-    this.hourListEl.current?.addEventListener('select', this.__onHour)
-    this.minListEl.current?.addEventListener('select', this.__onMin)
-    this.secListEl.current?.addEventListener('select', this.__onSec)
+    this.hourListEl.current?.on('select', this.__onHour)
+    this.minListEl.current?.on('select', this.__onMin)
+    this.secListEl.current?.on('select', this.__onSec)
     this.__selBound = true
   }
   onHourSelect(e: any) {
@@ -180,10 +177,6 @@ export class InputTime extends BaseInput {
     // 禁用/加载中态不展开时间浮层：内部 input 虽 ?disabled，但时钟图标的
     // @click 仍会走到这里，必须在入口拦住（与 Select.__showList 同口径）。
     if (this.disabled || this.loading) return
-    // 先同步绑定面板 loop-list 的 select 原生监听（幂等）。
-    // 必须在 nextTick 数据推送/滚动之前绑定。
-    // 此处同步绑定不依赖 nextTick，用户点击时 ref 必然已就绪，且原生监听随 overlay portal
-    // 把节点移到 body 仍保留，故只绑一次即可。
     this.bindSelectListeners()
     if (this.__innerValue) {
       let pair = split(this.__innerValue, ':')
@@ -229,7 +222,6 @@ export class InputTime extends BaseInput {
       this.minListEl.current?.scrollToSelected()
       this.secListEl.current?.scrollToSelected()
     })
-
   }
   onInput(obj: Record<string, any>) {
     // 透传内层 ce-input-mask 的 input：值由面板点选或失焦统一提交（onBlur），

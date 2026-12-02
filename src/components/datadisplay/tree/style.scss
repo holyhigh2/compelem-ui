@@ -10,6 +10,7 @@
       // color: currentColor;
     }
   }
+
   .ce-tree-caret:hover,
   .ce-tree-dragflag :hover {
     color: currentColor;
@@ -17,7 +18,11 @@
 }
 
 :host {
-  display: block;
+  // 宿主自己当 flex 列：外部（aside/panel）把宿主拉伸成多高，根容器就填多高。
+  // 不能让根容器靠 `height: 100%` 去读宿主高度 —— 拉伸只改 used height，宿主的
+  // computed height 仍是 auto，百分比会退化成 auto（详见下方 .ce-tree 注释）。
+  display: flex;
+  flex-direction: column;
   --hover-color: var(--ce-color-gray-100);
   --active-color: var(--ce-color-text-active);
   --active-bg-color: var(--ce-color-sky-100);
@@ -26,11 +31,9 @@
 .ce-tree {
   overflow: hidden;
   position: relative;
-  // 宿主高度常常是 flex/grid 拉伸出来的：拉伸只决定 used height，宿主的
-  // computed height 仍是 auto。`inherit` 继承的是 computed 值 ⇒ 拿到 auto，
-  // 根容器退化成「内容高」，虚拟列表随之把视口算成内容那么高（行池、滚动
-  // 总高全按错误视口算）。百分比走 definite 解析，能拿到拉伸后的实际高度；
-  // 宿主真为 auto（靠内容撑开）时 100% 同样退化为 auto，与旧行为一致。
+
+  flex: 1 1 auto;
+  min-height: 0;
   height: 100%;
   display: flex;
 
@@ -43,6 +46,7 @@
       display: block;
     }
   }
+
   &.is-show-drag {
     .ce-tree-node[data-node-key]:not([data-node-key=""]) .ce-tree-dragflag {
       display: block !important;
@@ -58,32 +62,39 @@
     width: 100%;
     left: 0;
     top: -3rem;
+
     &[round] {
       border-radius: var(--ce-round-control);
     }
+
     ce-icon {
       pointer-events: none;
       transition: all 0.2s;
     }
+
     // 放置区三段贴片：图标在各自格子里水平+垂直居中（只写 align-items 会左对齐）
     .ce-tree-drag-di {
       display: flex;
       align-items: center;
       justify-content: center;
     }
+
     div {
       height: 100%;
       transition: all 0.2s;
+
       &.is-selected {
         padding: 0 1rem;
         color: var(--active-color);
         background-color: var(--active-bg-color);
+
         ce-icon {
           transform: scale(1.25) !important;
         }
       }
     }
   }
+
   &-node {
     position: relative;
     text-align: left;
@@ -107,6 +118,7 @@
     &[data-node-key=""] {
       pointer-events: none;
       display: none;
+
       .ce-tree-checkbox,
       .ce-tree-dragflag {
         display: none;
@@ -135,9 +147,11 @@
           pointer-events: none;
         }
       }
+
       .ce-tree-dragflag {
         cursor: move;
       }
+
       //拖动响应样式
       &.ce-tree-dragover {
         opacity: 0.2;
@@ -149,6 +163,7 @@
       width: 1.5rem;
       text-align: center;
     }
+
     .ce-tree-label {
       display: inline-block;
       padding: 0.3rem 0.4rem;
@@ -160,24 +175,24 @@
       text-overflow: ellipsis;
     }
 
-    & > &-children {
+    &>&-children {
       position: relative;
       display: grid;
       grid-template-rows: 0fr;
       overflow: hidden;
 
-      > .ce-tree-wrapper {
+      >.ce-tree-wrapper {
         overflow: hidden;
       }
     }
 
-    &.is-expanded > &-content {
+    &.is-expanded>&-content {
       .ce-tree-caret ce-icon {
         transform: rotateZ(90deg) !important;
       }
     }
 
-    &.is-expanded > &-children {
+    &.is-expanded>&-children {
       grid-template-rows: 1fr;
     }
 
@@ -202,8 +217,8 @@
 
     // 选中高亮：状态由 Tree.ts 以 `is-active` 类落到行元素上。
     // 放在 hover 规则之后，hover 态不能盖掉选中态。
-    &.is-active > &-content,
-    &.is-active > &-content:hover {
+    &.is-active>&-content,
+    &.is-active>&-content:hover {
       color: var(--active-color);
       background-color: var(--active-bg-color);
       font-weight: bold;
@@ -232,6 +247,7 @@
       @extend %hover;
     }
   }
+
   &-container {
     list-style: none;
     // ul 的 UA 默认 margin 是 1em（13px 字号 ⇒ 上下各 13px），虚拟列表按
@@ -239,17 +255,20 @@
     // 这里多出来的 26px 会让"滚到底"仍差一行、最后一行永远露不全。
     margin: 0;
     padding: 0;
+
     .ce-tree-node {
       position: absolute;
       top: 0;
       left: 0;
       overflow: hidden;
       text-align: left;
-      width: 100%;
+      width: calc(100% - var(--tree-scroll-size, 10px));
     }
+
     @include mixins.virtual-pillar;
   }
-  > ce-scroller {
+
+  >ce-scroller {
     flex: 1;
   }
 }
@@ -267,7 +286,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   :host([data-tree-anim]) .ce-tree-node-content,
   :host([data-tree-anim]) .ce-tree-caret ce-icon {
     transition: none;

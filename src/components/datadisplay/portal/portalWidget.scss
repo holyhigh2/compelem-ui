@@ -127,12 +127,6 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  // 「扣掉标题栏和上下内边距之后还剩多少高」：列表 / 图表这种要自己滚动的模板
-  // 靠它把高度锁在卡片里，而不是把卡片顶大。
-  //
-  // 注意这里**不能**加 `container-type: size`：size containment 会让 body 的尺寸
-  // 不受内容影响，卡片就再也不会因为内容长高了 —— 这正是本组件要做的事。
-  // 需要按可用空间换排版时请用 `@media` / 宽度查询，或用下面这个高度变量自己算。
   --ce-portal-widget-content-h: calc(
     var(--ce-portal-widget-h, 0px) - var(--ce-portal-widget-bar-h) - 2 * var(--ce-portal-widget-pad)
   );

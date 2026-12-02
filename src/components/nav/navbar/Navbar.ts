@@ -1,5 +1,4 @@
 import { classes, CompElem, csscope, Csscope, emits, h, prop, tag, Template, watch } from "compelem";
-import { dispatchNativeFallback } from "../../../utils/utils";
 import { Menu, type MenuItem } from "../menu/Menu";
 import style from "./style.scss?tmpl";
 
@@ -80,6 +79,5 @@ export class Navbar extends CompElem {
 
   onSelect(arg: Record<string, any>) {
     this.emit("select", arg);
-    dispatchNativeFallback(this, "select", arg);
   }
 }

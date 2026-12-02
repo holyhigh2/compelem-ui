@@ -46,10 +46,6 @@
 
 ///////////////////////////////////////////////// 通用外观
 :host([appearance="flat"]) {
-  // 前景不能写死 #fff：背景来自 --color（可能是语义色，也可能是宿主替换的任意色），
-  // 浅色背景（warning 黄、深色主题下提亮的 info、dark 下的 text 灰）上白字会掉到
-  // 1.5~2.4:1。语义色由 ColorHelper 注入配对的 --on-color（跟随主题）；
-  // 未指定 color 时背景回落到 info，前景同样回落到 on-info。
   color: var(--on-color, var(--ce-color-on-info));
   border: 0;
   background-color: var(--color, var(--ce-color-info));
@@ -73,12 +69,6 @@
   border: 1px solid var(--active-color, var(--color, var(--ce-color-info)));
 }
 
-// hover 的方向只能是「加深」，绝不能把文字调浅。
-// compelem 的 Boolean prop 属性反射是单向的，
-// `hoverable = false` 不会移除属性，CSS 无法据此区分；
-// 而输入框类外壳（InputDate / InputColor / InputTime）不渲染 APPEARANCE_LAYER，
-// ::part(__underlay) 对它们天然无匹配。因此统一成两条互不干扰的规则：
-// 边框加深对全体生效，雾面对「有层的」自动生效。
 [appearance="outlined"]:not([disabled], [loading]):hover {
   border-color: var(--ce-color-gray-400);
 }
@@ -117,7 +107,6 @@
 }
 
 [appearance="subtle-invert"][hoverable]:not([disabled], [loading]) {
-
   &:hover::part(__underlay),
   &:focus::part(__underlay),
   &:hover::part(__overlay),
@@ -176,13 +165,6 @@
   border-width: var(--border-size2, var(--border-size, var(--ce-border-md)));
 }
 
-///////////////////////////////////////////////// 圆角
-// 取值链：实例钩子 --round-size > 角色 --ce-role-radius > 基元兜底 md。
-// 角色由文件末尾的角色映射表按元素名声明；组件自己的样式里不要再写死圆角值，
-// 否则又会把“输入框 / tag / 卡片”三类角色重新压回同一个数。
-// 注意：这里只能用裸选择器。实测把 `:host(...)` 与裸选择器写进同一条选择器列表后，
-// 整条规则在 document 作用域失效（`:host` 在 shadow 外无效），light DOM 的圆角会一起丢。
-// 组件 shadow 内的圆角请由组件自己的 :host 规则承担（见 tag/style.scss）。
 [appearance][rounded=""] {
   border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-control)));
 }
@@ -194,14 +176,6 @@
   border-radius: var(--round-size2, var(--round-size, var(--ce-role-radius, var(--ce-round-control))));
 }
 
-///////////////////////////////////////////////// 圆角角色映射
-// “谁是控件、谁是芯片、谁是面板”的唯一事实来源。新增组件时在此登记一行，
-// 不要在组件样式里写死 border-radius，否则角色分层会重新坍缩成同一个值。
-// 说明：本表的选择器只在 document 上匹配 light DOM 的宿主；自定义属性会继承进
-// shadow 树，所以组件内部元素写 var(--ce-role-radius) 也能拿到宿主声明的角色。
-// 需要独立角色的嵌套元素（如 select 里的 chip）在自己的 :host 里显式声明。
-// 控件：可聚焦、可输入的交互盒子
-// 注意：这里只列“圆角随 size 降档不会塌”的控件。派生过圆角的不进（见 $ce-control-flat）。
 $ce-control-tags: ce-button, ce-button-group, ce-input, ce-input-color, ce-input-date,
   ce-input-date-range, ce-input-mask, ce-input-number, ce-input-number-range, ce-input-otp,
   ce-input-tag, ce-input-time, ce-input-time-range, ce-select, ce-combobox, ce-cascader,
@@ -228,10 +202,6 @@ $ce-control-tags: ce-button, ce-button-group, ce-input, ce-input-color, ce-input
   }
 }
 
-// 控件（不参与尺寸档）：内部还有一层派生圆角的元素。
-// 段控件是「轨道 + 内项」，内项 = 角色 − --ce-segmented-inset(3px)，余量很窄：
-// 角色 8→内项 5、6→3、**4→1**（几乎直角）。而轨道本身是有内边距的容器盒，
-// 高度在 sm 档还被内容行盒托底（29.8px > control-h 28），不该按“小控件”缩放。
 $ce-control-flat: ce-segmented;
 
 @each $tag in $ce-control-flat {

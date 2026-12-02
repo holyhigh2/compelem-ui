@@ -115,10 +115,6 @@ export class Input extends BaseInput {
         bottom: 0;
         transition:all .2s;
       }
-      /* 蓝色下划线「从中间向两侧展开」的触发源。
-         focus-within 覆盖普通输入框；[active] 覆盖 ce-select 这类不产生焦点的场景
-         （hide-input 模式下内部 input display:none，点开下拉不会有 focus）。
-         两条共用一个 ::after 与同一条 transition，不要另写一套动画。 */
       ce-input[appearance="underlined"]:focus-within::after,
       ce-input[appearance="underlined"][active]::after{
         width: 100%;
@@ -173,16 +169,11 @@ export class Input extends BaseInput {
         this.style.marginBottom = this.msgEl.offsetHeight + 'px'
       })
     } else {
-      // 不能写死 `margin-bottom: 0px`：这是**内联样式**，会压过外部布局类
-      //   （Tailwind `space-y-4` 下发的是 margin-block-end），
-      //   症状是多个输入框上下紧贴、完全没有间距。
-      //   没有提示信息时直接移除内联声明，把间距交还给外部 / `:host(ce-input[hint])`。
       this.style.removeProperty('margin-bottom')
     }
   }
   //////////////////////////////////// lifecycles
   beforeMount(): void {
-
   }
   mounted(): void {
     // 原生控件（textarea 尤其）的 value 属性只在初次解析时生效（后续 setAttribute 不再改内容），
@@ -347,7 +338,6 @@ export class Input extends BaseInput {
     e.stopImmediatePropagation();
     e.preventDefault()
     this.emit('blur', { value: this.inputRef.current?.value }, e)
-
   }
   onChange(e: Event) {
     e.stopPropagation();

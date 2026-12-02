@@ -31,7 +31,6 @@ import style from "./style.scss?tmpl";
 @emits('opened', 'closed', 'beforeopen', 'beforeclose', 'search', 'clear', 'input')
 @tag('ce-command-palette')
 export class CommandPalette extends AppearanceElem {
-
   //////////////////////////////////// props
   @prop backdrop = false
   @prop autoFocus = true
@@ -80,16 +79,8 @@ export class CommandPalette extends AppearanceElem {
   //////////////////////////////////// methods
   open() {
     (this.renderRoot as Overlay).open();
-    // Overlay 打开时会把 pane（content 宿主）传送到 document.body，
-    // 宿主 shadow 树内的 <slot> 分布关系随之失效（assignedNodes 恒为空）。
-    // 因此直接把宿主的 light children 搬进 pane，由 content 自身模板中的
-    // <slot>/<slot name="footer"> 接管分发（appended 节点成为其 light children）。
     const pane = this.pane.current;
     if (pane) {
-      // 必须整体搬移（含注释/空白文本节点）：ifElse、forEach 等结构指令的锚点就是
-      // 这些文本/注释节点。只搬元素会让锚点留在已失效的宿主 light DOM 中，
-      // 后续分支切换把新节点插回宿主（不可见），表现为空态提示不显示、
-      // 过滤清空后列表不再恢复。
       pane.append(...this.childNodes);
     }
     if (this.autoFocus) {

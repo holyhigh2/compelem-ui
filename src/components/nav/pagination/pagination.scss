@@ -1,9 +1,5 @@
 @use "../../../css/functions" as fn;
 
-////////////////////////////////// size
-// 字号：五档全部走 rem 档（root.scss 字号契约第 1 条：md = --ce-font-md，
-// 全库没有第二套 md 定义）。密度由宿主改 --ce-font-base 统一控制，不靠上下文继承。
-// gap 用 em 相对分页自身字号；页码按钮是 ce-button，二者在同档下自动对齐。
 :host([size="xs"]) {
   --ce-pagination-gap: .375em;
   --ce-pagination-fs: var(--ce-font-xs);

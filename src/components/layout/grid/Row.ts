@@ -21,12 +21,6 @@ const COL_COUNT = 24
 export class Row extends CompElem<null> {
   grid: Grid
 
-  /////////////////////////////////// props
-  // type 必须显式声明为 [String, Number]：
-  // - 省略 type 时 compelem 会用默认值的 typeof 推断，'0' 会被推断成 String，
-  //   模板里 .gap="${8}" 传数字照样报 "expected 'String' but got 'number'"；
-  // - 含 String 时框架跳过属性值转换（CompElem.#propTypeCheck），
-  //   gap="1rem" 这类字符串单位不会被 Number() 转成 NaN。
   @prop({ type: [String, Number] }) gap: string | number = '0'
   @prop({ type: String }) columns = ''
 

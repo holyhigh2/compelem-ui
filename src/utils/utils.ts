@@ -22,11 +22,6 @@ export function showError(tagName: string, ...args: unknown[]): void {
   console.error(`[CompElem-UI <${lowerCase(tagName)}>]`, ...args);
 }
 
-/** emit-native 已由 CompElem.emit 派发原生事件，此处只补无包装器时的原生通道 */
-export function dispatchNativeFallback(host: HTMLElement, name: string, detail: Record<string, any>): void {
-  if (host.hasAttribute('emit-native')) return
-  host.dispatchEvent(new CustomEvent(name, { detail, bubbles: false, composed: false, cancelable: true }))
-}
 
 /**
  * HTML 转义（`&` `<` `>` `"` `'` 全部编码）。纯实现、无 DOM 依赖，SSR / node 单测可用。
@@ -144,19 +139,10 @@ export function deepQueryAll(root: ParentNode | null, selector: string): HTMLEle
  * @returns 
  */
 export function isVisible(el: Element | null | undefined, styleOnly = false) {
-  // 空值容错（缺口⑲）：字段容器的 `_fieldMap` 会把**已销毁**的字段视为不存在
-  // （见 mixins/FieldContainer.ts 的 LiveFieldMap），而部分调用点写的是
-  // `isVisible(this._fieldMap.get(prop)!, true)` 这样的非空断言 —— 断言抹掉了
-  // 类型上的空，运行期仍会传进来 undefined。这里统一按"不可见"处理。
   if (!el) return false
   if ((el as HTMLElement).style.display === 'none') return;
   if (styleOnly) return true
 
-  // 性能：**未连接文档**的元素没有布局盒子，`getBoundingClientRect()` 恒返回 0×0。
-  //    而 `isConnected` 是 O(1) 且**不触发布局**，把它放在测量之前，可让"已卸载 /
-  //    尚未挂载"的元素零成本返回（首屏 profile 里本函数自耗时约 250ms，占 8.4%，
-  //    绝大部分是 rect 背后被反复触发的强制同步布局）。
-  //    语义严格等价：未连接 ⇒ rect 宽高必为 0 ⇒ 原实现同样返回 false。
   if (!(el as Element).isConnected) return false
 
   let rect = el.getBoundingClientRect()

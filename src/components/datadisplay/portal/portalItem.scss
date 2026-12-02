@@ -1,8 +1,3 @@
-// 编辑态挂件卡片（ce-portal-item）
-//
-// 这些规则原在 portal.scss 里以 `.ce-portal-grid.is-editor .ce-portal-item` 命中，
-// 但 item 现在是 `ce-portal-editor` 的 light child，编辑器 shadow 的样式表管不到它，
-// 必须由组件自身的 `:host` 承担。
 
 :host {
   position: relative;
@@ -52,12 +47,6 @@
   cursor: default;
 }
 
-// 抓握点：2 列 × 3 行的点阵，暗示「按住标题栏可拖动」。整条 bar 都可拖，这里纯视觉。
-//
-// 三处都是必需的，缺一个就退化成一个孤点：
-//   · background-repeat：reset.scss 的 `* { background-repeat: no-repeat }` 会关掉平铺
-//   · 宽 ≥ 2×tile：tile 4px 时圆心在 x = 2 / 6，6px 会把第二列裁掉
-//   · 盒子尺寸取 tile 整数倍（8×12）：否则平铺会多出上下两行残弧
 .ce-portal-item-grip {
   width: 8px;
   height: 12px;

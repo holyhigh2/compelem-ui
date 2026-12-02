@@ -3,7 +3,6 @@ import { escapeHtml, isString, map } from "myfx";
 import { Menu } from "../menu/Menu";
 import { Overlay } from "../../overlays/overlay/Overlay";
 import { Search } from "../../../icons/icons";
-import { dispatchNativeFallback } from "../../../utils/utils";
 import style from "./style.scss?tmpl";
 
 /**
@@ -196,6 +195,7 @@ export class Dropdown extends CompElem {
               padding: "2px 4px 5px",
               // 与下方菜单项之间加一条分隔线；复用菜单自身的边框色，暗色主题自动适配
               "border-bottom": "1px solid var(--menu-border, rgb(var(--ce-color-border-rgb) / 0.6))",
+              "margin-bottom": "var(--menu-divider-margin, 4px)",
             })}>
               <div class="ce-dropdown__search-box" ${styles({
                 "box-sizing": "border-box",
@@ -297,21 +297,12 @@ export class Dropdown extends CompElem {
     input.value = ""
     input.focus()
   }
-  /**
-   * 只补原生 DOM 通道：`emit()` 在没有 wrapperComponent 时会直接丢弃事件，
-   * 而 ce-dropdown 既可能写在模板里（框架通道），也可能被命令式创建（原生监听）。
-   * 两条通道的事件名由 @emits 统一约束。
-   */
-  #dispatch(name: string, arg: Record<string, any>) {
-    dispatchNativeFallback(this, name, arg)
-  }
   onOverlayOpen(obj: Record<string, any>) {
     if (!this.opened) this.opened = true
     if (!this.openNotified) {
       this.openNotified = true
       const arg = {}
       this.emit('open', arg)
-      this.#dispatch('open', arg)
     }
     if (this.searchable) {
       this.query = ""
@@ -347,7 +338,6 @@ export class Dropdown extends CompElem {
     if (menu) menu.setItems(menu.getItems())
     this.openNotified = false
     this.emit('close', {})
-    this.#dispatch('close', {})
   }
   onEscape() {
     this.overlay?.close()
@@ -356,14 +346,12 @@ export class Dropdown extends CompElem {
     const { item, index } = resolveOriginalItem(this.visibleItems, obj.path)
     const arg = { item, index, el: obj.el }
     this.emit('hover', arg as any)
-    this.#dispatch('hover', arg)
   }
   onSelect(obj: Record<string, any>) {
     const { item, index } = resolveOriginalItem(this.visibleItems, obj.path)
     if (item?.placeholder) return
     const arg = { item, index, el: obj.el }
     this.emit('select', arg as any)
-    this.#dispatch('select', arg)
     // 先派发 select 再关闭，事件顺序与主流库一致（选择 → 收起）
     if (this.hideOnClick) {
       this.overlay.close()

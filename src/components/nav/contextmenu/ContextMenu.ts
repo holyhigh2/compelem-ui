@@ -215,11 +215,6 @@ export class ContextMenu extends CompElem {
 
     let ml = 0, mt = 0;
 
-    // 坐标换算：若祖先里有复合层（transform/filter/…），它就是 `fixed` 菜单的包含块，
-    // 此时 left/top 需相对它解析（菜单在 `Menu.open()` 里也按同一包含块做靠边钳制）。
-    // 复用 `fixedContainingBlock`（读 computed style + 穿越 shadow 边界）与
-    // `Menu.open()` 保持同口径；旧的 `isCompoundLayer` 只读内联样式、且
-    // `parentNode` 上溯会被 slot 边界截断，会漏判（详见 Menu.ts 该函数注释）。
     const con = fixedContainingBlock(this as unknown as HTMLElement);
     if (con) {
       const rect = con.getBoundingClientRect();

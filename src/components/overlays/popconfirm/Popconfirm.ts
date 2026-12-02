@@ -145,11 +145,6 @@ export class Popconfirm extends CompElem {
     e.stopPropagation();
   }
 
-  #dispatch(name: string, detail: Record<string, any> = {}) {
-    if (this.hasAttribute('emit-native')) return;
-    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: false, composed: false, cancelable: true }));
-  }
-
   onOverlayUpdate(arg: Record<string, any>) {
     this.updateProps({ visible: !!arg?.value });
   }
@@ -161,14 +156,12 @@ export class Popconfirm extends CompElem {
     }
     this.updateProps({ visible: true });
     this.emit('open', {});
-    this.#dispatch('open');
   }
 
   onOverlayClose() {
     this.#restoreFocus();
     this.#restoreFocus();
     this.emit('close', {});
-    this.#dispatch('close');
   }
 
   #restoreFocus() {
@@ -185,27 +178,23 @@ export class Popconfirm extends CompElem {
     }
     this.updateProps({ visible: true });
     this.emit('update:visible', { value: true });
-    this.#dispatch('update:visible', { value: true });
   }
 
   close() {
     if (!this.visible) return;
     this.updateProps({ visible: false });
     this.emit('update:visible', { value: false });
-    this.#dispatch('update:visible', { value: false });
     this.overlay?.close();
     this.#restoreFocus();
   }
 
   onConfirm() {
     this.emit('confirm', {});
-    this.#dispatch('confirm');
     this.close();
   }
 
   onCancel() {
     this.emit('cancel', {});
-    this.#dispatch('cancel');
     this.close();
   }
 }

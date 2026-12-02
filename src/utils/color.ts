@@ -180,10 +180,6 @@ export const ColorHelper = {
     switch (color) {
       case 'info': case 'success': case 'warning': case 'error': case 'text':
         c = `var(--ce-color-${color})`
-        // 成对注入实心表面的前景色：背景是语义色时，文字色必须与该背景匹配
-        // （warning 黄底、深色主题下提亮的 info / 反相后的 text 都不能用白字），
-        // 由 --ce-color-on-* 按主题给出。用 var() 引用，主题切换时自动跟随，
-        // 无需重算或监听主题变化。
         if (varName === '--color') {
           style.setProperty('--on-color', `var(--ce-color-on-${color})`, isImportant ? 'important' : '')
         }
@@ -195,11 +191,6 @@ export const ColorHelper = {
         if (varName === '--color') {
           style.setProperty('--on-color', 'var(--ce-color-on-primary)', isImportant ? 'important' : '')
         }
-        // 直接传 CSS 变量时原样透传。
-        // 否则 `rgb(${getRGBColorValue('var(--x)')})` 会产出 `rgb(rgb(75 85 99))`
-        // 这种非法值，属性静默失效、颜色退回继承值——暗色主题下图标就会"消失"。
-        // 透传后组件可用语义 token 表达颜色（如 var(--ce-color-text-secondary)），
-        // 从而跟随主题切换。
         c = color.startsWith('var(') ? color : `rgb(${getRGBColorValue(c)})`
     }
 
@@ -231,5 +222,4 @@ export function toHSLString(h: number | string, s: number | string, l: number | 
   } else {
     return 'HSL(' + (h * 360 >> 0) + ',' + (s * 100 >> 0) + '%,' + (l * 100 >> 0) + '%)'
   }
-
 }

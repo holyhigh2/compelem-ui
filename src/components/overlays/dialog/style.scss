@@ -1,10 +1,2 @@
-// ce-dialog 当前渲染 <ce-overlay> + <div class="ce-dialog-surface">，
-// surface 与关闭按钮的样式由 overlay/style.scss 通过 @csscope(GLOBAL) 注入，
-// 因此本组件不再需要任何组件内规则。
-//
-// 旧版 <dialog> 实现遗留的 .ce-dialog / ::backdrop / .ce-dialog-visible /
-// .ce-dialog-shake / .ce-dialog-no-backdrop 与 @keyframes ani-shake，
-// 在当前 DOM 中均无匹配节点（ani-shake 已由 overlay/style.scss 全局定义），
-// 2026-11-10 整体清除。
 :host {
 }

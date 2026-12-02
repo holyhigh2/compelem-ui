@@ -30,6 +30,7 @@ interface Option {
  *  height {number} 固定高度，不设置时根据内容自动变动
  *  value model属性，受控。单选时字符串，多选时数组
  *  gap {number} 行间距，单位px。默认3
+ *  scrollerSize {number} 竖向滚动条占位宽度，选项区据此收窄。默认10
  * @events
  *  change({label,value}) 选中变更时触发
  *  clickoption({label,value}) 点击某个选项时触发
@@ -51,6 +52,8 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   @prop readonly = false;
   @prop limit = 0;
   @prop gap = 3
+  /** 竖向滚动条占用的宽度，选项区按此值收窄，避免条带压住选项背景 */
+  @prop scrollerSize = 10
 
   @prop rowHeight = 32
   @prop maxHeight = 10 * this.rowHeight
@@ -191,9 +194,7 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     } else {
       let s = find(data, d => d.value == nv)
       if (this.multiple) {
-
       } else {
-
       }
       if (get<string>(s, 'label', '') != get<string>(this.selectLabelAry, 0, ''))
         this.selectLabelAry = s ? compact([s.label]) : [];
@@ -233,8 +234,9 @@ export class ListPicker extends Virtualized(AppearanceElem) {
         <div class="ce-list-picker-select-item is-empty" unhoverable style="display:block;cursor:auto">无可选项</div>
       `, () => h`
       ${ifElse(isEmpty(this.groupData), () => h`
-        <ce-scroller wheel-step="80" @scroll="${this.onScroll}" direction="v" s-height="${this.listHeight}" .showTrack="${this.showTrack}">
+        <ce-scroller wheel-step="80" @scroll="${this.onScroll}" direction="v" s-height="${this.listHeight}" size="${this.scrollerSize}" .showTrack="${this.showTrack}">
           <ce-list class="ce-list-picker-list-container" .size="${this.size}" nav selectable gap="${this.gap}px" ${model(this.selectedValue, 'select')}
+          ${styles({ '--ce-list-picker-scroll-size': this.showTrack ? this.scrollerSize + 'px' : '0px' })}
           @select="${this.onSelect}" @mutate.child.debounce:100="${this.onListReady}" ?multiple="${this.multiple}">
             <div id="vpillar"></div>
             ${forEach(range(this.vCachedRows), (row, i) => i, (row, i) => h`
@@ -348,10 +350,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       // let checkbox = rowEl.querySelector('.ce-list-picker-checkbox') as Checkbox
       // checkbox.toggleCheck(show)
     } else {
-      // show 必须兜成布尔值：rowData 为空（虚拟化占位行尚未填数据）时
-      // `rowData && ...` 求值为 undefined，而 toggleAttribute(name, undefined)
-      // 按规范是「切换」⇒ 空行被误打上 active（蓝底 + 勾选图标的空行，
-      // 2026-10-18 实测 8 项列表渲染出 7 个空 active 行）。
       let show = !!rowData && this.selectLabelAry.includes(rowData.label)
       rowEl.toggleAttribute('active', show)
     }
@@ -365,10 +363,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
 
       let optionFn = this.slotHooks.option
       if (isDefined(optionFn)) {
-        // 钩子可返回 Template（经 slot() 登记、有 provenance）或直接返回 HTML 字符串。
-        // 走 Template 分支时 getSubViewNodes + nodesToHTML 是 outerHTML 序列化，
-        // 属性绑定（prop binding）会丢失，且子模板内的结构指令不生效，
-        // 故需要图标/属性等真实属性时由钩子自行拼字符串。
         let r = optionFn(rowData)
         labelEl.innerHTML = isString(r) ? r : nodesToHTML(this.getSubViewNodes(optionFn, rowData))
         return
@@ -464,20 +458,14 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       } else {
         this.renderRoot!.style.height = 'auto'
       }
-
     }
     let roh = this.__viewportH()
     setTimeout(() => {
       this.showTrack = size(this.filteredData) * this.rowHeight > roh
       this.sHeight = size(this.filteredData) * (this.rowHeight + this.vRowGap)
       this.updateV(size(this.filteredData), roh)
-      // 虚拟化窗口从 scrollTop=0 开始铺行，选中行（受控 value 对应项）可能
-      // 落在视口外 ⇒ 看不见 active 行与勾选图标，用户以为"没有选中项"。
-      // 打开 / 过滤后把选中行滚进视口中部（列表短到无滚动条时 scrollYTo
-      // 自然空转，无需特判）。
       this.scrollSelectedIntoView()
     }, 0);
-
   }
   /**
    * 把选中行滚进视口中部。
@@ -577,7 +565,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       } else {
         return;
       }
-
     }
     //仅初始化时设置
     if (this.multiple) {

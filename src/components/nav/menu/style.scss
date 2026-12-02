@@ -61,7 +61,7 @@
   --menu-icon-cell-justify: center;
   --menu-label-cell-px: 0.25rem;
   --menu-divider-margin: 4px;
-  --menu-divider-width: 1px;
+  --menu-divider-width: 0.5px;
   --menu-divider-inset: 0px;
   /** 线的相对纵向位移（负值上移），默认 0 不改变原有布局与像素位置 */
   --menu-divider-line-offset: 0px;
@@ -234,8 +234,8 @@
 
   /**
    * 分割线挂在 null 项之后的**下一项**上（null 项本身 display:none）。
-   * 用 ::before 而非 border-top：线可以左右内缩（--menu-divider-inset），
-   * 同时不改变整行的 hover 背景宽度。
+   * 线高 --menu-divider-width（默认 0.5px），上下各留 --menu-divider-margin，
+   * 让线不与下一行的 hover 背景贴边。
    */
   &.is-divider {
     margin-top: var(--menu-divider-margin, 4px);
@@ -247,7 +247,7 @@
       position: relative;
       top: var(--menu-divider-line-offset, 0px);
       height: var(--menu-divider-width, 1px);
-      margin: 0 var(--menu-divider-inset, 0px);
+      margin: 0 var(--menu-divider-inset, 0px) var(--menu-divider-margin, 4px);
       background: var(--menu-border);
     }
   }

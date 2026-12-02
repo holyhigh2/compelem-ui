@@ -1,13 +1,13 @@
 import { CompElem, Csscope, Template, classes, createRef, csscope, emits, event, h, ifTrue, prop, state, styles, tag, watch } from 'compelem';
-import { scheduleSettle } from '../../../utils/transition';
 import { isBlank, isNumeric, last, some } from "myfx";
 import { getRectInContainer } from "uiik";
 import { Direction, Side } from "../../../constants";
 import { IColorable } from "../../../interfaces/IColorable";
 import { IPlacement } from "../../../interfaces/IPlacement";
+import { scheduleSettle } from '../../../utils/transition';
 import { getEffectiveZIndex, isVisible } from "../../../utils/utils";
-import style from "./style.scss?tmpl";
 import { activateLayer, bringLayerToFront, deactivateLayer, popLayer, pushLayer } from "./layerHost";
+import style from "./style.scss?tmpl";
 const STACK: Set<Overlay> = new Set();
 let BodyEl: HTMLElement;
 
@@ -58,14 +58,6 @@ const BODY_LAYER_STYLE = [
   'max-height:none',
   'width:auto',
   'height:auto',
-  // 容器本身**永不参与命中测试**。它是铺满视口的透明板：
-  //  - 打开期间 pe:auto 会吞掉浮层外的所有点击（非模态下拉/工具提示下，
-  //    背景元素收不到事件）；
-  //  - 关闭态一旦 display 意外回到 block（见 deactivateLayer 的属性保留），
-  //    更会永久盖住整个页面。
-  // 内容侧由 `.ce-overlay-content{pointer-events:auto}` 与 `> *{pointer-events:all}`
-  // 自行恢复：祖先 none 不阻止后代显式设 auto/ all —— 这条在旧版 content 仍是
-  // none 时不成立（当时会挡住整棵子树），现在已真机验证（探针 ⑧）。
   'pointer-events:none',
 ].join(';');
 
@@ -239,10 +231,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
   }
   @watch("__visible")
   watch__Visible(nv: boolean) {
-    // 内部状态变化（trigger/hover/focus/esc 等）驱动 visible：
-    // prop setter 对 model prop 只 emit 不落值（框架语义），
-    // 必须经 updateProps 写入内部值以触发 watchVisible → open/close，
-    // 同时 emit update:visible 保持对外（model 绑定）通知
     this.updateProps({ visible: nv });
     this.emit('update:visible', { value: nv })
   }
@@ -308,7 +296,7 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
   mounted(): void {
     if (!BodyEl) {
       let container = document.createElement('div')
-      container.className='ce-overlay-container'
+      container.className = 'ce-overlay-container'
       // popover 属性由 activateLayer() 在首次打开时添加；这里只压掉 UA 给
       // [popover] 的那套样式。 降级路径（无 Popover API）刻意不设这套样式：
       // 否则容器会变成一个铺满视口、拦截点击的空 div。
@@ -352,6 +340,17 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     // 否则容器永远压在页面上、整个页面点不动。
     this.__popLayer()
     this.unbindFollow()
+
+    STACK.delete(this)
+    // 挂起的定时器同理：回调跑在卸载之后，会去碰已置空的 renderRoot / contentEl
+    if (this.openTimer) {
+      clearTimeout(this.openTimer)
+      this.openTimer = null
+    }
+    if (this.closeTimer) {
+      clearTimeout(this.closeTimer)
+      this.closeTimer = null
+    }
     if (this.triggerEl) {
       switch (this.triggerMode) {
         case TriggerMode.HOVER:
@@ -631,6 +630,11 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
   }
 
   close(e?: Event, isInStack?: boolean) {
+    if (!this.renderRoot) {
+      this.__popLayer()
+      STACK.delete(this)
+      return
+    }
     if (this.transiting < 0) {
       this.__abortOpening()
       return;
@@ -891,11 +895,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     }
   }
   onTransitionEnd(e: Event) {
-    // 竞态守卫：transitionend 带 .debounce 延时分发，若分发前 overlay 已被
-    // 销毁（renderRoot 置空；典型场景：ce-dialog 关闭时 ifTrue 槽把整棵
-    // overlay 子树移除），迟到回调读 renderRoot.scrollHeight 会抛
-    // TypeError（2026-10-15 在 compelem-report-builder 系统配置弹框实测，
-    // A/B 证实与 TableBar early-upgrade 修复无关，是 Overlay 自身既有竞态）。
     if (!this.renderRoot) return
     if (this.transiting > 0) {
       this.emit("opened", { trigger: this.triggerEl });
@@ -999,7 +998,6 @@ document.addEventListener("mousedown", function (e) {
 
   if (visibleOverlay.closeOnClick) {
     if (isInContent) {
-
     } else {
       if (visibleOverlay.triggerPressing) {
         e = { target: visibleOverlay.triggerEl } as any
@@ -1011,11 +1009,9 @@ document.addEventListener("mousedown", function (e) {
           Overlay.closeAll(e)
         }
       }
-
     }
   } else {
     if (isInContent) {
-
     } else {
       //todo 这里不能直接设置动画，需要通知transition进行动画
       visibleOverlay.renderRoot?.classList.add("ce-overlay-shake");

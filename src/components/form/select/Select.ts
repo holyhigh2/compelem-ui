@@ -53,7 +53,6 @@ function rootFontSize(): number {
 @emits('change', 'close', 'update:value')
 @tag("ce-select")
 export class Select extends ControlBox {
-
   changeDisplay(stateName: string, enabled: boolean): void {
     this.plaintext = enabled
   }
@@ -210,10 +209,6 @@ export class Select extends ControlBox {
         this.calcInitValue()
       }
     }, 0);
-    // 兜底设置 default 渲染钩子：compelem `slot()` 指令在多实例场景下,
-    // 只有第一个 ce-input-tag 能拿到钩子（详见 .workbuddy/memory）。
-    // 此处直接挂到 input.slotHooks.default 并 forceUpdate,
-    // 保证每个 Select 实例的显示渲染可靠（单选=纯文本, 多选=ce-tag）
     if (this.input && !this.input.slotHooks['default']) {
       this.input.slotHooks['default'] = (v: string, _i: number, onClose: () => void) => {
         if (this.multiple) {
@@ -486,10 +481,6 @@ export class Select extends ControlBox {
     // 只响应左键：右键（button=2）紧接着会弹浏览器上下文菜单，此时还把下拉打开
     // 会出现"右键菜单和下拉面板同时出现"的错乱；中键同理。触摸/笔事件 button 为 0。
     if ((e as MouseEvent).button !== 0) return;
-    // 置为已打开：模板把它映射成 input-tag 的 active 属性，外观层（下划线 / 边框
-    // 变主色）靠这个状态，不能只靠 focus —— hide-input 模式下内部 input 是
-    // display:none，点开下拉不会产生 focus。
-    // 不会和 openBy 打架：overlay 的 visible watcher 在 openTimer 存在时直接返回。
     this.opened = true;
     // this.opened = true
     if (!this.firstPopup) {
@@ -535,7 +526,6 @@ export class Select extends ControlBox {
       }
       this.emit('change', { label, value })
     }
-
   }
   onClickOption() {
     if (this.multiple) {

@@ -197,10 +197,6 @@ export function Virtualized<T extends Constructor<any>>(spuerClass: T) {
             if (this.vCachedRows < 1 || !(holdCache && vCachedRows < this.vCachedRows)) {
                 this.vCachedRows = vCachedRows;
             } else {
-                // let vcr = vCachedRows
-                // while(vcr--){
-                //     this.vList[vcr].removeAttribute('available')
-                // }
             }
 
             this.vViewRows = count

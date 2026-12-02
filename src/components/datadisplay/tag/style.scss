@@ -1,12 +1,6 @@
 @use "../../../css/functions" as fn;
 @use "../../../css/utils";
 
-////////////////////////////////// size
-// size 是字号档位（与全库 md = --ce-font-md 的契约一致），不是间距档位：
-// size → --ce-tag-fs，高度恒为 1.7em（行盒 1.25em + 上下各 0.225em），
-// 汉字光学留白 ≈ .35em；root 14/16 下比例不变。
-// 需要「同字号、更松/更紧」的密度变体时，覆盖 --ce-tag-h（例如输入框内芯片），
-// 不要新增 size 档。
 :host {
   --ce-tag-fs: var(--ce-font-sm);
   --ce-tag-h: 1.7em;
@@ -65,10 +59,6 @@
   font-size: var(--ce-tag-fs);
 }
 
-/* 圆角由宿主自绘，不依赖 document 上的 [appearance][rounded=""]：
-   那条规则是 document 作用域，匹配不到被搬进别的 shadow / 浮层的 tag
-   （甘特表状态列就是），那里 border-radius 会退回 0 —— 芯片变直角。
-   light DOM 里 document 规则优先级高于 :host，两边取值相同，不会互相打架。 */
 :host([rounded=""]) {
   border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-chip)));
 }
@@ -85,7 +75,6 @@
 
 
 .ce-tag {
-
   gap: var(--ce-tag-gap);
   position: relative;
   display: inline-flex;
@@ -108,6 +97,9 @@
     // 行盒必须小于宿主高度：继承 reset 的 1.5 会超过 1.35em 的旧盒高并被裁切。
     // 固定 1.25 后高度 = 行盒 + 上下留白，字体/字号变化都不会再裁字。
     line-height: var(--ce-lineh-sm, 1.25);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
     text-overflow: ellipsis;
   }
 

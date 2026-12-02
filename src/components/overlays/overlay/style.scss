@@ -14,10 +14,6 @@
   flex-direction: column;
   border-radius: var(--ce-round-lg);
   background: var(--ce-card-bg);
-  /* 高度上限 + 自身滚动。
-     原来只有 overflow: hidden 而没有 max-height：内容一长（挂件设置这种多分组表单）
-     面板就撑到比视口还高，被视口裁掉的部分既看不见也滚不到 —— 表现是"显示不全
-     且无法滚动"。上限留出上下 1.5rem 的呼吸位，超出后在面板内部滚动。 */
   max-height: calc(100vh - 3rem);
   overflow: auto;
   /* 面板内部滚动到边界时不再把滚动传给外层（避免"滚到底接着滚页面"） */
@@ -73,14 +69,6 @@
       transform: scale(1) !important;
     }
 
-    /* 模态遮罩**必须**吃命中，别改成 none。
-       backdrop 只在 `backdrop=true` 时才渲染（见 Overlay.ts 的 `ifTrue(this.backdrop, …)`），
-       dropdown / tooltip / popover 默认 false，压根没有这个节点 —— 想"让非模态浮层不挡页面"
-       不该动这里（改了也完全无效，只是白废一层）。
-       改成 none 的后果（2026-11-12 实测回归）：`.ce-overlay` 本身与 body 级容器都是
-       pointer-events:none，遮罩再一让，整屏只剩 `.ce-overlay-content`（面板矩形）可命中，
-       暗色遮罩变成纯装饰 —— 点击直接穿透到底下的画布 / 工具条，同时被 layerHost 判成
-       "点了浮层外部"。 */
     .ce-overlay-backdrop {
       pointer-events: auto;
     }
@@ -109,10 +97,6 @@
   }
 
   .ce-overlay-content {
-    // 2026-11-10：原来是 none（靠 `> *` 给内容恢复 all）。但命中判定要求**整条祖先链**
-    // 满足，只给直接子元素 all 时，投影进来的内容（下拉的 ce-list-picker）拿不到
-    // hover / click —— 面板看得见、点不动、也没有浮动样式。
-    // 改成 auto 不影响"全屏不挡页面"：这层是面板尺寸（absolute），铺满视口的是 .ce-overlay。
     pointer-events: auto;
     position: absolute;
     display: flex;

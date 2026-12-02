@@ -147,11 +147,6 @@ export class FormItem extends CompElem {
     if (!this.control || !this.prop) return true;
 
     let rules: any[] = []
-    // 原实现 `rules = rule` 之后又 `if (rule) rules.push(rule)`：
-    // — rule 是数组时，把宿主 form.rules[prop] 那个数组**推进它自己** ⇒ 每次校验
-    //   该数组长度 +1 个自引用，永不回收（规则配置被永久污染）；
-    // — rule 是单个对象时，push 的是同一个对象，语义正确但依赖上面的分支顺序。
-    // 统一改为副本：数组浅拷贝、单对象包一层。
     if (isArray(rule)) {
       rules = [...rule]
     } else if (rule) {
