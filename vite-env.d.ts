@@ -37,9 +37,3 @@ declare module '*.css?tmpl' {
   const css: CssTemplate
   export default css
 }
-
-
-// 表格扩展配置中读取的构建期环境变量
-declare const process: {
-  env: Record<string, string | undefined>
-}
