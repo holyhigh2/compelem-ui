@@ -50,6 +50,8 @@ export class PortalItem extends CompElem {
         ${ifTrue(this.denied, () => h`
           <span class="ce-portal-item-badge" title="${this.deniedText}">无权限</span>
         `)}
+        <!-- 标题后的内联内容（跳转箭头等）：紧跟标题，不参与右对齐 -->
+        <slot name="header-inline"></slot>
         <!-- 宿主注入的头部内容（卡片级筛选等）：右对齐，位于操作按钮之前 -->
         <slot name="header-extra"></slot>
         ${ifTrue(this.configurable, () => h`

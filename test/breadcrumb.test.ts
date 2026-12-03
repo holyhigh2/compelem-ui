@@ -5,17 +5,9 @@ const routerMock = vi.hoisted(() => ({
   push: vi.fn()
 }))
 
-vi.mock('compelem-router', () => ({
-  useRouter: () => {
-    if (routerMock.mode === 'unavailable') throw new Error('Cannot find package compelem-router')
-    if (routerMock.mode === 'uninitialized') return null
-    return { push: routerMock.push }
-  }
-}))
-
 import { Breadcrumb, type BreadcrumbItem } from '../src/components/nav/breadcrumb/Breadcrumb'
 import { Icon } from '../src/components/icons_images/icon/Icon'
-import { navigateTo } from '../src/utils/navigation'
+import { navigateTo, setNavigator } from '../src/utils/navigation'
 import { flush } from './helpers'
 
 for (const [tag, ctor] of [
@@ -44,9 +36,15 @@ const links = (el: Breadcrumb) => Array.from(el.renderRoot!.querySelectorAll<HTM
 beforeEach(() => {
   routerMock.mode = 'ready'
   routerMock.push.mockReset().mockResolvedValue(undefined)
+  setNavigator(() => {
+    if (routerMock.mode === 'unavailable') throw new Error('no navigator registered')
+    if (routerMock.mode === 'uninitialized') return null
+    return { push: routerMock.push }
+  })
 })
 
 afterEach(() => {
+  setNavigator(null)
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
@@ -180,17 +178,25 @@ describe('ce-breadcrumb 语义与点击', () => {
 })
 
 describe('navigateTo 可选路由', () => {
-  it('mock router 可用时成功跳转', async () => {
+  it('宿主注册导航器时成功跳转', async () => {
     await expect(navigateTo('/ok')).resolves.toBe(true)
     expect(routerMock.push).toHaveBeenCalledWith('/ok')
   })
 
-  it('router 未初始化或依赖不可用时安全返回 false', async () => {
+  it('导航器未就绪或注册表为空时安全返回 false', async () => {
     routerMock.mode = 'uninitialized'
     await expect(navigateTo('/none')).resolves.toBe(false)
     routerMock.mode = 'unavailable'
     await expect(navigateTo('/none')).resolves.toBe(false)
+    setNavigator(null)
+    await expect(navigateTo('/none')).resolves.toBe(false)
     expect(routerMock.push).not.toHaveBeenCalled()
+  })
+
+  it('导航器可直接注册实例而非工厂', async () => {
+    setNavigator({ push: routerMock.push })
+    await expect(navigateTo('/direct')).resolves.toBe(true)
+    expect(routerMock.push).toHaveBeenCalledWith('/direct')
   })
 
   it('真实跳转失败不抛异常并返回 false', async () => {
@@ -199,6 +205,6 @@ describe('navigateTo 可选路由', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     await expect(navigateTo('/failed')).resolves.toBe(false)
-    expect(consoleError).toHaveBeenCalledWith("compelem-router navigation failed for '/failed':", error)
+    expect(consoleError).toHaveBeenCalledWith("[compelem-ui] navigation failed for '/failed':", error)
   })
 })

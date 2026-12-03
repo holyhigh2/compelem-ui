@@ -5,15 +5,8 @@ const routerMock = vi.hoisted(() => ({
   push: vi.fn()
 }))
 
-vi.mock('compelem-router', () => ({
-  useRouter: () => {
-    if (routerMock.mode === 'unavailable') throw new Error('Cannot find package compelem-router')
-    if (routerMock.mode === 'uninitialized') return null
-    return { push: routerMock.push }
-  }
-}))
-
 import '../.generated/entries/ce-card'
+import { setNavigator } from '../src/utils/navigation'
 
 describe('ce-card 可选路由', () => {
   let consoleError: ReturnType<typeof vi.spyOn>
@@ -22,9 +15,15 @@ describe('ce-card 可选路由', () => {
     routerMock.mode = 'ready'
     routerMock.push.mockReset().mockResolvedValue(undefined)
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    setNavigator(() => {
+      if (routerMock.mode === 'unavailable') throw new Error('no navigator registered')
+      if (routerMock.mode === 'uninitialized') return null
+      return { push: routerMock.push }
+    })
   })
 
   afterEach(() => {
+    setNavigator(null)
     consoleError.mockRestore()
     document.body.innerHTML = ''
   })
@@ -48,7 +47,7 @@ describe('ce-card 可选路由', () => {
     expect(consoleError).not.toHaveBeenCalled()
   })
 
-  it('router 包不可用时静默不跳转', async () => {
+  it('未注册导航器时静默不跳转', async () => {
     routerMock.mode = 'unavailable'
     await expect(cardWithTo().onClick()).resolves.toBeUndefined()
     expect(routerMock.push).not.toHaveBeenCalled()
@@ -59,7 +58,7 @@ describe('ce-card 可选路由', () => {
     const error = new Error('navigation aborted')
     routerMock.push.mockRejectedValue(error)
     await expect(cardWithTo().onClick()).resolves.toBeUndefined()
-    expect(consoleError).toHaveBeenCalledWith("compelem-router navigation failed for '/detail':", error)
+    expect(consoleError).toHaveBeenCalledWith("[compelem-ui] navigation failed for '/detail':", error)
   })
 
   it('header 插槽取代 title/subtitle 并参与头部判空', async () => {

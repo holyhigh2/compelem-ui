@@ -14,7 +14,7 @@ import style from "./style.scss?tmpl";
  *  link {boolean} 链接样式，为true时，卡片会有hover效果，并且点击时会跳转到href或to指定的地址。设置href或to属性后该属性自动为true
  *  href {string} 链接地址
  *  target {string} 链接打开方式，默认_blank
- *  to {string} compelem-router路由跳转地址
+ *  to {string} 路由跳转地址，由宿主注册的导航器（setNavigator）处理；未注册时点击无效果
  *  image {string} 卡片背景图片地址
  *  image-mask {string} 图片遮罩与图上文字配色：auto（默认，仅 image 属性时启用）| none | dark | light。另有 CSS 变量 --ce-card-image-mask（遮罩背景，默认底部重顶部轻的深色渐变）与 --ce-card-image-fg（图上文字色，默认白色）
  *  flush {boolean} 紧凑模式，去掉卡片内边距，默认 false

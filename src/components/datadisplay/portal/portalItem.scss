@@ -57,13 +57,24 @@
 }
 
 .ce-portal-item-title {
-  flex: 1;
+  // 与视图态一致：标题只占自身宽度，剩余空间由 `header-extra` 的 margin-left:auto 吸收，
+  // 这样 `header-inline`（跳转箭头）才会紧跟标题而不是被推到右端。
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--ce-font-xs);
   color: var(--ce-color-text);
+}
+
+// 标题后的内联内容（跳转箭头等）：紧跟标题，不靠右、也不收缩
+.ce-portal-item-bar slot[name='header-inline'] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  cursor: default;
 }
 
 // 不可用标记（无权限 / 已下线）：位置在标题与操作按钮之间，不抢标题宽度

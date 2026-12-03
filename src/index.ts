@@ -160,6 +160,9 @@ export { getIcon, hasIcon, iconCount, registerIcons, type IconFactory } from './
 
 export * from "./locale";
 export * from "./utils/utils";
+// 可选导航能力：组件 `to` 属性由宿主注册的导航器处理，库本身不依赖任何路由实现
+export { NAVIGATION_KEY, getNavigatorSource, navigateTo, setNavigator } from "./utils/navigation";
+export type { Navigator, NavigatorSource } from "./utils/navigation";
 
 (() => {
     setDefaults({

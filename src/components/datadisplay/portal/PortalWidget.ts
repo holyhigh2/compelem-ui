@@ -50,6 +50,8 @@ export class PortalWidget extends CompElem {
         ${ifTrue(!!this.title || this.headerExtra, () => h`
           <div class="ce-portal-widget-bar">
             ${ifTrue(!!this.title, () => h`<span class="ce-portal-widget-title">${this.title}</span>`)}
+            <!-- 标题后的内联内容（跳转箭头等）：紧跟标题，不参与右对齐 -->
+            <slot name="header-inline"></slot>
             <!-- 宿主注入的头部内容（卡片级筛选等）：右对齐 -->
             <slot name="header-extra"></slot>
           </div>

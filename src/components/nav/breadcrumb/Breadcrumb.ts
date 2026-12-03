@@ -25,7 +25,7 @@ export interface BreadcrumbItem {
  *  - 预留默认插槽
  *  separator 面包屑项之间的分隔符，默认 ChevronRight 图标
  * @methods
- *  onLinkClick(event,index) 处理链接点击；普通 to 链接交给 compelem-router
+ *  onLinkClick(event,index) 处理链接点击；普通 to 链接交给宿主注册的导航器（setNavigator）
  * @parts
  *  root 导航根节点
  *  list 面包屑列表

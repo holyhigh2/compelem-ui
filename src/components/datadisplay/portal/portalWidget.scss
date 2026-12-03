@@ -58,10 +58,18 @@
   box-sizing: border-box;
 }
 
+// 标题后的内联内容（跳转箭头等）：紧跟标题，不靠右、也不收缩
+.ce-portal-widget-bar slot[name='header-inline'] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
 // 宿主注入的头部内容（卡片级筛选等）：靠右；没有标题时标题位不占空间
 .ce-portal-widget-bar slot[name='header-extra'] {
   margin-left: auto;
-  // flex:none：标题是 `flex: 1`，若这里可收缩，筛选条会被压成"每个字一行"的窄条
+  // flex:none：标题可收缩，若这里也可收缩，筛选条会被压成"每个字一行"的窄条
   flex: none;
   display: flex;
   align-items: center;
@@ -70,7 +78,9 @@
 }
 
 .ce-portal-widget-title {
-  flex: 1;
+  // 不做 `flex: 1`：标题只占自身宽度，剩余空间留给 `header-extra` 的 margin-left:auto
+  // 去吸收 —— 否则标题后的内联内容（header-inline）会被推到标题栏右端。
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;

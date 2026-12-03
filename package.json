@@ -1,6 +1,6 @@
 {
   "name": "compelem-ui",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "A UI component library built with compelem, myfx and uiik",
   "keywords": [
     "web components",
@@ -77,7 +77,7 @@
     "verify:pkg": "node scripts/verify-package.mjs"
   },
   "peerDependencies": {
-    "compelem": ">=0.30.0-beta.13 <0.31.0",
+    "compelem": ">=0.30.0-beta.13",
     "myfx": ">=2.0.0",
     "uiik": "^1.5.0"
   },
@@ -92,7 +92,7 @@
     "typescript": "^5.9.3",
     "uiik": "1.5.1",
     "vite": "^5.4.2",
-    "vite-plugin-compelem-css": "^0.2.0",
+    "vite-plugin-compelem-css": "^0.2.1",
     "vite-plugin-compelem-strip-comments": "^0.2.0",
     "vite-plugin-dts": "^4.2.1",
     "vitest": "^2.1.9"

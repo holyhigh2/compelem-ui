@@ -218,7 +218,9 @@ export function Virtualized<T extends Constructor<any>>(spuerClass: T) {
             // Table 相反），两个几何入口都必须拿到当前行高，否则先跑的那个会用到旧快照。
             this.syncVRowHeight()
             this.vList = vList
-            let firstRowNoInView = scrollTop / this.vRowHeight >> 0
+            // 起始行必须按**行距**（行高 + 行间隔）换算，与下面行的 translateY 保持同一基准
+            const rowH = this.vRowHeight + this.vRowGap
+            let firstRowNoInView = this.vRowHeight > 0 ? scrollTop / rowH >> 0 : 0
             if (firstRowNoInView > this.vAllRows) {
                 firstRowNoInView = this.vAllRows - size(vList)
             }

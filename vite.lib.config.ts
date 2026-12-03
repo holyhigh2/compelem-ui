@@ -180,7 +180,7 @@ export default defineConfig({
             : `${entryName}.${format}.js`
     },
     rollupOptions: {
-      external: ['compelem', 'myfx', 'uiik', 'compelem-router'],
+      external: ['compelem', 'myfx', 'uiik'],
       onwarn(warning, warn) {
         warn(warning)
       }
