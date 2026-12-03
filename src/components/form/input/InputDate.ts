@@ -17,6 +17,33 @@ enum DateInputType {
   Week = 'week'
 }
 /**
+ * 把 `yyyy-Www` 解析成该周周一的 `yyyy-MM-dd`，与 dateToWeek 互为逆运算。
+ * 周编号采用 ISO 规则（第 1 周含 1 月 4 日）。
+ *
+ * @param value 周字符串，非法时返回空串
+ */
+function weekToDate(value: string): string {
+  const matched = /^(\d{4})-W(\d{1,2})$/.exec((value ?? '').trim())
+  if (!matched) return ''
+  const year = parseInt(matched[1])
+  const week = parseInt(matched[2])
+  const jan4 = new Date(year, 0, 4)
+  const week1Monday = addTime(jan4, -((jan4.getDay() + 6) % 7), 'd')
+  return formatDate(addTime(week1Monday, (week - 1) * 7, 'd'), 'yyyy-MM-dd')
+}
+/**
+ * 把日期格式化成 ISO 周 `yyyy-Www`。
+ *
+ * 年与周都取自该周周一：跨年周（如 2027-01-01 属于 2026 年第 53 周）才能与 weekToDate 对齐。
+ */
+function dateToWeek(value: string): string {
+  const day = formatDate(value, 'yyyy/MM/dd')
+  if (!day) return ''
+  const date = new Date(day)
+  const monday = addTime(date, -((date.getDay() + 6) % 7), 'd')
+  return formatDate(monday, 'yyyy') + '-W' + formatDate(monday, 'WW')
+}
+/**
  * 日期输入框
  * @attrs
  *  type {string} year/month/date/datetime，默认date
@@ -85,11 +112,18 @@ export class InputDate extends ControlBox implements IInputRange {
   @watch('value', { immediate: true })
   watchValue(nv: string) {
     let v = nv ?? ''
-    // 仅 datetime 类型需要带时间；其余类型（date/year/month/week）只用 pattern，
-    // 否则选中日期后会因时间 pattern 被追加 " 00:00:00"，与纯日期面板格式不一致
+    // week 的值是 yyyy-Www，myfx 解析不了，直接原样显示；回填 selectedDate 让面板定位到该周
+    if (this.type === DateInputType.Week) {
+      this.__innerValue = v
+      const weekDate = weekToDate(v)
+      if (weekDate) this.selectedDate = weekDate
+      return
+    }
+    // 仅 datetime 类型需要带时间；其余类型按 typePattern 显示，
+    // 否则 year/month 会被补成完整日期
     const fmt = this.type === DateInputType.DateTime
       ? this.pattern + ' ' + (this.hideSeconds ? 'HH:mm' : 'HH:mm:ss')
-      : this.pattern
+      : this.typePattern
     this.__innerValue = formatDate(v, fmt)
 
     if (this.type === DateInputType.DateTime) {
@@ -119,6 +153,8 @@ export class InputDate extends ControlBox implements IInputRange {
         this.inputMask = ''
         break;
     }
+    // type 可能晚于 value 就绪：按新类型重新格式一次显示值，否则会留在上一次类型的格式里
+    this.watchValue(this.value)
   }
   @watch('selectedTime')
   watchHM(nv: string) {
@@ -139,6 +175,14 @@ export class InputDate extends ControlBox implements IInputRange {
   @computed
   get timePattern() {
     return this.hideSeconds ? 'HH:mm' : 'HH:mm:ss'
+  }
+  /** 当前 type 对应的显示格式；datetime 的时间部分与 week 的周格式单独处理 */
+  get typePattern() {
+    switch (this.type) {
+      case DateInputType.Year: return 'yyyy'
+      case DateInputType.Month: return 'yyyy/MM'
+      default: return this.pattern
+    }
   }
   //////////////////////////////////// lifecycles
   constructor() {
@@ -173,7 +217,7 @@ export class InputDate extends ControlBox implements IInputRange {
           ${ifTrue(this.firstPopup, () => h`
           <ce-card class="ce-input-time-card" style="padding: var(--ce-spacing-sm);" ref="${this.datePane}" >
               <div style="display: flex;position: relative;column-gap: 1rem;height: 100%;">
-                <ce-date-picker @change="${this.onChange}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" month-unit="月" ${model(this.selectedDate)}>
+                <ce-date-picker @change="${this.onChange}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" type="${this.type}" month-unit="月" ${model(this.selectedDate)}>
                   ${ifTrue(this.type === 'datetime', () => h`
                     <ce-input-time slot="header" hide-seconds="${this.hideSeconds}" ${model(this.selectedTime)}></ce-input-time>  
                   `)}
@@ -274,27 +318,21 @@ export class InputDate extends ControlBox implements IInputRange {
     this.selectedDate = value
 
     this.__setValue()
-    if (this.type === DateInputType.Date) {
+    // datetime 有「确定」按钮做二次确认，其余类型选完即收起
+    if (this.type !== DateInputType.DateTime) {
       this.datePanel.close()
     }
   }
   __setValue() {
     if (isBlank(this.selectedDate)) {
-      this.selectedDate = formatDate(new Date(), this.pattern)
+      this.selectedDate = formatDate(new Date(), 'yyyy-MM-dd')
     }
-    switch (this.type) {
-      case DateInputType.Date:
-        this.__innerValue = formatDate(this.selectedDate, this.pattern)
-        break;
-      case DateInputType.DateTime:
-        this.__innerValue = formatDate(this.selectedDate + ' ' + this.selectedTime, this.pattern + ' ' + this.timePattern)
-        break;
-      case DateInputType.Year:
-        break;
-      case DateInputType.Month:
-        break;
-      case DateInputType.Week:
-        break;
+    if (this.type === DateInputType.DateTime) {
+      this.__innerValue = formatDate(this.selectedDate + ' ' + this.selectedTime, this.pattern + ' ' + this.timePattern)
+    } else if (this.type === DateInputType.Week) {
+      this.__innerValue = dateToWeek(this.selectedDate)
+    } else {
+      this.__innerValue = formatDate(this.selectedDate, this.typePattern)
     }
 
     this.emit('change', { value: this.__innerValue })
@@ -305,8 +343,9 @@ export class InputDate extends ControlBox implements IInputRange {
     // @click 仍会走到这里，必须在入口拦住（与 Select.__showList 同口径）。
     if (this.disabled || this.loading) return
     this.firstPopup = true
-    if (!isBlank(this.__innerValue) && compareDate(this.selectedDate, this.__innerValue) != 0) {
-      this.selectedDate = this.selectedDate = formatDate(this.__innerValue, this.pattern)
+    // week 的 selectedDate 由 watchValue 从周字符串反解，不参与这里的等值比较
+    if (this.type !== DateInputType.Week && !isBlank(this.__innerValue) && compareDate(this.selectedDate, this.__innerValue) != 0) {
+      this.selectedDate = formatDate(this.__innerValue, this.typePattern)
     }
     let inputValue = formatDate(this.__innerValue, this.timePattern)
     if (!isBlank(this.__innerValue) && this.type === 'datetime' && inputValue !== formatDate(this.selectedTime, this.timePattern)) {

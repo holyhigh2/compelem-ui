@@ -82,25 +82,28 @@ export class PanelGroup extends CompElem<null> {
 
   //////////////////////////////////// lifecycles
   mounted(): void {
-    const setup = () => {
-      this.syncPanels()
+    // 先登记兜底再执行首次同步：首次同步抛异常时兜底不会被跳过
+    customElements.whenDefined('ce-panel').then(() => {
       this.setupPanels()
-    }
-    setup()
-    // 子面板可能在组 mounted 之后才完成自定义元素升级：syncPanels 的升级守卫会跳过
-    // 未升级面板，且 value 之后再无变化不会触发 watch —— 必须等 ce-panel 定义完成后
-    // 重新同步一次，否则 value/readonly/disabled/grouped 全部落空
-    customElements.whenDefined('ce-panel').then(() => setup())
+      this.syncPanels()
+    })
+    // setupPanels 负责就地升级子面板，先配置再落值，初次同步才能读到已升级的面板
+    this.setupPanels()
+    this.syncPanels()
   }
 
   //////////////////////////////////// methods
   #configuredPanels = new WeakSet<Panel>()
 
   private setupPanels() {
+    // 模板克隆插入按树序升级，父节点先于子节点：组挂载时子面板可能仍是未升级的
+    // HTMLElement，没有 on 方法。子树就地升级保证本轮可完成配置。
+    if (customElements.get('ce-panel')) customElements.upgrade(this)
     const panels = this.getPanels()
     panels.forEach(panel => {
       if (this.#configuredPanels.has(panel)) return
-      this.#configuredPanels.add(panel)
+      // ce-panel 未定义时跳过本面板，由 mounted 的 whenDefined 兜底重试
+      if (typeof panel.on !== 'function') return
       // 组内面板启用连接式手风琴外观（去阴影、直角、分隔线），对齐 vuetify expansion-panels
       panel.setAttribute('grouped', '')
       // 组内面板默认可折叠（对齐 vuetify：expansion-panel 天然可展开/收起），
@@ -109,6 +112,8 @@ export class PanelGroup extends CompElem<null> {
       // 用实例订阅监听面板事件
       panel.on('expand', this.onPanelExpand.bind(this))
       panel.on('collapse', this.onPanelCollapse.bind(this))
+      // 事件绑定完成才记为已配置：中途失败的面板留待下次重试
+      this.#configuredPanels.add(panel)
     })
   }
 

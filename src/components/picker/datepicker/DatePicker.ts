@@ -1,10 +1,12 @@
-import { classes, createRef, csscope, Csscope, emits, forEach, h, prop, query, queryAll, state, tag, Template, watch } from "compelem";
+import { classes, createRef, csscope, Csscope, emits, forEach, h, ifElse, prop, query, queryAll, state, tag, Template, watch } from "compelem";
 import { addTime, compareDate, formatDate, identity, isBlank, isEmpty, isSameDay, padZ, range, sort } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
 import { CaretDown, CaretUp } from "../../../icons/icons";
 import { isVisible } from "../../../utils/utils";
 import { settleTransition } from "../../../utils/transition";
 import { Overlay } from "../../overlays/overlay/Overlay";
+// 年月面板在本组件的模板里以标签形式渲染，导入以登记标签
+import "./YearMonthPanel";
 import style from "./style.scss?tmpl";
 const NoTransitionClass = 'is-no-transition'
 /** pattern 中的日期占位符，与 myfx formatDate 支持的 token 保持一致 */
@@ -51,6 +53,7 @@ function parseDateByPattern(value: string, pattern: string): Date | null {
  * 日期拾取
  * @attrs
  *  value {string} 选中的日期，格式为 'yyyy-MM-dd'，受控
+ *  type {string} 选择粒度，date/datetime/week 选日、month 选年月、year 选年，默认date
  *  days {array} 一周的日期数组，默认 ['一', '二', '三', '四', '五', '六', '日']
  *  today {string|Date} 当日，用来高亮显示，可以是字符串或日期对象
  *  pattern {string} 值格式，默认'yyyy-MM-dd'
@@ -74,6 +77,7 @@ export class DatePicker extends AppearanceElem {
     type: [String], model: true
   }) value: string
   @prop({ type: Array }) days = ['一', '二', '三', '四', '五', '六', '日']
+  @prop type = 'date'
   @prop({ type: [Date, String] }) today: Date | string = new Date()
   @prop pattern = 'yyyy-MM-dd'
   @prop monthUnit = ''
@@ -111,6 +115,13 @@ export class DatePicker extends AppearanceElem {
   }
 
   //////////////////////////////////// computed
+  /** year/month 用年月面板替代日历网格 */
+  get isYmPane() {
+    return this.type === 'year' || this.type === 'month'
+  }
+  get valuePattern() {
+    return this.__valuePattern()
+  }
 
   /////////////////////////////////// watches
   @watch('value', { immediate: true })
@@ -122,14 +133,19 @@ export class DatePicker extends AppearanceElem {
     }
     let isValid = this.__parseValue(nv)
     if (!isValid) return
+    this.selectedDate = formatDate(isValid, 'yyyy-MM-dd')
+    // 年月面板由 renderDateObj 定位选中项，不经过日历网格的滚动同步
+    if (this.isYmPane) {
+      this.renderDate = new Date(isValid.getFullYear(), isValid.getMonth(), 1)
+      this.renderDateObj = { y: isValid.getFullYear(), m: isValid.getMonth() + 1, d: 1 }
+      return
+    }
     if (compareDate(this.renderDate, isValid, 'M') !== 0) {
       if (this.isMounted)
         this.nextTick(() => {
           this._gotoMonth(isValid!)
         })
     }
-
-    this.selectedDate = formatDate(isValid, 'yyyy-MM-dd')
   }
   @watch(['min', 'max'])
   watchMinMax() {
@@ -154,7 +170,7 @@ export class DatePicker extends AppearanceElem {
   propsReady(props: Record<string, any>): void {
     let value = props.value
     // 按 pattern 解析初始值：自定义 pattern 无法被 new Date() 识别
-    const parsed = this.__parseValue(value, props.pattern ?? this.pattern)
+    const parsed = this.__parseValue(value, this.__valuePattern(props.type ?? this.type, props.pattern ?? this.pattern))
     this.renderDate = parsed ?? new Date();
     this.renderDate.setDate(1);
     this.renderDateObj = { y: this.renderDate.getFullYear(), m: this.renderDate.getMonth() + 1, d: this.renderDate.getDate() };
@@ -166,15 +182,31 @@ export class DatePicker extends AppearanceElem {
   }
   __updatableStyle: CSSStyleSheet | null
   mounted(): void {// 查找三个日历
-    let calendars = sort<HTMLElement>(this.calendarMonths, (a, b) => parseFloat(a.style.transform.replace(/translateY\((.*?)\)/, '$1')) - parseFloat(b.style.transform.replace(/translateY\((.*?)\)/, '$1')));
-    calendars[1].setAttribute('date', this.renderDateObj.y + "-" + this.renderDateObj.m)
-
     this.__updatableStyle = this.insertStyleSheet(new CSSStyleSheet())
     this.__updatableStyle?.replaceSync(this.__selectedCss())
+    // year/month 渲染的是年月面板，没有日历网格
+    if (!this.calendarMonths.length) return
+    let calendars = sort<HTMLElement>(this.calendarMonths, (a, b) => parseFloat(a.style.transform.replace(/translateY\((.*?)\)/, '$1')) - parseFloat(b.style.transform.replace(/translateY\((.*?)\)/, '$1')));
+    calendars[1].setAttribute('date', this.renderDateObj.y + "-" + this.renderDateObj.m)
   }
   render(): Template {
     return h`
-    <section class="ce-date-picker">
+    <section class="ce-date-picker" ${classes({ 'is-ym-pane': this.isYmPane })}>
+      ${ifElse(this.isYmPane, () => this.renderYmPane(), () => this.renderDatePane())}
+    </section>
+    `;
+  }
+  /** 年 / 年月选择面板 */
+  renderYmPane(): Template {
+    return h`
+      <ce-year-month-panel month-unit="${this.monthUnit}" ?show-month="${this.type === 'month'}"
+        .year="${this.renderDateObj.y + ''}" .month="${this.renderDateObj.m + ''}"
+        @change="${this.onYearMonthChange}"></ce-year-month-panel>
+    `;
+  }
+  /** 日历网格（date/datetime/week） */
+  renderDatePane(): Template {
+    return h`
       <header class="ce-date-picker-control">
         <div style="display: flex;">
           <ce-button appearance="subtle" @click="${this.onOpenYMPane}">${formatDate(this.renderDateObj.y + "/" + this.renderDateObj.m + "/" + this.renderDateObj.d, 'yyyy年MM' + this.monthUnit)}</ce-button>
@@ -218,7 +250,6 @@ export class DatePicker extends AppearanceElem {
           <ce-year-month-panel month-unit="${this.monthUnit}" .year="${this.selectedyear}" .month="${this.selectedMon}" show-month @change="${this.changeYearMonth}" @dblclick="${this.closePanel}"></ce-year-month-panel>
         </ce-card>
       </ce-overlay>
-    </section>
     `;
   }
 
@@ -258,9 +289,41 @@ export class DatePicker extends AppearanceElem {
       })
     }
   }
+  /**
+   * 年月面板选中：year 面板选年即提交；month 面板先选年切上下文、再选月提交。
+   * @param obj YearMonthPanel 的 change 事件参数，value 为 yyyy 或 yyyy-MM
+   */
+  onYearMonthChange(obj: Record<string, any>) {
+    const { value, type } = obj
+    const pair = String(value).split('-')
+    const year = parseInt(pair[0])
+    if (!year) return
+    const month = pair[1] ? parseInt(pair[1]) : (this.renderDateObj.m || 1)
+    if (this.type === 'month' && type === 'y') {
+      this.renderDateObj = { y: year, m: month, d: 1 }
+      return
+    }
+    const date = new Date(year, month - 1, 1)
+    this.renderDate = date
+    this.renderDateObj = { y: year, m: month, d: 1 }
+    this.selectedDate = formatDate(date, 'yyyy-MM-dd')
+    this.value = formatDate(date, this.valuePattern)
+    this.nextTick(() => {
+      this.emit('change', { value: this.value })
+    })
+  }
   //////////////////////////////////// methods
+  /**
+   * 计算 value 的格式：year 只到年、month 只到月，其余用 pattern。
+   * pattern 的默认值固定为 yyyy-MM-dd，无法靠默认值区分选择粒度。
+   */
+  __valuePattern(type = this.type, pattern = this.pattern) {
+    if (type === 'year') return 'yyyy'
+    if (type === 'month') return 'yyyy-MM'
+    return pattern
+  }
   /** 解析 value：优先按 pattern 解析，再退回浏览器内置格式（ISO、yyyy/MM/dd 等） */
-  __parseValue(value: string, pattern = this.pattern): Date | null {
+  __parseValue(value: string, pattern = this.valuePattern): Date | null {
     if (isBlank(value)) return null
     const byPattern = parseDateByPattern(value, pattern)
     if (byPattern) return byPattern
@@ -268,10 +331,18 @@ export class DatePicker extends AppearanceElem {
     return Number.isNaN(native.getTime()) ? null : native
   }
   setValue(value: string | number) {
-    this.value = formatDate(value, this.pattern)
+    this.value = formatDate(value, this.valuePattern)
   }
   _gotoMonth(gotoDate: Date, forceUpdate = false) {
-    const todayStr = formatDate(gotoDate, this.pattern)
+    if (this.isYmPane) {
+      // forceUpdate 只要求重绘选中态（min/max 变化），不应回写 value
+      if (!forceUpdate) this.value = formatDate(gotoDate, this.valuePattern)
+      this.selectedDate = formatDate(gotoDate, 'yyyy-MM-dd')
+      this.renderDate = new Date(gotoDate.getFullYear(), gotoDate.getMonth(), 1)
+      this.renderDateObj = { y: gotoDate.getFullYear(), m: gotoDate.getMonth() + 1, d: 1 }
+      return
+    }
+    const todayStr = formatDate(gotoDate, this.valuePattern)
     const diff = compareDate(this.renderDate, gotoDate, 'M')
     if (diff === 0) {
       // todayStr 已按 pattern 格式化，不能再经 __formatValue 二次格式化（toDate 解不出自定义格式）
@@ -531,9 +602,9 @@ export class DatePicker extends AppearanceElem {
   }
   __formatValue(date: string) {
     if (isEmpty(date)) {
-      date = formatDate(Date.now(), this.pattern)
+      date = formatDate(Date.now(), this.valuePattern)
     }
 
-    return formatDate(date, this.pattern);
+    return formatDate(date, this.valuePattern);
   }
 }

@@ -234,7 +234,7 @@ export class ListPicker extends Virtualized(AppearanceElem) {
         <div class="ce-list-picker-select-item is-empty" unhoverable style="display:block;cursor:auto">无可选项</div>
       `, () => h`
       ${ifElse(isEmpty(this.groupData), () => h`
-        <ce-scroller wheel-step="80" @scroll="${this.onScroll}" direction="v" s-height="${this.listHeight}" size="${this.scrollerSize}" .showTrack="${this.showTrack}">
+        <ce-scroller wheel-step="80" @scroll="${this.onScroll}" @scrollchange="${this.onScrollChange}" direction="v" s-height="${this.listHeight}" size="${this.scrollerSize}" .showTrack="${this.showTrack}">
           <ce-list class="ce-list-picker-list-container" .size="${this.size}" nav selectable gap="${this.gap}px" ${model(this.selectedValue, 'select')}
           ${styles({ '--ce-list-picker-scroll-size': this.showTrack ? this.scrollerSize + 'px' : '0px' })}
           @select="${this.onSelect}" @mutate.child.debounce:100="${this.onListReady}" ?multiple="${this.multiple}">
@@ -449,6 +449,13 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       this.emit('filter', { value })
     }, 100)
   }
+  /**
+   * 滚动条实测状态同步：scroller 在 calcBounding 里算出真实可滚动距离 maxY，
+   * 内容溢出（maxY > 0）时滚动条条带占位，同时驱动轨道显隐与虚拟行预留宽度。
+   */
+  onScrollChange(obj: { maxX: number; maxY: number }) {
+    this.showTrack = obj.maxY > 0
+  }
   resetVirtualized() {
     if (!this.container) return
 
@@ -461,7 +468,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     }
     let roh = this.__viewportH()
     setTimeout(() => {
-      this.showTrack = size(this.filteredData) * this.rowHeight > roh
       this.sHeight = size(this.filteredData) * (this.rowHeight + this.vRowGap)
       this.updateV(size(this.filteredData), roh)
       this.scrollSelectedIntoView()

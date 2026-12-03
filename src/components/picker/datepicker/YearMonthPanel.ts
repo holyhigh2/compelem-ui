@@ -178,7 +178,7 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     this.vList = Array.from(this.container.querySelectorAll('.ce-date-picker-v-wrapper'))
 
     //1. 查询行号列表
-    let firstRowNoInView = this.scroller.y / this.vRowHeight >> 0
+    let firstRowNoInView = (this.scroller?.y ?? 0) / this.vRowHeight >> 0
 
     let rowIndexAry: number[] = []
     this.vList.forEach((row, i) => {
@@ -204,15 +204,18 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
 
     // scroller 的滑块尺寸在布局完成后才有值，未就绪时顺延几帧再定位
     const tryScroll = (retry: number) => {
-      if (!this.scroller) return
-      if (this.scroller.thumbVHeight > 0) {
+      if (!this.isMounted || this.isDestroyed) return
+      if (this.scroller && this.scroller.thumbVHeight > 0) {
         this.scroller.scrollYTo(top)
         this.__primeVisibleRows()
       } else if (retry > 0) {
         requestAnimationFrame(() => tryScroll(retry - 1))
+      } else {
+        // 面板在浮层里可能一直量不到滑块尺寸：先把当前窗口的行填上，避免整屏空白年份
+        this.__primeVisibleRows()
       }
     }
-    tryScroll(3)
+    tryScroll(60)
   }
   @debounced(50)
   __fillCells(rows: HTMLElement[], rowIndexs: number[]) {
@@ -224,8 +227,9 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     }
   }
   _fillRow(rowEl: HTMLElement, rowIndex: number) {
-    const cells = rowEl.querySelectorAll('.ce-date-picker-year-cell .ce-date-picker-item')!
     const rowData = YearMonthPanel.YEAR_LIST[rowIndex]
+    if (!rowData) return
+    const cells = rowEl.querySelectorAll('.ce-date-picker-year-cell .ce-date-picker-item')!
     for (let i = 0; i < COLUMN_SIZE; i++) {
       let year = rowData[i] + ''
       cells[i].textContent = year
