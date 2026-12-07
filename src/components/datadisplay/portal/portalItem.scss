@@ -89,7 +89,7 @@
   border: 1px solid rgb(var(--ce-color-warning-rgb) / 0.35);
 }
 
-// 内容区：等效于原来的 ce-portal-widget-editor 外框（is-plain）+ body
+// 内容区：等效于 ce-portal-widget-editor 外框（is-plain）+ body
 // （两者合起来就是 flex column + 12px 内边距 + 裁剪）
 .ce-portal-item-widget {
   flex: 1;

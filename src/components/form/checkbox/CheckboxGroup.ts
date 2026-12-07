@@ -143,9 +143,9 @@ export class CheckboxGroup extends FormControl {
   }
   onCheckChange(value: string, checked: boolean) {
     const cur = isArray(this.value) ? this.value : [];
-    // 无实际变化直接返回。原实现靠 "nv === cur" 判断，但取消分支用的是 filter，
-    // 恒返回新数组，该判断永远不成立——导致"取消一个本就不在数组里的值"也会
-    // 发出内容相同的 update:value/change（_restoreFromValue 回访时会成倍放大）
+    // 无实际变化直接返回。不能用「新旧数组相等」判断：取消分支用 filter 恒返回
+    // 新数组，该判断永远不成立，"取消一个本就不在数组里的值"也会发出内容相同的
+    // update:value/change（_restoreFromValue 回访时会成倍放大）
     if (checked ? cur.includes(value) : !cur.includes(value)) return
     // 达上限兜底：子组件已做前置守卫，这里保证"无论谁调用都不越界"，
     // 并把已自亮的子项回滚

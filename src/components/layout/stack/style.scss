@@ -1,0 +1,85 @@
+ce-stack {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ce-stack-gap, var(--ce-spacing-md));
+
+  // 子项允许被压缩，否则 flex 默认 min-width:auto 会让省略号永远不生效
+  > * {
+    min-width: 0;
+  }
+
+  &[direction="column"] {
+    flex-direction: column;
+  }
+
+  &[size="xs"] {
+    --ce-stack-gap: var(--ce-spacing-xxs);
+  }
+
+  &[size="sm"] {
+    --ce-stack-gap: var(--ce-spacing-xs);
+  }
+
+  &[size="md"] {
+    --ce-stack-gap: var(--ce-spacing-md);
+  }
+
+  &[size="lg"] {
+    --ce-stack-gap: var(--ce-spacing-lg);
+  }
+
+  &[size="xl"] {
+    --ce-stack-gap: var(--ce-spacing-xl);
+  }
+
+  &[wrap] {
+    flex-wrap: wrap;
+  }
+
+  &[align="start"] {
+    align-items: flex-start;
+  }
+
+  &[align="center"] {
+    align-items: center;
+  }
+
+  &[align="end"] {
+    align-items: flex-end;
+  }
+
+  &[align="baseline"] {
+    align-items: baseline;
+  }
+
+  &[align="stretch"] {
+    align-items: stretch;
+  }
+
+  &[justify="start"] {
+    justify-content: flex-start;
+  }
+
+  &[justify="center"] {
+    justify-content: center;
+  }
+
+  &[justify="end"] {
+    justify-content: flex-end;
+  }
+
+  &[justify="between"] {
+    justify-content: space-between;
+  }
+
+  &[justify="around"] {
+    justify-content: space-around;
+  }
+
+  &[justify="evenly"] {
+    justify-content: space-evenly;
+  }
+}
+

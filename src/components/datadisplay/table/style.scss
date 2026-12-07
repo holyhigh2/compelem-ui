@@ -68,6 +68,7 @@
     height: 100%;
 
     .ce-table-cell {
+
       // display: inline-block;
       &:last-child {
         border-right: 0;
@@ -80,25 +81,24 @@
   }
 
   .ce-table-head {
-    position: relative;
     overflow: hidden;
     transition: box-shadow 0.3s;
     z-index: 2;
     display: none;
 
-    // 表头线不参与布局，避免 headerHeight 额外叠加一个边框高度。
-    &::after {
-      content: "";
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      border-top: thin solid var(--table-color-border);
-      pointer-events: none;
+    // 表头线不参与布局，避免 headerHeight（= clientHeight，不含边框）多算 1px。
+    // 注意：inset 阴影画在元素背景层，会被 z-index:1 且背景不透明的固定列盖住，
+    // 所以固定列 / 滚动列容器各自再画一条（整行连续，且不会出现“固定列看着高 1px”）；
+    // .ce-table-head 上这条只作为列没铺满时的兜底。
+    box-shadow: inset 0 -1px 0 var(--table-color-border);
+
+    .ce-table-column-fixed,
+    .ce-table-column-scroll {
+      box-shadow: inset 0 -1px 0 var(--table-color-border);
     }
 
     &.ce-table-shadow {
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+      box-shadow: inset 0 -1px 0 var(--table-color-border), 0 3px 6px rgba(0, 0, 0, 0.08);
     }
 
     .ce-table-column-fixed.is-left ::slotted(ce-column[edge-column]) {
@@ -260,8 +260,10 @@
 
     .ce-table-v-wrapper:not(.ce-table-group-stats) {
       .ce-table-row:hover {
-        .ce-table-cell.expandable[column="__index"],
-        .ce-table-cell.expandable[column="__selection"] {
+
+        .ce-table-cell.is-expandable[column="__index"],
+        .ce-table-cell.is-expandable[column="__selection"] {
+          // 序号保持在原位，详情图标显示在序号右侧（selectlabel 是历史遗留的空容器，一起隐藏）
           span[name="selectlabel"] {
             display: none !important;
           }
@@ -298,6 +300,7 @@
   }
 
   &.is-highlight {
+
     .ce-table-body .ce-table-v-wrapper:not(.ce-table-group-stats) .ce-table-row:hover .ce-table-column-scroll,
     .ce-table-body .ce-table-v-wrapper:not(.ce-table-group-stats) .ce-table-row:hover .ce-table-column-fixed {
       .ce-table-cell {
@@ -669,6 +672,7 @@
 }
 
 .ce-table-body.is-striped {
+
   .ce-table-body-container>.ce-table-v-wrapper[data-row-index$="1"],
   .ce-table-body-container>.ce-table-v-wrapper[data-row-index$="3"],
   .ce-table-body-container>.ce-table-v-wrapper[data-row-index$="5"],
@@ -706,6 +710,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   :host([data-tree-anim]) .ce-table-cell .ce-table-caret,
   :host([data-tree-anim]) .ce-table-cell .ce-table-caret ce-icon {
     transition: none;

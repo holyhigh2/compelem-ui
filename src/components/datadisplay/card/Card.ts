@@ -30,6 +30,7 @@ import style from "./style.scss?tmpl";
  *  --ce-card-subtitle-color 描述颜色，默认继承
  *  --ce-card-subtitle-gap 标题与描述间距，默认 0
  *  --ce-card-subtitle-padding-bottom 描述底部内距，默认 .25rem
+ *  --ce-card-footer-justify 底部动作槽横向对齐，默认 flex-end
  * @events
  *
  * @slots

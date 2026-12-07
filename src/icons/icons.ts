@@ -176,6 +176,9 @@ export const DatasetLinked = () => h`<svg xmlns="http://www.w3.org/2000/svg" wid
 	<path fill="currentColor" d="M5 20q-.825 0-1.412-.587T3 18V4q0-.825.588-1.412T5 2h14q.825 0 1.413.588T21 4v7.075q-.25-.05-.488-.062T20 11h-6q-.925 0-1.763.263T10.676 12H7v4h1.075q-.05.25-.062.488T8 17q0 .8.2 1.563T8.8 20zm2-10h4V6H7zm7 11q-1.65 0-2.825-1.175T10 17t1.175-2.825T14 13h2v2h-2q-.825 0-1.412.588T12 17t.588 1.413T14 19h2v2zm-1-11h4V6h-4zm1 8v-2h6v2zm4 3v-2h2q.825 0 1.413-.587T22 17t-.587-1.412T20 15h-2v-2h2q1.65 0 2.825 1.163T24 17q0 1.65-1.175 2.825T20 21z" />
 </svg>`
 export const Magnet = () => h`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M4 4v8.296C4 16.551 7.582 20 12 20s8-3.45 8-7.704V4"/><path d="M4 4h5.63v6.818C9.63 12.023 10.69 13 12 13s2.37-.977 2.37-2.182V4H20M9 8H4m16 0h-5"/></g></svg>`
+export const ZoomIn = () => h`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><circle cx="11" cy="11" r="7.25"/><path d="m16.5 16.5 4.25 4.25M8.25 11h5.5m-2.75-2.75v5.5"/></g></svg>`
+export const ZoomOut = () => h`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><circle cx="11" cy="11" r="7.25"/><path d="m16.5 16.5 4.25 4.25M8.25 11h5.5"/></g></svg>`
+export const Rotate = () => h`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M20.75 12a8.75 8.75 0 1 1-2.56-6.19L20.75 8.5"/><path d="M20.75 3.5v5h-5"/></g></svg>`
 export const Text = () => h`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M7.5 4H4v1H3V3h10v2h-1V4H8.5v8H10v1H6v-1h1.5z" clip-rule="evenodd"/></svg>`
 
 export const IconMap: Record<string, IconFactory> = {
@@ -206,7 +209,7 @@ export const IconMap: Record<string, IconFactory> = {
   SectionDivider, Group,
   RowHeight, RowHeightL, RowHeightM, RowHeightS,
   DragVertical, DragHorizontal, Clock, Calendar,
-  Pencil, Enlarge, Reduce,
+  Pencil, Enlarge, Reduce, ZoomIn, ZoomOut, Rotate,
   ExpandDiagonal, ShrinkDiagonal, Expand, Shrink,
   OpenInWindow, OpenNewWindow, WindowMax, WindowMin,
   EllipsisH, EllipsisV, BrushBroad, FillColor,

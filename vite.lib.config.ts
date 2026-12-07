@@ -18,7 +18,7 @@ function collectKnownTags(): string[] {
 
 // 组件库构建配置：
 // `npm run build:lib` 将 src/ 编译为可发布的 ESM 包（多入口），
-// 并把第三方运行时（compelem / myfx / uiik / compelem-router）设为外部依赖，
+// 并把第三方运行时（compelem / myfx / uiik）设为外部依赖，
 // 同时由 vite-plugin-dts 生成 .d.ts 类型声明。
 //
 // 额外把 README.md 与 package.json 一并输出到 dist/，方便直接发布。
@@ -102,12 +102,16 @@ function collectEntries() {
     index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
     // 全量注册入口：宿主不想逐个 import 子路径时使用（体积最大，按需选择）
     register: fileURLToPath(new URL('./src/register.ts', import.meta.url)),
+    // 全局默认样式入口：import 'compelem-ui/theme' 设置 compelem 默认 stylesheet
+    theme: fileURLToPath(new URL('./src/theme.ts', import.meta.url)),
     // 图标独立入口：图标集约 80KB，不应无条件进入任何组件的依赖图
     icons: fileURLToPath(new URL('./src/icons/icons.ts', import.meta.url)),
     // 全量图标注册入口（逃生口）：import 'compelem-ui/icons/full' 使字符串引用开箱可用
     'icons-full': fileURLToPath(new URL('./src/icons/full.ts', import.meta.url)),
     // 语言包独立入口：只引入单个组件子路径的宿主也要能配置内置文案
-    locale: fileURLToPath(new URL('./src/locale/index.ts', import.meta.url))
+    locale: fileURLToPath(new URL('./src/locale/index.ts', import.meta.url)),
+    // 按需引入辅助（Vite 插件 + 标签映射），构建期使用，不进运行时依赖图
+    resolver: fileURLToPath(new URL('./src/resolver.ts', import.meta.url))
   }
   const entriesDir = fileURLToPath(new URL('./.generated/entries', import.meta.url))
   if (!fs.existsSync(entriesDir)) {
@@ -131,6 +135,7 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
+  // Sass：Vite 8 已移除 legacy API，只剩 modern，无需再显式声明 `api`。
   plugins: [
     // 必须与 test 用同一套编译流程。
     // 混用「编译态」与「未编译态」会静默丢 props：编译态子类通过

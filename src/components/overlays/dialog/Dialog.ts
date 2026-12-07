@@ -2,6 +2,7 @@ import { CompElem, csscope, Csscope, emits, h, ifTrue, prop, tag, Template, watc
 import tooltipStyle from "../tooltip/style.scss?tmpl";
 import style from "./style.scss?tmpl";
 import { captureFocus, restoreFocus } from "../overlay/layerHost";
+import { trapFocus } from "../../../utils/focusTrap";
 import { Close } from "../../../icons/icons";
 /**
  * 对话框容器，用于弹出方式打断提醒操作者
@@ -38,6 +39,7 @@ export class Dialog extends CompElem {
 
   /** 与 ce-drawer 对齐：打开时记下焦点来源，关闭时归还（layerHost 的 WeakMap 配对） */
   private __focusCaptured = false;
+  private __releaseFocusTrap?: () => void;
 
 
   @csscope(Csscope.INNER)
@@ -116,6 +118,9 @@ export class Dialog extends CompElem {
     this.emit("beforeopen");
   }
   onOpened() {
+    if (this.visible && this.backdrop && !this.__releaseFocusTrap) {
+      this.__releaseFocusTrap = trapFocus(this);
+    }
     this.emit("opened");
   }
   onClosed() {
@@ -142,6 +147,8 @@ export class Dialog extends CompElem {
     this.emit('update:visible', { value: true });
   }
   close() {
+    this.__releaseFocusTrap?.();
+    this.__releaseFocusTrap = undefined;
     if (this.__focusCaptured) {
       restoreFocus(this);
       this.__focusCaptured = false;

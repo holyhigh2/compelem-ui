@@ -42,7 +42,7 @@ export type DynamicMap = Record<string, any>
 
 /**
  * 列统计的自定义计算函数 —— `Table._calcFn` / `setStats(calcFn)` /
- * `__calcStat(_calcFn)` 三处共用同一契约，此前各写一遍（其中两处是 `Function`）。
+ * `__calcStat(_calcFn)` 三处共用同一契约。
  */
 export type StatCalcFn = (colProp: string, colData: Array<string | number>, data: RowData[]) => string | Template
 

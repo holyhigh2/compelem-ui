@@ -4,8 +4,8 @@
   display: block;
   border-radius: var(--ce-card-radius);
   background: var(--ce-card-bg);
-  // 内容内距的唯一来源。原为「host 半内距 + 各槽位再叠半内距」两段式：
-  // 水平凑出 --ce-card-padding 但垂直只有一半，且外部覆盖 host padding 时槽位内距仍在
+  // 内容内距的唯一来源：两段式（host 半内距 + 各槽位再叠半内距）水平凑得出
+  // --ce-card-padding，垂直却只有一半，且外部覆盖 host padding 时槽位内距仍在
   padding: var(--ce-card-padding);
 }
 
@@ -110,6 +110,7 @@
     font-size: var(--ce-card-footer-size);
     display: flex;
     align-items: center;
+    justify-content: var(--ce-card-footer-justify, flex-end);
     // 与正文的间距走 --ce-card-gap（与 header 一致），不再挂在 --ce-card-padding 上——
     // 否则 flush 卡片的动作条会与正文粘连
     padding-top: var(--ce-card-gap);

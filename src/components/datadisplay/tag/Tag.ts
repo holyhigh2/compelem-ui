@@ -18,10 +18,10 @@ import style from "./style.scss?tmpl";
  *  append-icon {string|function} 图标名称（支持 c-svg-xx）或图标工厂
  *
  * @cssvars
- *  --ce-tag-px 左右内边距，按 size 派生，sm 默认 .6875em
+ *  --ce-tag-px 左右内边距，按 size 派生，md 默认 .75em，sm 为 .6875em
  *  --ce-tag-h 标签高度，默认 1.7em（行盒 1.25em + 上下各 .225em，光学留白约 .35em）；
  *             嵌入输入框等固定高容器时下调它做紧凑密度
- *  --ce-tag-dot-size 圆点直径，sm 默认 6px
+ *  --ce-tag-dot-size 圆点直径，md 默认 6px
  * 
  * @events
  *  close 点击关闭按钮时触发
@@ -43,9 +43,9 @@ export class Tag extends AppearanceElem implements ICloseable {
   @prop({ type: Boolean }) closable: boolean = false
   appearance = 'pale'
   rounded = true
-  // 标签是元信息，默认档取 sm（14px）；显式 size="md" 才升到正文 16px。
-  // 与全库 md = --ce-font-md 的契约一致，不再出现「md 也是 14px」的第二套定义。
-  size = AppearanceSize.SM
+  // 默认档取 md（正文档 16px），与全库 md = --ce-font-md 的契约一致；
+  // 需要紧凑的元信息标签时显式写 size="sm"（14px）。
+  size = AppearanceSize.MD
 
   @csscope(Csscope.INNER)
   static get css() {

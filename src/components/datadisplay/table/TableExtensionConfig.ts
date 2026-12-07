@@ -255,7 +255,7 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
       this.setGroup(columns)
     }
     setGroup(columns: Array<{ prop: string, condition?: string, name?: string }>, cancelEmit = false) {
-      if (typeof process !== 'undefined' && process.env && process.env.DEV) {
+      if (import.meta.env?.DEV) {
         if (this.tree) {
           console.warn(`Cannot to group data in 'Tree' mode`)
           return

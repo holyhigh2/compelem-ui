@@ -456,16 +456,16 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.__updatableStyleDragging = this.insertStyleSheet(this.__getDraggingPreffixCss())
   }
   /**
-   * **0.31 起 `updated()` 不再是「本组件重渲染之后」的钩子。**
+   * `updated()` 不是「本组件重渲染之后」的钩子。
    *
    * 全框架唯一调用点是 `CompElem#forceUpdate()`（`CompElem.ts:1023`，恒传 `{}`），而 signal
    * 架构下响应式重渲染只跑 per-point effect、**不经过 `forceUpdate()`**；编译期生命周期
    * 白名单（`template-rules.ts:47`）里也没有它 ⇒ 任何依赖 `updated()` 的链路**静默断开**。
    *
-   * 旧实现把「虚拟列表刷新后补填行数据」挂在 `updated()` 上：`resetVirtualList()` 置了
-   * `#updateView`，却再没有一次重渲染会来读它 ⇒ `refreshView()` 永不执行 ⇒ 数据变更后
+   * 因此「虚拟列表刷新后补填行数据」不能挂在 `updated()` 上：`resetVirtualList()` 置了
+   * `#updateView` 后没有一次重渲染会来读它 ⇒ `refreshView()` 永不执行 ⇒ 数据变更后
    * 行内容不更新（`onListReady()` 只按「首个可见行号 + i」填一次，其推导在数据长度变化后
-   * 是错的）。修法：由 `resetVirtualList()` 自己调度（见 `#scheduleViewRefresh()`）。
+   * 是错的）。由 `resetVirtualList()` 自己调度（见 `#scheduleViewRefresh()`）。
    */
 
   //////////////////////////////////// methods
@@ -782,14 +782,13 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   }
 
   /**
-   * `#updateView` 的**唯一消费者**（原 `updated()` 的位置）。
+   * `#updateView` 的**唯一消费者**，由 `resetVirtualList()` 直接调度。
    *
-   * 时序与原 `updated()` 里那段完全一致，只把「由下一次重渲染触发」换成「由
-   * `resetVirtualList()` 直接调度」：
+   * 时序：
    *   setTimeout(0) —— 让 `updateV()` 写入的 `vCachedRows` 先驱动模板把
    *     `.ce-tree-node` 包装元素建出来（signal flush 后 DOM 才就绪）；
    *   → `scroller.calcBounding()` 重新量测可视区；
-   *   → setTimeout(100) 后再 `refreshView()`，等布局落定（与原实现同）。
+   *   → setTimeout(100) 后再 `refreshView()`，等布局落定。
    */
   #scheduleViewRefresh() {
     if (this.#viewRefreshPending) return
@@ -1163,9 +1162,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     const t = e.target as HTMLElement
     let dom = t.closest('[part="node"]') as HTMLElement;
 
-    // 修复：#fillRow 只在 li 上写 dataset.nodeKey（= nodeKey prop 的值），
-    // 从未写过 dataset.nodeId —— 原实现读 nodeId 恒为 undefined，
-    // 导致 draggingNodeId 全链路失效（树内排序与 dataTransfer 均为 undefined）。
+    // `#fillRow` 只在 li 上写 dataset.nodeKey（= nodeKey prop 的值），没有 dataset.nodeId；
+    // 这里必须读 nodeKey，否则 draggingNodeId 全链路为 undefined（树内排序与 dataTransfer 都失效）。
     this.draggingNodeId = dom.dataset.nodeKey!;
     t.parentElement?.setAttribute('draggable', 'true')
     // this.dragstart = true;
@@ -1294,8 +1292,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   /**
    * 把当前选中 key 的高亮落到可见行上。
    *
-   * 未做动态样式表的替换（那条链路依赖 `activeNodeKey` 的 watch 与生成选择器），
-   * 改为在行元素上维护 `is-active` 类，样式见 style.scss；虚拟列表复用行，
+   * 不用动态样式表（那条链路依赖 `activeNodeKey` 的 watch 与生成选择器），
+   * 在行元素上维护 `is-active` 类，样式见 style.scss；虚拟列表复用行，
    * 所以每次选中都按 key 统一刷一遍可见行。
    */
   #applyActiveNode() {

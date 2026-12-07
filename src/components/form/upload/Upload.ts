@@ -119,6 +119,11 @@ export class Upload extends ControlBox {
 
   readonly inputRef = createRef<HTMLInputElement>();
   readonly instanceId = ++instanceSeq;
+
+  /** FACE：只提交带原始 File 的条目（服务端回填的条目没有 File，跳过） */
+  get formValue(): any {
+    return (this.value ?? []).map(f => f.file).filter(Boolean);
+  }
   readonly inputId = `ce-upload-input-${this.instanceId}`;
   readonly messageId = `ce-upload-message-${this.instanceId}`;
 
@@ -468,7 +473,9 @@ export class Upload extends ControlBox {
     if (!this.drag) return;
     event.preventDefault();
     const related = event.relatedTarget as Node | null;
-    if (related && event.currentTarget instanceof Node && (event.currentTarget as Node).contains(related)) return;
+    // 委托后 currentTarget 是 shadowRoot；用事件源判断 related 是否仍在拖放区内
+    const zone = event.target as Node | null;
+    if (related && zone && zone.contains(related)) return;
     this.dragging = false;
   }
 

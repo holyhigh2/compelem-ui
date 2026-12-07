@@ -26,6 +26,14 @@
     pointer-events: none;
   }
 
+  // 面板内搜索框（filterable）：与候选区之间用一条细线分开
+  .ce-select-panel__filter {
+    flex: 0 0 auto;
+    padding: var(--ce-spacing-xxs);
+    margin-bottom: var(--ce-spacing-xxs);
+    border-bottom: var(--ce-border-sm) solid var(--ce-color-border-secondary);
+  }
+
   &.is-disabled .ce-form-select-caret {
     background-color: fn.color(--ce-color-disabled-rgb);
     color: fn.color(--ce-color-placeholder-rgb) !important;
@@ -35,34 +43,6 @@
   &:not(.is-disabled):hover .ce-form-select-caret,
   &:not(.is-disabled):focus-within .ce-form-select-caret {
     color: fn.color(--ce-color-text-rgb);
-  }
-
-  .ce-form-select-select-item {
-    border-radius: 0;
-    display: flex;
-    justify-content: space-between;
-
-    .ce-form-select-label {
-      flex: 1;
-      overflow: hidden;
-      display: inline-block;
-      max-width: 80%;
-      text-overflow: ellipsis;
-      pointer-events: none;
-
-      &::selection {
-        // color: #fff;
-        background-color: fn.color(--ce-color-warning-rgb);
-      }
-    }
-
-    .ce-form-select-check-icon {
-      pointer-events: none;
-      display: inline-block;
-      width: 1rem;
-      font-size: var(--ce-font-md);
-      margin-right: -6px;
-    }
   }
 
   ce-input-tag {

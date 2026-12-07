@@ -4,6 +4,8 @@
 :host {
   display: block;
   max-width: 33vw;
+  // 白底画在内部 .ce-notification 上；裁到宿主圆角边界，否则直角背景会盖住宿主的 border-radius
+  overflow: hidden;
 }
 
 .ce-notification {

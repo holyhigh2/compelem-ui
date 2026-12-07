@@ -37,8 +37,8 @@ async function settle(frames = 5) {
 const click = (el: Element) =>
   el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
 
-// 浮层把面板移入 body 级 content，必须从 overlay.contentEl 里找列式面板。
-const panel = (picker: any) => picker.overlay.contentEl.current as HTMLElement
+// 面板已内联回宿主 shadow（ARIA 同树），直接按类名查。
+const panel = (picker: any) => picker.shadowRoot.querySelector('.ce-cascader-panel') as HTMLElement
 const colCount = (picker: any) => panel(picker).querySelectorAll('.ce-cascader-column').length
 const columnsOf = (picker: any) => Array.from(panel(picker).querySelectorAll('.ce-cascader-column'))
 /** 按可见文本定位某一列内的选项节点（新 Cascader 不再暴露 ce-tree 的 node-key）。 */
@@ -178,6 +178,74 @@ describe('ce-cascader', () => {
     expect(findOption(picker, 1, '乙')!.classList.contains('is-indeterminate')).toBe(true)
   })
 
+  it('单选 check-type=independent 时父级也能提交，面板保持展开', async () => {
+    const picker = mount('check-type="independent"')
+    picker.updateProps({ data: DATA })
+    await settle()
+    await openPanel(picker)
+    const changes: any[] = []
+    picker.addEventListener('change', (e: any) => changes.push(e.detail))
+
+    await clickOption(picker, 0, '甲')
+    expect(picker.value).toEqual([10])
+    expect(picker.opened).toBe(true)
+    expect(colCount(picker)).toBe(2)
+    expect(changes[0]).toMatchObject({ value: [10], labels: ['甲'] })
+    // 提交父级后光标随新列收敛，activedescendant 不悬空
+    expect(picker.__comboboxAria['aria-activedescendant']).toBeTruthy()
+
+    await clickOption(picker, 1, '乙')
+    expect(picker.value).toEqual([10, 20])
+    expect(picker.opened).toBe(true)
+    expect(colCount(picker)).toBe(3)
+
+    // 点叶子仍提交并关闭
+    await clickOption(picker, 2, '丙')
+    expect(picker.value).toEqual([10, 20, 30])
+    expect(picker.opened).toBe(false)
+  })
+
+  it('多选 check-type=independent 勾父级不级联子树', async () => {
+    const picker = mount('multiple check-type="independent"')
+    picker.updateProps({ data: DATA })
+    await settle()
+    await openPanel(picker)
+
+    await clickOption(picker, 0, '甲')
+    await clickOption(picker, 1, '乙')
+    await clickCheckbox(picker, 1, '乙')
+    expect(picker.checkedPaths).toEqual([[10, 20]])
+    expect(findOption(picker, 1, '乙')!.classList.contains('is-checked')).toBe(true)
+    expect(findOption(picker, 1, '乙')!.classList.contains('is-indeterminate')).toBe(false)
+    expect(findOption(picker, 2, '丙')!.classList.contains('is-checked')).toBe(false)
+
+    await clickConfirm(picker)
+    expect(picker.value).toEqual([[10, 20]])
+    expect(picker.tags.map((tag: any) => tag.label)).toEqual(['甲 / 乙'])
+
+    // 外部父路径保持原样，不回展开成其下叶子
+    picker.updateProps({ value: [[10]] })
+    await settle()
+    expect(picker.tags.map((tag: any) => tag.label)).toEqual(['甲'])
+    await openPanel(picker)
+    expect(picker.checkedPaths).toEqual([[10]])
+  })
+
+  it('多选 check-type=leaf 时父级不参与勾选', async () => {
+    const picker = mount('multiple check-type="leaf"')
+    picker.updateProps({ data: DATA })
+    await settle()
+    await openPanel(picker)
+
+    await clickOption(picker, 0, '甲')
+    await clickCheckbox(picker, 1, '乙')
+    expect(picker.checkedPaths).toEqual([])
+
+    await clickOption(picker, 1, '乙')
+    await clickCheckbox(picker, 2, '丙')
+    expect(picker.checkedPaths).toEqual([[10, 20, 30]])
+  })
+
   it('按 path 关闭标签，不误删其他分支或同标签项', async () => {
     const picker = mount('multiple')
     picker.updateProps({ data: DATA, value: [[10, 20, 30], [10, 20, '31'], [50]] })
@@ -283,5 +351,92 @@ describe('ce-cascader', () => {
       await settle()
       expect(picker.value).toEqual([[10, 20, 30]])
     }
+  })
+
+  it('每列按 maxRows 收敛高度，键盘移动把光标滚进可视区', async () => {
+    const picker = mount('max-rows="3"')
+    picker.updateProps({ data: DATA })
+    await settle()
+    await openPanel(picker)
+
+    // 行数上限交给 CSS（列高 = 行高 × maxRows），宿主只写行数；<=0 写 none 表示不限。
+    expect(picker.maxRows).toBe(3)
+    expect(picker.popupStyle).toContain('--ce-cascader-max-rows:3')
+    const unlimited = mount('max-rows="0"')
+    unlimited.updateProps({ data: DATA })
+    await settle()
+    unlimited.open()
+    await settle()
+    expect(unlimited.popupStyle).toContain('--ce-cascader-max-rows:none')
+
+    // 列高被收敛后，方向键必须把光标带进可视区（这里把列压成 2 行高做几何模拟）。
+    const column = columnsOf(picker)[0]
+    const first = findOption(picker, 0, '甲')!
+    const second = findOption(picker, 0, '丁')!
+    const rect = (top: number, bottom: number) => ({ top, bottom, height: bottom - top, left: 0, right: 100, width: 100, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+    vi.spyOn(column, 'getBoundingClientRect').mockReturnValue(rect(100, 160))
+    vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(rect(100, 130))
+    vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(rect(170, 200))
+
+    expect(picker.cursorKey).toEqual(10)
+    picker.onTriggerKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }))
+    await settle()
+    expect(picker.cursorKey).toEqual(50)
+    // 选项底边 200 超出列底 160（含 2px 留白），列向上滚 42px
+    expect((column as HTMLElement).scrollTop).toBe(42)
+  })
+
+  it('面板内联在宿主 shadow 内并用 fixed 定位，ARIA 指针可解析到真实 option', async () => {
+    const picker = mount()
+    picker.updateProps({ data: DATA, value: [10, 20, 30] })
+    await settle()
+    await openPanel(picker)
+
+    const el = panel(picker)
+    // shadow 内联：宿主 shadowRoot 直接包含面板（不再被 Overlay 搬到 body）
+    expect(picker.shadowRoot.contains(el)).toBe(true)
+    expect(el.style.position).toBe('fixed')
+    expect(el.style.left).toMatch(/px$/)
+    expect(el.style.maxWidth).toContain('100vw')
+
+    const comboEl = inputOf(picker)
+    expect(comboEl.getAttribute('aria-haspopup')).toBe('listbox')
+    expect(comboEl.getAttribute('aria-controls')).toBe(picker.panelId)
+
+    // 展开即把光标落在已选节点上：activedescendant 必须能在同一 shadow 树里查到
+    const active = comboEl.getAttribute('aria-activedescendant')
+    expect(active).toBeTruthy()
+    expect(active).toBe(picker.activeOptionId)
+    expect(panel(picker).querySelector(`#${active}`)).toBeTruthy()
+
+    // 方向键继续移动光标，指针跟着更新
+    picker.onTriggerKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }))
+    await settle()
+    const moved = inputOf(picker).getAttribute('aria-activedescendant')
+    expect(moved).toBeTruthy()
+    expect(moved).toBe(picker.activeOptionId)
+    expect(panel(picker).querySelector(`#${moved}`)).toBeTruthy()
+  })
+
+  it('面板打开时方向键移动光标、外部点击与 Escape 均可关闭', async () => {
+    const picker = mount()
+    picker.updateProps({ data: DATA })
+    await settle()
+    await openPanel(picker)
+
+    const before = picker.cursorKey
+    picker.onTriggerKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }))
+    await settle()
+    expect(picker.cursorKey).not.toBe(before)
+    expect(picker.activeOptionId).toBeTruthy()
+
+    picker.onTriggerKeydown(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await settle()
+    expect(picker.opened).toBe(false)
+
+    await openPanel(picker)
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }))
+    await settle()
+    expect(picker.opened).toBe(false)
   })
 })

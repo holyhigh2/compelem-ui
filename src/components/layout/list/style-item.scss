@@ -186,10 +186,10 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, 0.3s);
     @include mixins.text-overflow;
     font-size: var(--ce-list-item-subheading-size, var(--ce-font-sm-em));
     -webkit-line-clamp: var(--list-item-webkit-line-clamp);
-    // 与主标题的间距。原为 padding-block（上下各一份，下方那份会额外撑高行高），
-    // 改为单侧 margin-top 后行高只由标题+间距+副标题决定
+    // 与主标题的间距走单侧 margin-top（用 padding-block 时下方那份会多撑一行高），
+    // 行高只由标题+间距+副标题决定
     margin-top: var(--list-item-subtitle-gap, 0);
-    // 次文本色 + 不透明度 1。原为「继承主标题色再乘 opacity:.6」：叠在任意继承色上
+    // 次文本色 + 不透明度 1。「继承主标题色再乘 opacity:.6」的方案叠在任意继承色上
     // 都不落到具体色阶（白卡上偏灰、暗色主题下更浅），同一套写法在两种主题下层级不同；
     // 需要更弱的描述色时用 --ce-list-item-subtitle-opacity 单独压。
     color: var(--ce-list-item-subtitle-color, var(--ce-color-text-secondary));

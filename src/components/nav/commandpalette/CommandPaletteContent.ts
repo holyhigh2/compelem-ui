@@ -1,7 +1,10 @@
 import { bind, csscope, Csscope, emits, h, prop, tag, Template } from "compelem";
 import { AppearanceElem } from "../../../base/Appearance";
 import { Search } from "../../../icons/icons";
+import { moveIndex } from "../../picker/picker-panel/move";
 import style from "./style.scss?tmpl";
+
+let seq = 0;
 /**
  * 命令面板内容
  * @attrs
@@ -33,6 +36,7 @@ export class CommandPaletteContent extends AppearanceElem {
   //////////////////////////////////// state
   /** 当前高亮项的索引（-1 表示无）；用普通字段而非 @state，避免每次移动触发整树重渲染 */
   activeIndex = -1
+  readonly #idPrefix = `ce-cp-${++seq}`
 
   @csscope(Csscope.INNER)
   static get css() {
@@ -84,19 +88,44 @@ export class CommandPaletteContent extends AppearanceElem {
     input?.focus();
   }
 
-  /** 收集当前默认 slot 中的可选项（兼容"外层包容器"结构：既取标记元素本身，也递归取其后代） */
+  /**
+   * 收集当前默认 slot 中的可选项（兼容"外层包容器"结构：既取标记元素本身，也递归取其后代）。
+   * 不可见的项（搜索时被 CSS 隐藏）不参与导航，否则方向键会落在被过滤掉的项上。
+   */
   getItems(): HTMLElement[] {
     const slot = this.renderRoot?.querySelector('main slot') as HTMLSlotElement | null
     if (!slot) return []
     const out: HTMLElement[] = []
+    const visible = (el: HTMLElement) =>
+      !el.hidden && el.getAttribute('aria-hidden') !== 'true' && el.style.display !== 'none'
     for (const node of slot.assignedElements({ flatten: true })) {
       if (!(node instanceof HTMLElement)) continue
-      if (node.matches(this.itemSelector)) out.push(node)
+      if (node.matches(this.itemSelector) && visible(node)) out.push(node)
       node.querySelectorAll(this.itemSelector).forEach((el) => {
-        if (el instanceof HTMLElement) out.push(el)
+        if (el instanceof HTMLElement && visible(el)) out.push(el)
       })
     }
     return out
+  }
+
+  /** 是否为不可选项：命令面板是通用容器，用原生 disabled / aria-disabled 表达 */
+  #isDisabled(el: HTMLElement): boolean {
+    return (el as any).disabled === true || el.getAttribute('aria-disabled') === 'true'
+  }
+
+  /** 同步 ARIA：容器 listbox + 项 option，activedescendant 指向当前高亮项 */
+  #syncAria(items: HTMLElement[]): void {
+    items.forEach((el, i) => {
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'option')
+      if (!el.id) el.id = `${this.#idPrefix}-${i}`
+      el.setAttribute('aria-selected', i === this.activeIndex ? 'true' : 'false')
+    })
+    const main = this.renderRoot?.querySelector('main') as HTMLElement | null
+    if (!main) return
+    main.setAttribute('role', 'listbox')
+    const current = this.activeIndex >= 0 ? items[this.activeIndex] : null
+    if (current?.id) main.setAttribute('aria-activedescendant', current.id)
+    else main.removeAttribute('aria-activedescendant')
   }
 
   /** 高亮指定索引项，其余还原；越界自动夹紧 */
@@ -115,14 +144,17 @@ export class CommandPaletteContent extends AppearanceElem {
         el.style.backgroundColor = ''
       }
     })
+    this.#syncAria(items)
   }
 
   #resetActive() {
     this.activeIndex = -1
-    this.getItems().forEach((el) => {
+    const items = this.getItems()
+    items.forEach((el) => {
       el.classList.remove('ce-cp-active')
       el.style.backgroundColor = ''
     })
+    this.#syncAria(items)
   }
 
   /** 自动高亮首项（仅当当前无任何选中时；已有手动导航选择则跳过，防止 opened 延迟/重复触发覆盖） */
@@ -133,14 +165,18 @@ export class CommandPaletteContent extends AppearanceElem {
     if (items.length) this.#setActive(0)
   }
 
-  /** 上下移动高亮；从 -1 起按方向落到首/尾 */
+  /**
+   * 上下移动高亮：循环并跳过禁用项，与候选面板共用同一移动语义（`moveIndex`）。
+   * 从 -1 起按方向落到首/尾。
+   */
   move(dir: number) {
     const items = this.getItems()
     if (!items.length) return
-    let i = this.activeIndex
-    if (i < 0) i = dir > 0 ? 0 : items.length - 1
-    else i = Math.max(0, Math.min(i + dir, items.length - 1))
-    this.#setActive(i)
+    const rows = items.map((el) => ({ el, disabled: this.#isDisabled(el) }))
+    // 未选中时：向下从「起点之前」开始落到首项，向上落到末项
+    const from = this.activeIndex < 0 ? (dir > 0 ? -1 : 0) : this.activeIndex
+    const next = moveIndex(rows, from, dir)
+    if (next >= 0) this.#setActive(next)
   }
 
   /** 回车确认：无高亮项时先选中首项（保证"Enter 打开首个匹配"），再触发其点击行为 */

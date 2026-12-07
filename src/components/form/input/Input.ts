@@ -306,7 +306,8 @@ export class Input extends BaseInput {
   }
   onKeyup(e: KeyboardEvent) {
     e.stopPropagation();
-    let t = e.currentTarget as HTMLInputElement
+    // 事件委托后 currentTarget 是 shadowRoot，取事件源输入框
+    let t = e.target as HTMLInputElement
     let selectionText = t.value.substring(t.selectionStart || 0, t.selectionEnd || 0)
     this.emit('keyup', { value: t.value, selectionText, selectionStart: t.selectionStart, selectionEnd: t.selectionEnd }, e)
   }
@@ -314,7 +315,7 @@ export class Input extends BaseInput {
     // Escape 放行：命令面板等 overlay 场景依赖 document 级 Esc 关闭，
     // autoFocus 焦点就在输入框内，此处吞掉会导致 Esc 永远失效
     if (e.key !== 'Escape') e.stopPropagation();
-    let t = e.currentTarget as HTMLInputElement
+    let t = e.target as HTMLInputElement
     let selectionText = t.value.substring(t.selectionStart || 0, t.selectionEnd || 0)
     this.emit('keydown', { value: t.value, selectionText, selectionStart: t.selectionStart, selectionEnd: t.selectionEnd }, e)
   }

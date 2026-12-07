@@ -16,8 +16,8 @@
 :host,
 html {
   line-height: var(--ce-lineh-md, 1.5);
-  // 全库此前没有 font-family token ⇒ 拉丁字形回退 UA 衬线体，与 CJK 混排时断层明显。
-  // 统一由 --ce-font-family 提供（应用可整体覆盖），未定义时回退系统无衬线栈。
+  // 字体族统一由 --ce-font-family 提供（应用可整体覆盖），未定义时回退系统无衬线栈；
+  // 不指定时拉丁字形会回退 UA 衬线体，与 CJK 混排断层明显。
   font-family: var(--ce-font-family,
       -apple-system,
       BlinkMacSystemFont,

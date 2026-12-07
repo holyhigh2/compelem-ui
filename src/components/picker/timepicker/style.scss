@@ -6,7 +6,7 @@
   display: block;
   --color: initial;
   color: fn.color(--ce-color-text-header-rgb);
-  min-width: 20em;
+  width: fit-content;
 }
 
 .ce-time-picker {

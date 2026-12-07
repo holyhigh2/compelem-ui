@@ -157,8 +157,7 @@
     position: absolute;
   }
 
-  // 「未设置颜色」标识：棋盘格（底图）+ 红斜线（2026-10-31 按使用者要求恢复，
-  // 此前的弃用决策见 form/input/style.scss 的历史注释）
+  // 「未设置颜色」标识：棋盘格（底图）+ 红斜线
   &.ce-color-picker-none-color::after {
     content: "";
     position: absolute;

@@ -235,8 +235,7 @@
       height: 100%;
       font-size: 11px; // font-allow 色板「无」字标记，装饰性（契约第 3 条）
       line-height: var(--ce-lineh-xs, 1); // 装饰字：显式紧凑
-      // 字色加深以直接叠在棋盘格上：不再垫半透明白底（2026-10-31，
-      // 该白底曾以约 70% 面积盖住格子导致棋盘观感发浅）
+      // 字色加深，直接叠在棋盘格上；不垫半透明白底，避免盖住格子。
       color: #494f57;
       text-shadow:
         0 0 2px #fff,
@@ -318,11 +317,8 @@
   border-color: fn.color(--form-item-color);
 }
 
-::slotted(ce-input-date::part(input)),
-::slotted(ce-input-number::part(input)) {
-  border: 0 !important;
-  border-width: 0 !important;
-}
+// 注：`::part()` 不能出现在 `::slotted()` 的参数里（选择器无效，浏览器与 lightningcss 均不接受）。
+// 嵌套 shadow 内的 input 边框由各组件自身的 :host 规则清零，这里不再重复。
 
 :host(ce-input) {
   border: 0 !important;

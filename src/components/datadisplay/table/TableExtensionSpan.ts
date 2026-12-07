@@ -48,9 +48,9 @@ export function TableExtensionSpan<T extends Constructor<any>>(spuerClass: T) {
      * 像**一个格**，内容与样式都得回到锚行：
      *  - **内容**：可见行是块内中间行（做法见 `__getSpanCellStyle` 的 `mIndex`），
      *    中间行的行数据通常是空的（业务值只写在左上角）⇒ 取值必须回落锚行，
-     *    否则"居中"变成"整块空白"（2026-09-15 就是把可见行改回首行绕开这个问题的）；
+     *    否则"居中"变成"整块空白"；
      *  - **样式**：宿主按"格"下发样式，只写锚格 ⇒ 续行会拼出"锚行有色 + 下面几行白色"
-     *    的条子，看起来根本不像合并（2026-10-21 报障）。
+     *    的条子，看起来根本不像合并。
      *
      * 由 `Table._fillRow` 消费；宿主若给某一续行**自己**写了样式，则以宿主为准。
      */
@@ -137,7 +137,7 @@ export function TableExtensionSpan<T extends Constructor<any>>(spuerClass: T) {
     }
     __getSpanCellStyle() {
       // 注意：span 标记 class（hide-span-cell 等）在 __matchSpanStyle 中是**无前缀**的，
-      // 此处选择器必须同步无前缀，否则整张样式表永不匹配（旧版误写为 .ce-table-xxx）。
+      // 此处选择器必须同步无前缀，否则整张样式表永不匹配。
       // 而后代 .ce-table-cell-content 是真实存在的单元格内容容器 class，必须保留前缀。
       let styles= `
         .hide-span-cell{
@@ -188,8 +188,8 @@ export function TableExtensionSpan<T extends Constructor<any>>(spuerClass: T) {
           middleIndexMap[prop] = new Set()
           endIndexMap[prop] = new Set()
         }
-        // 内容可见行的**绝对行号**。旧版误把 mIndex（相对偏移）当 key 用，
-        // 导致 block-span-cell-content 打到错误行（rowSpan=2 时甚至落到合并区之外）。
+        // key 必须是**绝对行号**：用 mIndex（相对偏移）会让 block-span-cell-content
+        // 打到错误行（rowSpan=2 时甚至落到合并区之外）。
         const topRow = parseInt(rIndex)
         let midRow = topRow + mIndex - 1
         middleIndexMap[prop].add(midRow)

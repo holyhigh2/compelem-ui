@@ -111,9 +111,9 @@ export function restoreFocus(el: HTMLElement): void {
 /**
  * 全库唯一一份 ESC 监听：只让栈顶那层响应。
  *
- * 原实现 Overlay 与 Drawer 各挂一个 document keydown，栈序各算各的，
- * 嵌套时会出现「ESC 关掉下面那层」或两层同时抖动。这里统一后，
- * 每层把自己的 onEsc 注册进来，行为由组件自己决定（close / shake）。
+ * Overlay 与 Drawer 各挂一个 document keydown 时栈序各算各的，嵌套会出现
+ * 「ESC 关掉下面那层」或两层同时抖动。这里统一后，每层把自己的 onEsc
+ * 注册进来，行为由组件自己决定（close / shake）。
  */
 function onKeyDown(e: KeyboardEvent): void {
   if (STACK.length < 1) return;

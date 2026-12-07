@@ -15,6 +15,7 @@ import type { Calendar as CeCalendar } from '../components/datadisplay/calendar/
 import type { Card as CeCard } from '../components/datadisplay/card/Card';
 import type { CardGrid as CeCardGrid } from '../components/datadisplay/card-grid/CardGrid';
 import type { CardGridBar as CeCardGridBar } from '../components/datadisplay/card-grid/CardGridBar';
+import type { Carousel as CeCarousel } from '../components/datadisplay/carousel/Carousel';
 import type { Cascader as CeCascader } from '../components/form/cascader/Cascader';
 import type { Checkbox as CeCheckbox } from '../components/form/checkbox/Checkbox';
 import type { CheckboxGroup as CeCheckboxGroup } from '../components/form/checkbox/CheckboxGroup';
@@ -26,10 +27,13 @@ import type { ColumnFoot as CeColumnFoot } from '../components/datadisplay/table
 import type { Combobox as CeCombobox } from '../components/form/combobox/Combobox';
 import type { CommandPalette as CeCommandPalette } from '../components/nav/commandpalette/CommandPalette';
 import type { CommandPaletteContent as CeCommandPaletteContent } from '../components/nav/commandpalette/CommandPaletteContent';
+import type { ConfigProvider as CeConfigProvider } from '../components/config/ConfigProvider';
 import type { Confirm as CeConfirm } from '../components/overlays/modals/Confirm';
 import type { Container as CeContainer } from '../components/layout/container/Container';
 import type { ContextMenu as CeContextMenu } from '../components/nav/contextmenu/ContextMenu';
 import type { DatePicker as CeDatePicker } from '../components/picker/datepicker/DatePicker';
+import type { Descriptions as CeDescriptions } from '../components/datadisplay/descriptions/Descriptions';
+import type { DescriptionsItem as CeDescriptionsItem } from '../components/datadisplay/descriptions/DescriptionsItem';
 import type { Dialog as CeDialog } from '../components/overlays/dialog/Dialog';
 import type { Divider as CeDivider } from '../components/layout/divider/Divider';
 import type { Drawer as CeDrawer } from '../components/overlays/drawer/Drawer';
@@ -67,6 +71,7 @@ import type { ListPicker as CeListPicker } from '../components/picker/listpicker
 import type { Loader as CeLoader } from '../components/feedback/loader/Loader';
 import type { LoopList as CeLoopList } from '../components/layout/list/LoopList';
 import type { Main as CeMain } from '../components/layout/container/Main';
+import type { Mentions as CeMentions } from '../components/form/mentions/Mentions';
 import type { Menu as CeMenu } from '../components/nav/menu/Menu';
 import type { Message as CeMessage } from '../components/feedback/message/Message';
 import type { Nav as CeNav } from '../components/nav/nav/Nav';
@@ -88,6 +93,7 @@ import type { Prompt as CePrompt } from '../components/overlays/modals/Prompt';
 import type { Radio as CeRadio } from '../components/form/radio/Radio';
 import type { RadioGroup as CeRadioGroup } from '../components/form/radio/RadioGroup';
 import type { Rate as CeRate } from '../components/feedback/rate/Rate';
+import type { Result as CeResult } from '../components/feedback/result/Result';
 import type { Row as CeRow } from '../components/layout/grid/Row';
 import type { Scroller as CeScroller } from '../components/datadisplay/scroller/Scroller';
 import type { Segmented as CeSegmented } from '../components/form/segmented/Segmented';
@@ -95,6 +101,7 @@ import type { Select as CeSelect } from '../components/form/select/Select';
 import type { SkeletonLoader as CeSkeletonLoader } from '../components/feedback/skeleton/SkeletonLoader';
 import type { Slider as CeSlider } from '../components/form/slider/Slider';
 import type { Spacer as CeSpacer } from '../components/layout/spacer/Spacer';
+import type { Stack as CeStack } from '../components/layout/stack/Stack';
 import type { Stat as CeStat } from '../components/datadisplay/stat/Stat';
 import type { Steps as CeSteps } from '../components/nav/steps/Steps';
 import type { SvgThumb as CeSvgThumb } from '../components/icons_images/svgthumb/SvgThumb';
@@ -103,10 +110,14 @@ import type { Table as CeTable } from '../components/datadisplay/table/Table';
 import type { TableBar as CeTableBar } from '../components/datadisplay/table/TableBar';
 import type { Tabs as CeTabs } from '../components/nav/tabs/Tabs';
 import type { Tag as CeTag } from '../components/datadisplay/tag/Tag';
+import type { Text as CeText } from '../components/text/text/Text';
+import type { Timeline as CeTimeline } from '../components/datadisplay/timeline/Timeline';
+import type { TimelineItem as CeTimelineItem } from '../components/datadisplay/timeline/TimelineItem';
 import type { TimerPicker as CeTimerPicker } from '../components/picker/timepicker/TimePicker';
 import type { Toggle as CeToggle } from '../components/form/toggle/Toggle';
 import type { Toolbar as CeToolbar } from '../components/datadisplay/toolbar/Toolbar';
 import type { Tooltip as CeTooltip } from '../components/overlays/tooltip/Tooltip';
+import type { Transfer as CeTransfer } from '../components/form/transfer/Transfer';
 import type { Tree as CeTree } from '../components/datadisplay/tree/Tree';
 import type { TreePicker as CeTreePicker } from '../components/form/tree-picker/TreePicker';
 import type { Upload as CeUpload } from '../components/form/upload/Upload';
@@ -128,6 +139,7 @@ declare global {
   'ce-card': CeCard;
   'ce-card-grid': CeCardGrid;
   'ce-card-grid-bar': CeCardGridBar;
+  'ce-carousel': CeCarousel;
   'ce-cascader': CeCascader;
   'ce-checkbox': CeCheckbox;
   'ce-checkbox-group': CeCheckboxGroup;
@@ -139,10 +151,13 @@ declare global {
   'ce-combobox': CeCombobox;
   'ce-command-palette': CeCommandPalette;
   'ce-command-palette-content': CeCommandPaletteContent;
+  'ce-config-provider': CeConfigProvider;
   'ce-confirm': CeConfirm;
   'ce-container': CeContainer;
   'ce-context-menu': CeContextMenu;
   'ce-date-picker': CeDatePicker;
+  'ce-descriptions': CeDescriptions;
+  'ce-descriptions-item': CeDescriptionsItem;
   'ce-dialog': CeDialog;
   'ce-divider': CeDivider;
   'ce-drawer': CeDrawer;
@@ -180,6 +195,7 @@ declare global {
   'ce-loader': CeLoader;
   'ce-loop-list': CeLoopList;
   'ce-main': CeMain;
+  'ce-mentions': CeMentions;
   'ce-menu': CeMenu;
   'ce-message': CeMessage;
   'ce-nav': CeNav;
@@ -201,6 +217,7 @@ declare global {
   'ce-radio': CeRadio;
   'ce-radio-group': CeRadioGroup;
   'ce-rate': CeRate;
+  'ce-result': CeResult;
   'ce-row': CeRow;
   'ce-scroller': CeScroller;
   'ce-segmented': CeSegmented;
@@ -208,6 +225,7 @@ declare global {
   'ce-skeleton-loader': CeSkeletonLoader;
   'ce-slider': CeSlider;
   'ce-spacer': CeSpacer;
+  'ce-stack': CeStack;
   'ce-stat': CeStat;
   'ce-steps': CeSteps;
   'ce-svg-thumb': CeSvgThumb;
@@ -216,10 +234,14 @@ declare global {
   'ce-table-bar': CeTableBar;
   'ce-tabs': CeTabs;
   'ce-tag': CeTag;
+  'ce-text': CeText;
+  'ce-timeline': CeTimeline;
+  'ce-timeline-item': CeTimelineItem;
   'ce-timer-picker': CeTimerPicker;
   'ce-toggle': CeToggle;
   'ce-toolbar': CeToolbar;
   'ce-tooltip': CeTooltip;
+  'ce-transfer': CeTransfer;
   'ce-tree': CeTree;
   'ce-tree-picker': CeTreePicker;
   'ce-upload': CeUpload;
@@ -260,6 +282,11 @@ export interface CeCardGridEvents {
   'ready': CustomEvent<Record<string, any>>;
   'rendercardtitle': CustomEvent<Record<string, any>>;
   'scrollend': CustomEvent<Record<string, any>>;
+}
+
+export interface CeCarouselEvents {
+  'change': CustomEvent<Record<string, any>>;
+  'update:active': CustomEvent<Record<string, any>>;
 }
 
 export interface CeCascaderEvents {
@@ -413,8 +440,10 @@ export interface CeHoverEvents {
 }
 
 export interface CeImgEvents {
+  'close': CustomEvent<Record<string, any>>;
   'error': CustomEvent<Record<string, any>>;
   'load': CustomEvent<Record<string, any>>;
+  'preview': CustomEvent<Record<string, any>>;
 }
 
 export interface CeInputEvents {
@@ -429,6 +458,7 @@ export interface CeInputEvents {
 }
 
 export interface CeInputColorEvents {
+  'clear': CustomEvent<Record<string, any>>;
   'update:value': CustomEvent<Record<string, any>>;
 }
 
@@ -512,6 +542,12 @@ export interface CeListPickerEvents {
 export interface CeLoopListEvents {
   'select': CustomEvent<Record<string, any>>;
   'update:select': CustomEvent<Record<string, any>>;
+}
+
+export interface CeMentionsEvents {
+  'search': CustomEvent<Record<string, any>>;
+  'select': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
 }
 
 export interface CeMenuEvents {
@@ -677,6 +713,12 @@ export interface CeTagEvents {
   'close': CustomEvent<Record<string, any>>;
 }
 
+export interface CeTextEvents {
+  'collapse': CustomEvent<Record<string, any>>;
+  'copy': CustomEvent<Record<string, any>>;
+  'expand': CustomEvent<Record<string, any>>;
+}
+
 export interface CeToggleEvents {
   'change': CustomEvent<Record<string, any>>;
   'update:value': CustomEvent<Record<string, any>>;
@@ -684,6 +726,11 @@ export interface CeToggleEvents {
 
 export interface CeToolbarEvents {
   'overflow': CustomEvent<Record<string, any>>;
+}
+
+export interface CeTransferEvents {
+  'change': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
 }
 
 export interface CeTreeEvents {
@@ -727,6 +774,7 @@ export interface CeEventsByTag {
   'ce-button-group': CeButtonGroupEvents;
   'ce-calendar': CeCalendarEvents;
   'ce-card-grid': CeCardGridEvents;
+  'ce-carousel': CeCarouselEvents;
   'ce-cascader': CeCascaderEvents;
   'ce-checkbox': CeCheckboxEvents;
   'ce-checkbox-group': CeCheckboxGroupEvents;
@@ -760,6 +808,7 @@ export interface CeEventsByTag {
   'ce-list': CeListEvents;
   'ce-list-picker': CeListPickerEvents;
   'ce-loop-list': CeLoopListEvents;
+  'ce-mentions': CeMentionsEvents;
   'ce-menu': CeMenuEvents;
   'ce-message': CeMessageEvents;
   'ce-nav': CeNavEvents;
@@ -784,8 +833,10 @@ export interface CeEventsByTag {
   'ce-table': CeTableEvents;
   'ce-tabs': CeTabsEvents;
   'ce-tag': CeTagEvents;
+  'ce-text': CeTextEvents;
   'ce-toggle': CeToggleEvents;
   'ce-toolbar': CeToolbarEvents;
+  'ce-transfer': CeTransferEvents;
   'ce-tree': CeTreeEvents;
   'ce-tree-picker': CeTreePickerEvents;
   'ce-upload': CeUploadEvents;

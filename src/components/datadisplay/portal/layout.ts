@@ -1,7 +1,7 @@
 /**
  * 门户布局模型（组件库内部唯一真源）
  *
- * 与旧实现的关键差异：
+ * 设计要点：
  *  - 布局是**纯数据**（列/行/宽/高），不依赖 DOM 测量，也不依赖 window.innerHeight；
  *    因此嵌入任意高度的容器都成立，并且可以序列化/回填。
  *  - 所有外部输入都过 `normalizeLayout()`：非法 id 重排、尺寸夹取；**不做重力压缩**
@@ -231,6 +231,6 @@ export function normalizeLayout(raw: any, columns: number, maxWidgets: number): 
   }
 
   // 不做重力压缩（compactItems）：编辑器是所见即所得 —— 拖到哪就停在哪，
-  // drop 后再上浮会与 ghost 预览位置不一致（2026-10-31 按使用者反馈移除）。
+  // drop 后再上浮会与 ghost 预览位置不一致。
   return { version: LAYOUT_VERSION, columns: cols, items }
 }

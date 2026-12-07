@@ -47,9 +47,8 @@ export function escapeAttr(value: unknown): string {
 /**
  * 把 compelem 子模板渲染出的节点序列化成 HTML 字符串。
  *
- * 对应 0.28 的 `Template#getHTML(comp)`（该 API 在 0.30 被删除，改为
- * `CompElem#getSubViewNodes` 取节点）。文本节点取 `nodeValue`（原样、不再转义），
- * 元素节点取 `outerHTML` —— 与旧实现逐字节一致的序列化口径。
+ * 输入用 `CompElem#getSubViewNodes` 取节点；文本节点取 `nodeValue`（原样、不转义），
+ * 元素节点取 `outerHTML`。
  */
 export function nodesToHTML(nodes: Node[] | undefined): string {
   if (!nodes || nodes.length === 0) return '';
@@ -251,8 +250,7 @@ export function crossAxisOffset(startOrEnd: string, targetLen: number, overlayLe
 
 /**
  * 幂等地把样式表挂进 shadowRoot，已挂载则跳过。
- * `adoptedStyleSheets` 拿到的是冻结数组，只能整体重新赋值；
- * 旧写法里的 `.push(sheet)`（Splits）在真实浏览器里不生效。
+ * `adoptedStyleSheets` 拿到的是冻结数组，只能整体重新赋值（`.push()` 不生效）。
  */
 export function adoptStyleSheets(root: ShadowRoot | null | undefined, sheet: CSSStyleSheet) {
   if (!root || root.adoptedStyleSheets.includes(sheet)) return

@@ -270,8 +270,8 @@ export class Column extends Field {
           <slot name="header" style="pointer-events:all"></slot>
         </div>
         ${ifTrue(this.sortable, () => h`
-          <ce-tag class="ce-table-sort-tag" ${show(!!this.sorted)} appearance="flat" size="sm" color="rgb(156 163 175)" pill data-action="clear">
-            ${ifElse(this.sorted === SortType.Asc, () => h`<ce-icon class="ce-table-order" .svg="${ArrowUpSolid}" ></ce-icon>`, () => h`<ce-icon class="ce-table-order" .svg="${ArrowDownSolid}" size="sm" ></ce-icon>`)}
+          <ce-tag class="ce-table-sort-tag" ${show(!!this.sorted)} appearance="flat" color="rgb(156 163 175)" pill data-action="clear">
+            ${ifElse(this.sorted === SortType.Asc, () => h`<ce-icon class="ce-table-order" .svg="${ArrowUpSolid}" ></ce-icon>`, () => h`<ce-icon class="ce-table-order" .svg="${ArrowDownSolid}" ></ce-icon>`)}
             <span class="ce-table-order" style="margin-right: .25rem;">${this.sortedOrder}</span>
             <ce-icon class="ce-table-close" .svg="${Close}"></ce-icon>
           </ce-tag>

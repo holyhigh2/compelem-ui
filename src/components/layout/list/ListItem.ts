@@ -68,7 +68,7 @@ const TWO_LINE_SPACING: Record<string, [string, string]> = {
  *  --ce-list-item-line-height 单行项行盒系数，默认 1.5；置 1 恢复紧凑行盒
  *  --ce-list-item-subheading-size 副标题字号，默认 --ce-font-sm-em
  *  --ce-list-item-subtitle-color 副标题色，默认 --ce-color-text-secondary
- *  --ce-list-item-subtitle-opacity 副标题不透明度，默认 1（0.6 即旧版压暗观感）
+ *  --ce-list-item-subtitle-opacity 副标题不透明度，默认 1（0.6 即压暗观感）
  *  --ce-list-item-padding-inline / --ce-list-item-padding-block / --ce-list-item-subtitle-gap 行内/行间内距与主副间距
  *  --ce-list-item-min-height 行高下限，覆盖 space 档位（compact 24 / default 32 / loose 40）
  *  --ce-list-item-extra-gap 附加行与副标题的间距，默认 8px
@@ -151,7 +151,7 @@ export class ListItem extends AppearanceElem implements IActivatable {
     ?href="${this.href}" ?value="${this.value}" 
     ${ripples({ disabled: !this.ripple || this.disabled || this.loading, color: isString(this.ripple) ? this.ripple : undefined, refer: () => this })}
     ${tooltip({
-      // 折叠后 content 被 CSS 隐藏，功能名只能靠气泡；显式 tooltip 仍按旧行为原样透出。
+      // 折叠后 content 被 CSS 隐藏，功能名只能靠气泡；显式 tooltip 原样透出。
       content: this.collapsed ? (this.tooltip || this.heading) : this.tooltip,
       placement: this.tooltipPlacement
     })}>

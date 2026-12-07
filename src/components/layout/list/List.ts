@@ -304,8 +304,8 @@ export class List extends AppearanceElem {
     if (!this.slotEl) return
     let items = this.slotEl.assignedElements({ flatten: true })
     if (isArray(selectValue)) {
-      // 多选：由受控 select 数组重建 selection 集合（原为 //todo，导致预选值未落盘、
-      // 首次点击新项时 selection 从空集开始、旧选中项丢失）
+      // 多选：由受控 select 数组重建 selection 集合（不重建则预选值不落盘：
+      // 首次点击新项时 selection 从空集开始、已选中项丢失）
       each(this.children, c => {
         if (c instanceof ListItem) {
           c.toggleAttribute('active', false)

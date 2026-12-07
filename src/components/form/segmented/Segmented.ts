@@ -69,12 +69,12 @@ export class Segmented extends FormControl {
 
   /////////////////////////////////// watches
   /**
-   * 滑块位置不能再用「索引 × 100/n%」的等分公式：`--ce-segmented-item-min-width:
+   * 滑块位置不能用「索引 × 100/n%」的等分公式：`--ce-segmented-item-min-width:
    * fit-content` 允许各项按文字宽度不等宽（如「无 / 图标 / 圆点」），百分比滑块会
    * 落在「理论等分格」上，而选中项实际位置/宽度不同 —— 视觉上就是激活块里的文字
-   * 左右留白一宽一窄。改为渲染后按真实 DOM 的 offsetLeft/offsetWidth 定位。
+   * 左右留白一宽一窄。定位在渲染后按真实 DOM 的 offsetLeft/offsetWidth 计算。
    *
-   * compelem 0.31 起响应式重渲染不经过 updated()，所以用 @watch + nextTick
+   * 响应式重渲染不经过 updated()，所以用 @watch + nextTick
    * 在本次 patch 之后补测；容器/字号变化由 ResizeObserver 兜底。
    */
   @watch(['value', 'options', 'vertical', 'plaintext', 'size'])
@@ -88,8 +88,13 @@ export class Segmented extends FormControl {
     this.__observeItems();
   }
 
-  disconnectedCallback() {
-    super.disconnectedCallback();
+  /**
+   * 只在销毁时断开 ResizeObserver。
+   *
+   * 断连可能只是 Overlay/Dialog 搬家（渲染根被搬到 document.body 再搬回），
+   * mounted 不会重跑；在 disconnectedCallback 里断开会让重连后的滑块定位永久失效。
+   */
+  destroyed() {
     this.__thumbRo?.disconnect();
     this.__thumbRo = null;
     this.__observedItems = [];

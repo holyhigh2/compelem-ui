@@ -56,12 +56,12 @@ describe('ce-input 行为', () => {
     const updates: any[] = []
     el.addEventListener('update:value', (e: any) => updates.push(e.detail.value))
     input.value = 'abc'
-    input.dispatchEvent(new Event('input'))
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
     await flush(1)
     expect(updates).toEqual(['abc'])
     expect(el.value).toBe('')
 
-    input.dispatchEvent(new Event('change'))
+    input.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
     await flush(1)
     expect(el.value).toBe('abc')
     expect(updates).toEqual(['abc', 'abc'])

@@ -32,8 +32,8 @@ export function TableExtensionFillColor<T extends Constructor<any>>(spuerClass: 
         for (let r = 0; r < rowEls.length; r++) {
           const row = rowEls[r]
           const rowIndex = rowIndexs[r]
-          // 原来是 `return`：一个空行（回收行池里尚未填充的占位行）会终止整轮着色，
-          // 后面的行永远轮不到。这里必须是 continue。
+          // 必须是 continue：一个空行（回收行池里尚未填充的占位行）若 return，
+          // 会终止整轮着色，后面的行永远轮不到。
           if (row.children.length < 1) continue
           const rowData = this.renderList[rowIndex]
           if (!rowData) continue
@@ -77,7 +77,7 @@ export function TableExtensionFillColor<T extends Constructor<any>>(spuerClass: 
             }
           `
         } else {
-          // 默认「不命中」：旧写法是 `() => { }`（返回 undefined），消费处只做真值判断
+          // 默认「不命中」：消费处只做真值判断，必须返回明确的 false
           let matcher: (v: unknown) => boolean = () => false
           switch (condi.operator) {
             case '=':
@@ -128,8 +128,8 @@ export function TableExtensionFillColor<T extends Constructor<any>>(spuerClass: 
         el.removeAttribute('fcid')
         el.classList.remove('fill-color')
       })
-      // ② 再逐条应用命中的条件。 旧实现把"清空"放在 else（未命中）分支里，配置
-      //    ≥2 条条件时后一条不命中会把前一条刚上的颜色擦掉。清理与匹配必须分离。
+      // ② 再逐条应用命中的条件。清理与匹配必须分离：把"清空"放进未命中分支时，
+      //    配置 ≥2 条条件，后一条不命中会擦掉前一条刚上的颜色。
       each(this.matchConditions, condi => {
         let rs = condi.matcher(isArray(rowData[condi.prop]) ? rowData[condi.prop][0] : rowData[condi.prop])
         if (!rs) return

@@ -5,6 +5,44 @@
 
 ## [Unreleased]
 
+### Added
+
+- `compelem-ui/resolver` 入口（`dist/resolver.es.js`）：`resolveTag()` / `collectTags()` / `createImportScript()` 与 Vite 插件 `compelemUi()`，把 HTML 入口里用到的 `ce-*` 标签翻译成自注册子路径 `import`。
+- `ce-text` 正文组件：`size`（xs–xl）/ `color` / `lines`（1 为单行省略，>1 为多行 `-webkit-line-clamp`）/ `expandable`（仅在真的溢出时出现）/ `copyable`（剪贴板 + `execCommand` 降级），事件 `copy` / `expand` / `collapse`。
+- `ce-descriptions` / `ce-descriptions-item` 详情描述列表：`column`（默认 3，窄屏自动单列）/ `bordered` / `size`（sm–lg）/ `colon` / `label-width` / `label-align`（left / right），子项 `label` + `span` 跨列；父级在 `slotChange` 与落盘后把风格下推给子项。
+- `ce-result` 结果页：`status`（info / success / warning / error / 403 / 404 / 500）、`title` / `sub-title`，插槽 `default` / `extra` / `icon`；403/404/500 自动渲染状态码与内置文案（语言包 `result.*`）。
+- `ce-stack` 堆叠容器：`direction` / `size`（xs–xl，映射 `--ce-spacing-*`）/ `wrap` / `align` / `justify`，间距可用 `--ce-stack-gap` 单点覆盖；与 `ce-spacer` 的分工写在组件注释里（spacer 撑满剩余空间，stack 负责排布与 gap）。
+- `ce-img` 预览能力：`preview` / `preview-src`，全屏预览层支持缩放、旋转、重置、Esc 与遮罩关闭，打开期间锁页面滚动、关闭后归还焦点；事件 `preview` / `close`。
+- `ce-img` 分组预览：`preview-group` 让同一根节点（document 或最近的 shadow root）内同名分组的图像共用一个预览序列——浮层补上一张 / 下一张按钮与 `1 / 3` 页码，←/→ 同样可切换（首尾循环），换图时重置缩放与旋转；`preview` 事件载荷扩为 `{ src, index, total }`，切换时也会触发。
+- 内置图标新增 `ZoomIn` / `ZoomOut` / `Rotate`（1.5 描边，与 `Enlarge` / `Reduce` / `Shrink` 同一套线条口径），供预览浮层工具栏使用；`ce-img` 浮层的 5 个操作按钮（放大 / 缩小 / 旋转 / 重置 / 关闭）与上下一张统一改为 `ce-icon` 图标。
+- 语言包新增 `text.*` / `img.*` 文案键（中英）。
+- 内部候选面板内核 `PickerPanel`（`src/components/picker/picker-panel/`）：统一行模型（组头 / 选项）、索引收敛、键盘矩阵、虚拟化窗口与 `aria-activedescendant` id 约定；配套 `rows.ts`（`toPickerRows` / `filterPickerRows`，空组自动消失）、`move.ts`（`moveIndex`，循环移动并跳过禁用项）与 `position.ts`（`computePopupRect` 视口定位与上下翻转）。不做自定义元素，模板由宿主内联书写。设计说明见 `docs/picker-panel.md`。
+- `ce-cascader` 新增 `max-rows`（默认 6）：每列的可见行数上限，行高由字号与内边距推导，超出后列内滚动；`max-rows <= 0` 不按行数限制，此时只由 `max-height`（视口兜底）约束。一级数据再多面板也不会被撑高。
+
+### Changed
+
+- 构建与测试链升级：Vite 8、Vitest 5、TypeScript 7、vite-plugin-dts 5、jsdom 31；Vitest 侧新增 `legacyDecoratorsInTests` 插件（Oxc 只按 tsconfig `include` 降级装饰器，测试文件需要单独处理）。
+- `ce-img/style.scss` 移除复制自 Icon 的两份无引用 `@keyframes icon-spin`。
+- `ce-select` 候选面板改为**内联 listbox**：移除 `ce-overlay` + `ce-list-picker` 骨架，面板改由共用内核渲染并虚拟化，`aria-activedescendant` 与 `aria-controls` 现在可被读屏解析；补上此前完全缺失的键盘导航（上下 / 首尾 / 翻页 / 回车 / Esc）。**破坏性变更**：`data` 传对象时的分组从横向分栏改为**纵向组头**（组头不可选、不参与键盘遍历），`data` 的 prop 类型放宽为 `Array | Object`。
+- `ce-mentions` 候选面板改为**内联 listbox**：面板从 `Overlay` 浮层搬进宿主 shadow，选项由 `button[role=option]` 改为不可聚焦的 `div[role=option]`，`aria-activedescendant` 恢复可解析；键盘（上下 / 首尾 / 翻页 / 回车 / Esc / Tab）与索引逻辑统一由内部内核 `PickerPanel` 承担。面板用 `position: fixed` + 视口计算定位（空间不足自动翻到上方），因此不会被 `overflow: hidden` 的父容器裁切。**破坏性变更**：面板不再渲染在 `ce-overlay` 内部，依赖该 DOM 结构的选择器与 `part="panel"` 的父级链路需要调整。
+- `ce-cascader` 面板改为**内联多列**：移除 `ce-overlay`，面板留在宿主 shadow 内并用 `position: fixed` 定位，`aria-controls` / `aria-activedescendant` 现在可解析（展开时即把光标落在已选节点上）；每列仍是独立 `role=listbox`，列区高度由行数上限（`max-rows`，默认 6 行 ≈ 187px，原先是 30vh）与视口兜底（`--ce-cascader-list-max`）共同约束并各自滚动，面板宽度跟随触发框（多列时按内容增长）。键盘新增/统一了方向键换列、循环移动与禁用项跳过。**破坏性变更**：面板不再位于 `ce-overlay` 内，`cascader/panel.scss` 由全局样式改为 shadow 内样式，依赖 `.ce-overlay` 祖先或全局 `.ce-cascader-*` 选择器的外部样式需要调整。
+- `ce-combobox` 候选面板改为**内联 listbox**：移除 `ce-overlay` 与自绘选项，面板由共用内核 `PickerPanel` 渲染（行模型 + 虚拟化），`position: fixed` 定位；补上此前完全缺失的 `role=combobox` / `aria-controls` / `aria-activedescendant`，键盘新增 Home/End/PageUp/PageDown。**行为变化**：展开时即高亮当前值所在项（无值时落首项），此前展开无高亮、必须按方向键才有。**破坏性变更**：面板不再位于 `ce-overlay` 内，`.ce-combobox-panel` 的类名改为 `.ce-picker-panel .ce-combobox-panel`，依赖旧内联样式或 `.ce-overlay` 祖先的选择器需要调整。
+- `ce-command-palette` 的项导航改为共用 `moveIndex`：上下移动**循环**（此前到边界停住），并跳过 `disabled` / `aria-disabled="true"` 的项；容器自动补 `role=listbox` 与 `aria-activedescendant`，项补 `role=option` / `aria-selected`（已有 `role` 的不覆盖）。**行为变化**：搜索后被隐藏（`hidden` / `display:none` / `aria-hidden`）的项不再参与导航，此前会落到看不见的项上。
+- `ce-timeline` 连接线由 2px 收为 1px（`--ce-timeline-tail-width` 改用 `--ce-border-sm`）：圆点只有 12px，2px 的线在视觉上与圆点抢分量、整条轴显得粗。对比度改由颜色承担，`--ce-timeline-tail-color` 由 gray-400 提到 gray-500（暗色主题同步由 gray-600 提到 gray-500），细而不糊。
+
+### Fixed
+
+- `src/components/form/input/style.scss` 中非法的 `::slotted(...::part(...))` 规则（`::part` 不能进 `::slotted`），Vite 8 默认 lightningcss 压缩后会直接构建失败。
+- `ce-select` 没有键盘导航：上下方向键、Home/End、PageUp/PageDown、Enter、Esc 此前全部无效。
+- `ce-mentions` 的 `aria-activedescendant` 指向的选项此前位于另一个 shadow 树，读屏无法解析当前高亮项；面板内联后恢复。
+- `ce-cascader` 的 `aria-activedescendant` 同样跨树失效，展开后读屏无法获知当前项；内联后打开即指向已选节点，方向键实时更新，且光标不再在到达列边界时卡住。
+- `ce-list-picker` 选项的 hover / 选中背景与右侧滚动条重叠（历史多次修复仍复发）。这次定位到三个叠加的根因并逐层修掉：① 轨道底衬是 `.ce-scroller-scroll-bar::after`，`is-track-hide` 只清了 `background-color`，伪元素照旧绘制，于是**没有滚动内容时右侧也常驻一条 10px 淡灰竖条**；② 行宽扣减依赖 `showTrack` 状态，而它由 `scrollchange(maxY>0)` 回写，该事件只在首帧（pillar 尚未撑高、maxY 恒为 0）发一次，状态永久卡在 `false`；③ 内容总高 `sHeight` 的赋值挂在 `if (!this.container) return` 之后，mounted 阶段查询还是 `null`，导致长列表的 `sHeight` 永远停在 `rowHeight*3` 兜底值 → 滑块高度为 0、`onWheel` 被 `thumbVHeight < 1` 直接挡掉。现在：`is-track-hide` 连同伪元素一起隐藏；`showTrack` 改为「内容总高 > 视口高」的派生值；行宽只由 `--ce-list-picker-scroll-size` 驱动（不再内联写 width）；`sHeight` 在 `onListReady`（container 必然就绪）里按真实行数重算。
+- `ce-select` / `ce-combobox` / `ce-mentions` 三个锚定下拉互通了同一套打开语义：展开即把高亮落在当前值所在项（`ce-select` 此前固定落首项，键盘选中当前值要按很多下↓）；无值时落首个可选项，选中项被禁用时同样退到首个可选项。
+- `ce-cascader` 面板被 `overflow: hidden` 的祖先裁切（文档示例块、卡片、表格滚动区），`max-height` 也把多列整体压扁；改为列区独立滚动上限后恢复正常。
+- `ce-cascader` 列高按行数收敛后，键盘光标会跑到被裁掉的区域：方向键移动、展开新列、打开面板与清空搜索时，改为用 rect 把当前项滚进列的可视区。
+- `ce-combobox` 面板完全没有 ARIA：输入框没有 `role=combobox` / `aria-expanded` / `aria-activedescendant`，读屏无法感知候选与当前项；面板内联后补齐，且选项从 `div` 变为不可聚焦的 `role=option`。
+- `ce-command-palette` 在搜索过滤后，方向键会在已被隐藏的项之间移动（高亮跑到看不见的元素上）；现在只遍历可见项。
+
 ## [0.2.0] - 2026-11-24
 
 ### Added

@@ -85,8 +85,10 @@ export class InputOTP extends ControlBox {
 
   //////////////////////////////////// onXxx
   onFocus(obj: Record<string, any>) {
-    let { value, event, target } = obj
-    event.currentTarget.select()
+    let { event, target } = obj
+    // 事件委托后 currentTarget 是 shadowRoot，用事件源（原生 input）定位
+    const el = (event?.target as HTMLInputElement) ?? target?.inputRef?.current
+    el?.select?.()
   }
   //////////////////////////////////// methods
   /** 事件目标所在的格下标：优先按 ce-input 宿主定位，事件目标来自其内部原生 input 时按 ref 反查 */

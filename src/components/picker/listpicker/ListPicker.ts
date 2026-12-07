@@ -89,7 +89,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   @state vScrollHeight = 0
   @state vCachedRows = 0
   @state sHeight = 0
-  @state showTrack = true
   @query('ce-scroller', QueryCache.ONCE) scroller: Scroller
   @query('#vpillar') vPillar: HTMLElement = document.body
   @query('.ce-list-picker-list-container') container: HTMLElement
@@ -109,6 +108,25 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   get listHeight(): number {
     if (this.sHeight < 1) this.sHeight = this.rowHeight * 3
     return this.sHeight
+  }
+
+  /**
+   * 内容是否真的溢出，决定滚动条条带是否占宽。
+   *
+   * 必须是**派生值**，不能是可写状态：过去由 scroller 的 `scrollchange`（maxY>0）
+   * 回写 `showTrack`，但该事件在虚拟列表刚渲染、pillar 还没撑高时算出的 maxY 恒为 0，
+   * 之后再没有触发点 → 状态永久卡在 false → 行宽不扣 10px → 高亮背景压在滚动条下。
+   * 直接用自己掌握的两个量比较：内容总高（updateV 写入的 vScrollHeight）与视口高。
+   */
+  get showTrack(): boolean {
+    const vh = this.__viewportH()
+    return vh > 0 && this.vScrollHeight > vh + 0.5
+  }
+
+  // 虚拟行内联样式。宽度不在这里算 —— 统一由 `--ce-list-picker-scroll-size`
+  // 驱动 CSS（见 style.scss），避免内联与样式表两处各算一遍、只改一处的老问题。
+  get virtualRowStyle(): string {
+    return `height:${this.rowHeight}px;padding-inline:var(--ce-spacing-md)`
   }
 
   //////////////////////////////////// computed
@@ -240,7 +258,7 @@ export class ListPicker extends Virtualized(AppearanceElem) {
           @select="${this.onSelect}" @mutate.child.debounce:100="${this.onListReady}" ?multiple="${this.multiple}">
             <div id="vpillar"></div>
             ${forEach(range(this.vCachedRows), (row, i) => i, (row, i) => h`
-              <ce-list-item hoverable appearance="pale" style="height:${this.rowHeight}px;padding-inline:var(--ce-spacing-md)">
+              <ce-list-item hoverable appearance="pale" style="${this.virtualRowStyle}">
                 <span class="ce-list-picker-label"></span>
                 <span class="ce-list-picker-check-icon" slot="append">
                   <ce-icon .svg="${Check}" size="lg"></ce-icon>
@@ -319,6 +337,13 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       this.updateV(size(this.filteredData), vh)
       this.lastOH = vh
     }
+    // 内容总高交给 scroller 算滚动几何（滑块高度 / 可用滚轮）。
+    // resetVirtualized 里的同一赋值挂在 `if (!this.container) return` 之后，
+    // 而 mounted 阶段 @query 还是 null → 那句永不执行，sHeight 会永久停在
+    // listHeight 兜底的 rowHeight*3，于是"初始就溢出的长列表"滑块高度为 0、
+    // 滚轮也被 `thumbVHeight < 1` 挡掉。这里 container 必然就绪，是可靠时机。
+    const contentH = size(this.filteredData) * (this.rowHeight + this.vRowGap)
+    if (contentH > 0 && contentH !== this.sHeight) this.sHeight = contentH
     if (!this.#isFirstReady) {
       this.#isFirstReady = true
       this.emit('ready')
@@ -450,11 +475,13 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     }, 100)
   }
   /**
-   * 滚动条实测状态同步：scroller 在 calcBounding 里算出真实可滚动距离 maxY，
-   * 内容溢出（maxY > 0）时滚动条条带占位，同时驱动轨道显隐与虚拟行预留宽度。
+   * 滚动条实测状态同步。不能用它回写 `showTrack`：
+   * 事件只在 calcBounding 时发出，虚拟列表首帧 pillar 尚未撑高 → maxY=0，
+   * 之后再无触发点，状态会永久错误。`showTrack` 是派生值，这里仅保留
+   * 一个兜底重排（尺寸可能刚变，触发一次渲染让条带占位重新计算）。
    */
-  onScrollChange(obj: { maxX: number; maxY: number }) {
-    this.showTrack = obj.maxY > 0
+  onScrollChange(_obj: { maxX: number; maxY: number }) {
+    this.forceUpdate()
   }
   resetVirtualized() {
     if (!this.container) return
@@ -480,13 +507,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
    * 列选择场景全是单选。已在视口内则保留当前滚动位置不动。
    */
   scrollSelectedIntoView() {
-    console.log("[SSIV] called", JSON.stringify({
-      selectedValue: this.selectedValue,
-      filteredLen: size(this.filteredData),
-      scrollerY: this.scroller?.y,
-      vh: this.__viewportH(),
-      dataLen: size(this.data),
-    }));
     if (!this.scroller) return
     const data: Option[] = isArray(this.filteredData)
       ? this.filteredData as Option[]

@@ -57,13 +57,14 @@ export class ContextMenu extends CompElem {
   }
 
   /**
-   * 原实现是 `updated(changed) { if (changed.itemList) … }`。
-   * compelem 0.31 起 `updated()` 只在 `forceUpdate()`（恒传 `{}`）里被调用，
-   * 响应式重渲染走 per-point effect、**不再经过它** ⇒ `changed` 永远是空对象
-   * ⇒ 外部换 items 后菜单内容不更新（`#init` 已是 true，`open()` 也不会再推一次）。
+   * 用 `@watch('itemList')` 同步菜单项。
    *
-   * 改为直接 `@watch('itemList')`：`itemList` 是 `@state`，编译器把它编成
-   * `rc.__s.itemList.value` 的 signal effect，写入即回调，语义与原意完全一致。
+   * `updated()` 只在 `forceUpdate()`（恒传 `{}`）里被调用，响应式重渲染走
+   * per-point effect、**不经过它** ⇒ `changed` 永远是空对象，外部换 items 后
+   * 菜单内容不会更新（`#init` 已是 true，`open()` 也不会再推一次）。
+   *
+   * `itemList` 是 `@state`，编译器把它编成 `rc.__s.itemList.value` 的 signal effect，
+   * 写入即回调。
    */
   @watch('itemList')
   onItemListChange(nv: Array<any>) {
@@ -153,9 +154,9 @@ export class ContextMenu extends CompElem {
   /**
    * 菜单打开期间才挂 document 监听，关掉即摘（AbortController 一次性全摘）。
    *
-   * 原实现把 `document.body` 的 mousedown 监听存在 `_bodyClick` 里、每次 `open()` 都
-   * `bind` 一个新函数覆写它 —— 旧引用就此丢失，连续打开 N 次会累积 N 个监听（只有
-   * 最后一个能被移除）。Esc 与滚轮则完全没有处理。
+   * 监听必须由 AbortController 统一持有：若把单个引用存在字段里、每次 `open()` 覆写，
+   * 旧引用会丢失，连续打开 N 次就累积 N 个监听（只有最后一个能移除）；
+   * 这里的监听集合还包含 Esc 与滚轮。
    */
   #bindDoc(): void {
     this.#unbindDoc();
@@ -176,7 +177,7 @@ export class ContextMenu extends CompElem {
     if (!(e instanceof MouseEvent)) return;
     let t = e.target as Node;
     let target = this.targetEl
-    // contains 不含自身：直接右键目标容器空白处时 t === target，旧写法会漏掉
+    // contains 不含自身：直接右键目标容器空白处时 t === target，必须显式比较
     if (!target || (t !== target && !target.contains(t))) {
       return;
     }

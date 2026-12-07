@@ -7,10 +7,18 @@ import { registerIcons, type IconFactory } from "./icons/registry";
 export * from './types/components';
 // API 词汇表（尺寸/语义色/事件名/slot 名），组件消费方做字面量联合校验用
 export { AppearanceSize, AppearanceSpace, ComponentEvent, ComponentSlot, SemanticColor } from "./constants";
+// 全局配置上下文（ce-config-provider 的 provide key，供自定义组件 inject）
+export { CONFIG_KEY, type ConfigContext } from "./config";
+export { ConfigProvider } from "./components/config/ConfigProvider";
 //components
 export { Calendar, type CalendarDay, type CalendarEvent } from "./components/datadisplay/calendar/Calendar";
+export { Carousel, type CarouselItem } from "./components/datadisplay/carousel/Carousel";
+export { Timeline } from "./components/datadisplay/timeline/Timeline";
+export { TimelineItem } from "./components/datadisplay/timeline/TimelineItem";
 export { CardGrid } from "./components/datadisplay/card-grid/CardGrid";
 export { CardGridBar } from "./components/datadisplay/card-grid/CardGridBar";
+export { Descriptions } from "./components/datadisplay/descriptions/Descriptions";
+export { DescriptionsItem } from "./components/datadisplay/descriptions/DescriptionsItem";
 export { Panel } from "./components/datadisplay/panel/Panel";
 export { PanelGroup } from "./components/datadisplay/panel/PanelGroup";
 export { Scroller } from "./components/datadisplay/scroller/Scroller";
@@ -41,6 +49,7 @@ export { Notification } from "./components/feedback/notification/Notification";
 export { ProgressCircular } from "./components/feedback/progress/ProgressCircular";
 export { ProgressLinear } from "./components/feedback/progress/ProgressLinear";
 export { Rate } from "./components/feedback/rate/Rate";
+export { Result } from "./components/feedback/result/Result";
 export { SkeletonLoader } from "./components/feedback/skeleton/SkeletonLoader";
 
 export { Card } from "./components/datadisplay/card/Card";
@@ -75,6 +84,7 @@ export { ListHeader } from "./components/layout/list/ListHeader";
 export { ListItem } from "./components/layout/list/ListItem";
 export { LoopList } from "./components/layout/list/LoopList";
 export { Spacer } from "./components/layout/spacer/Spacer";
+export { Stack } from "./components/layout/stack/Stack";
 
 export { Col } from "./components/layout/grid/Col";
 export { Grid } from "./components/layout/grid/Grid";
@@ -95,6 +105,8 @@ export { Tabs } from "./components/nav/tabs/Tabs";
 export { Checkbox } from "./components/form/checkbox/Checkbox";
 export { CheckboxGroup } from "./components/form/checkbox/CheckboxGroup";
 export { Combobox } from "./components/form/combobox/Combobox";
+export { Mentions, type MentionOption } from "./components/form/mentions/Mentions";
+export { Transfer, type TransferItem } from "./components/form/transfer/Transfer";
 export { Form } from "./components/form/Form";
 export { FormItem } from "./components/form/FormItem";
 export { Input } from "./components/form/input/Input";
@@ -146,6 +158,7 @@ export { Tooltip } from "./components/overlays/tooltip/Tooltip";
 
 export { Heading } from "./components/text/heading/Heading";
 export { Highlight } from "./components/text/highlight/Highlight";
+export { Text } from "./components/text/text/Text";
 
 export * from "./directives/a11y/Activatable";
 export * from "./directives/ripples/Ripples";
@@ -163,12 +176,6 @@ export * from "./utils/utils";
 // 可选导航能力：组件 `to` 属性由宿主注册的导航器处理，库本身不依赖任何路由实现
 export { NAVIGATION_KEY, getNavigatorSource, navigateTo, setNavigator } from "./utils/navigation";
 export type { Navigator, NavigatorSource } from "./utils/navigation";
-
-(() => {
-    setDefaults({
-        css: [resetStyleSheet, appearanceStyleSheet]
-    })
-})()
 
 let IconSets: Record<string, string> = {}
 /**

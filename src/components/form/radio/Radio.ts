@@ -42,6 +42,11 @@ export class Radio extends FormControl {
 
   @query('input')
   input: HTMLInputElement;
+
+  /** FACE：仅选中时提交 value */
+  get formValue(): any {
+    return this.input?.checked ? this.value : null
+  }
   @query('.ce-form-radio-label>ce-card')
   cardEl: Card;
 

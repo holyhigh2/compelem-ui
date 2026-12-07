@@ -5,6 +5,7 @@ import { IColorable } from "../interfaces/IColorable";
 import { ILoadable } from "../interfaces/ILoadable";
 import { ColorHelper } from "../utils/color";
 import { AppearanceSize, AppearanceSpace } from "../constants";
+import { CONFIG_KEY, EMPTY_CONFIG } from "../config";
 
 export const CONTROL_SIZE_TOKENS: Record<AppearanceSize, { font: string; height: string }> = {
     [AppearanceSize.XS]: { font: "var(--ce-font-xs)", height: "var(--ce-control-h-xs)" },
@@ -142,6 +143,20 @@ export class AppearanceElem extends CompElem implements ILoadable, IColorable, I
 
     //外观是否启用hover交互
     @prop({ type: Boolean }) hoverable = false;
+
+    /** 全局配置（ce-config-provider），惰性解析，无提供者时为 EMPTY_CONFIG */
+    #config = this.inject(CONFIG_KEY, EMPTY_CONFIG);
+
+    /////////////////////////////////// lifecycle
+    propsReady(props: Record<string, any>): void {
+        super.propsReady(props);
+        const cfg = this.#config.value;
+        if (!cfg) return;
+        // 提供者只作为默认值：显式传了不同的 size / 打开的 disabled 则不覆盖。
+        // 注意框架初始化会把默认值反射成属性，不能用 hasAttribute 判断"是否显式设置"。
+        if (cfg.size && props.size === AppearanceSize.MD) this.updateProps({ size: cfg.size });
+        if (cfg.disabled && !props.disabled) this.updateProps({ disabled: true });
+    }
 
     /////////////////////////////////// watches
     @watch("size", { immediate: true })

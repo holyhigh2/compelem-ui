@@ -2,10 +2,11 @@
 @use "../../../css/utils";
 
 :host {
-  --ce-tag-fs: var(--ce-font-sm);
+  // 默认档 = md（与 Tag.ts 的 size 默认值一致），无 size 属性时按此渲染
+  --ce-tag-fs: var(--ce-font-md);
   --ce-tag-h: 1.7em;
-  --ce-tag-px: .6875em; // 默认档 = sm
-  --ce-tag-gap: .1875em;
+  --ce-tag-px: .75em;
+  --ce-tag-gap: .25em;
   --ce-tag-dot-size: 6px;
 }
 

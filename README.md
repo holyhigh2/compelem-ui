@@ -1,11 +1,11 @@
 # compelem-ui
 
-A Web Components UI library built on [compelem](https://www.npmjs.com/package/compelem), [myfx](https://www.npmjs.com/package/myfx) and [uiik](https://www.npmjs.com/package/uiik). 109 components, Shadow DOM encapsulated, no framework runtime required.
+A Web Components UI library built on [compelem](https://www.npmjs.com/package/compelem), [myfx](https://www.npmjs.com/package/myfx) and [uiik](https://www.npmjs.com/package/uiik). 120 components, Shadow DOM encapsulated, no framework runtime required.
 
 ## Features
 
 - **Web Components** — every component is a custom element; works with React / Vue / Svelte / plain HTML.
-- **109 components** — data display (`ce-table`, `ce-tree`, `ce-card-grid`, `ce-editable` …), form (`ce-tree-picker`, `ce-cascader`, `ce-upload`), navigation (`ce-steps`, `ce-breadcrumb`), overlays, feedback, layout.
+- **120 components** — data display (`ce-table`, `ce-tree`, `ce-card-grid`, `ce-editable` …), form (`ce-tree-picker`, `ce-cascader`, `ce-upload`), navigation (`ce-steps`, `ce-breadcrumb`), overlays, feedback, layout.
 - **Per-component entries** — `import 'compelem-ui/ce-button'` loads only that component (~9 KB gzip).
 - **Themeable** — one CSS file of design tokens (`--ce-color-*`, `--ce-round-*`, `--ce-font-*`) drives all components.
 
@@ -50,10 +50,11 @@ await exportTableExcel(table, { fileName: '库存明细' })
 
 ### Recommended: per-component entry
 
-Importing a component subpath **registers its tag** as a side effect — no extra call needed.
+Importing a component subpath **registers its tag** as a side effect — no extra call needed. Subpath entries are self-sufficient: if a component renders other `ce-*` tags internally (e.g. `ce-transfer` → `ce-checkbox`, `ce-table` → `ce-menu`), those entries are pulled in and registered too.
 
 ```js
 import 'compelem-ui/index.css'   // design tokens + reset
+import 'compelem-ui/theme'       // default shadow-root stylesheets
 import 'compelem-ui/ce-button'   // registers <ce-button>
 
 document.body.innerHTML = '<ce-button appearance="primary">Click</ce-button>'
@@ -65,12 +66,28 @@ Get the class if you need to extend it:
 import { Button } from 'compelem-ui/ce-button'
 ```
 
+### Auto-import in an HTML entry
+
+`compelem-ui/resolver` maps the `ce-*` tags used in an HTML entry to their self-registering subpath imports, so you don't hand-maintain an import list:
+
+```ts
+// vite.config.ts
+import { compelemUi } from 'compelem-ui/resolver'
+
+export default {
+  plugins: [compelemUi()] // injects `import 'compelem-ui/ce-<tag>'` for every used tag
+}
+```
+
+It only handles HTML entries (`transformIndexHtml`). Vue / Svelte / JSX templates are compiled by their own compilers, so import the subpaths (or `compelem-ui/register`) in the app entry instead.
+
 ### Register everything at once
 
-`compelem-ui/register` exports every class and registers all 109 tags as a side effect. It is a single file and is not tree-shakable — use it for quick integration or local debugging:
+`compelem-ui/register` exports every class and registers all 120 tags as a side effect. It is a single file and is not tree-shakable — use it for quick integration or local debugging:
 
 ```js
 import 'compelem-ui/index.css'
+import 'compelem-ui/theme'
 import 'compelem-ui/register'
 ```
 
@@ -82,7 +99,7 @@ For production, prefer per-component entries so only the components you use are 
 import { Button } from 'compelem-ui'
 ```
 
-The root entry exports every class but **does not register any tag**. Call `defineComponents()` (or `defineComponentsSubset([...])`) from `compelem` once after importing the classes you use. With Vite / Rollup / esbuild, unused classes are tree-shaken (measured: a Button-only bundle is ~48 KB raw / ~12 KB gzip); for guaranteed minimal output or strict control, use subpath imports.
+The root entry exports every class but **does not register any tag**. Call `defineComponents()` (or `defineComponentsSubset([...])`) from `compelem` once after importing the classes you use. The package declares a `sideEffects` allowlist, so unused classes are dropped by Vite / Rollup / webpack; for guaranteed minimal output or strict control, use subpath imports. Global default styles are now explicit: `import 'compelem-ui/theme'`.
 
 ### Importing from a path
 
@@ -90,11 +107,20 @@ The root entry exports every class but **does not register any tag**. Call `defi
 |---|---|
 | `compelem-ui` | all classes + helpers (no registration) |
 | `compelem-ui/register` | all classes + registers all tags (single file, not tree-shakable) |
-| `compelem-ui/ce-<tag>` | one component + registers it |
+| `compelem-ui/theme` | sets compelem default stylesheets (reset + appearance) |
+| `compelem-ui/ce-<tag>` | one component + registers it, plus the entries of `ce-*` tags it renders internally |
 | `compelem-ui/icons` | built-in SVG icon factories |
+| `compelem-ui/resolver` | build-time helper: `ce-*` tag → subpath import (Vite plugin) |
 | `compelem-ui/index.css` | design tokens, reset, base styles |
 
 ## Theming
+
+Import both `index.css` (tokens + reset for light DOM) and `theme` (default stylesheets injected into shadow roots):
+
+```js
+import 'compelem-ui/index.css'
+import 'compelem-ui/theme'
+```
 
 All visual tokens are CSS custom properties on `:root`. Override them after importing `index.css`:
 
@@ -140,7 +166,7 @@ For a single step, pass the target directly, e.g. `node scripts/gen.mjs types`,
 ### Build output (`dist/`)
 
 - `compelem-ui.es.js` — root entry (re-exports only)
-- `ce-<tag>.es.js` — 109 per-component self-registering entries
+- `ce-<tag>.es.js` — 120 per-component self-registering entries
 - `icons.es.js` — icon factories
 - `index.css` — design tokens + reset (must be imported explicitly)
 - `index.d.ts`, `entries/ce-<tag>.d.ts` — TypeScript declarations

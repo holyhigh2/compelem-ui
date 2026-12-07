@@ -462,7 +462,7 @@
   display: inline-flex;
   align-items: center;
 
-  // 尺寸走 token：默认 1em = 行字号（旧行为）；需要与设计稿对齐时由消费方设具体 px，
+  // 尺寸走 token：默认 1em = 行字号；需要与设计稿对齐时由消费方设具体 px，
   // 不必再传一段带内联样式的 SVG 字符串进来。
   svg {
     width: var(--menu-check-size, 1em);

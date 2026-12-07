@@ -86,6 +86,129 @@ describe('ce-select 折叠态取值', () => {
     // emit 会把 target 写进 detail，只断言契约字段
     expect(changes.map(c => [c.label, c.value])).toEqual([['', '']])
   })
+
+  it('clearable + readonly：内部清空按钮可清空 Select', async () => {
+    const el = native(`<ce-select clearable value="a"></ce-select>`)
+    el.updateProps({ data: DATA })
+    await flush()
+    const changes: any[] = []
+    el.addEventListener('change', (e: any) => { if (e.detail) changes.push(e.detail) })
+    const inputTag = el.shadowRoot!.querySelector('ce-input-tag') as any
+    expect(inputTag.readonly).toBe(true)
+    inputTag.onClear()
+    await flush()
+    expect(el.value).toBe('')
+    expect(changes.map(c => [c.label, c.value])).toEqual([['', '']])
+  })
+})
+
+describe('ce-select 候选面板', () => {
+  afterEach(() => { document.body.innerHTML = '' })
+
+  const open = async (el: any) => {
+    el.onMouseDown({ button: 0 })
+    await flush()
+    return el.shadowRoot!.querySelector('.ce-picker-panel')
+  }
+  const fire = (el: any, key: string) => {
+    el.shadowRoot!.querySelector('.ce-form-select')
+      .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  }
+  const GROUPED = {
+    前端: [{ value: 'js', label: 'JS' }, { value: 'ts', label: 'TS' }],
+    后端: [{ value: 'go', label: 'Go' }],
+  }
+
+  it('面板与输入框同树，分组渲染为 role=group，不再经 overlay', async () => {
+    const el = native('<ce-select value="ts"></ce-select>')
+    el.updateProps({ data: GROUPED })
+    await flush()
+    const panel = await open(el)
+    expect(panel).toBeTruthy()
+    expect(panel.getAttribute('role')).toBe('listbox')
+    expect(el.shadowRoot.querySelector('ce-overlay')).toBeNull()
+    const groups = [...panel.querySelectorAll('[role=group]')]
+    expect(groups.length).toBe(2)
+    expect(panel.querySelector('#' + CSS.escape(groups[0].getAttribute('aria-labelledby')!))).toBeTruthy()
+    const opts = [...panel.querySelectorAll('[role=option]')]
+    expect(opts.length).toBe(3)
+    expect(opts[1].getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('打开时高亮当前选中项；无选中或选中项禁用时落首个可选项', async () => {
+    const activeText = (el: any) => {
+      const id = el.panel.activeId
+      return id ? el.shadowRoot.querySelector('#' + CSS.escape(id))?.textContent.trim() : null
+    }
+    const el = native('<ce-select value="go"></ce-select>')
+    el.updateProps({ data: GROUPED })
+    await flush()
+    await open(el)
+    expect(activeText(el)).toBe('Go')
+
+    document.body.innerHTML = ''
+    const el2 = native('<ce-select></ce-select>')
+    el2.updateProps({ data: { 组: [{ value: 'x', label: 'X', disabled: true }, { value: 'y', label: 'Y' }] } })
+    await flush()
+    await open(el2)
+    expect(activeText(el2)).toBe('Y')
+  })
+
+  it('方向键只走可选项（跳过组头），Enter 选中并关闭', async () => {
+    const el = native('<ce-select value="js"></ce-select>')
+    el.updateProps({ data: GROUPED })
+    await flush()
+    await open(el)
+    const activeText = () => {
+      const id = el.panel.activeId
+      return id ? el.shadowRoot.querySelector('#' + CSS.escape(id))?.textContent.trim() : null
+    }
+    expect(activeText()).toBe('JS')
+    fire(el, 'ArrowDown')
+    await flush()
+    expect(activeText()).toBe('TS')
+    fire(el, 'ArrowDown')
+    await flush()
+    // 跨过「后端」组头直接到 Go
+    expect(activeText()).toBe('Go')
+    fire(el, 'Enter')
+    await flush()
+    expect(el.value).toBe('go')
+    expect(el.selectLabel).toBe('Go')
+    expect(el.shadowRoot.querySelector('.ce-picker-panel')).toBeNull()
+  })
+
+  it('多选点击累积且不关闭，再点同一项取消', async () => {
+    const el = native('<ce-select multiple></ce-select>')
+    el.updateProps({ data: [{ value: 'a', label: '甲' }, { value: 'b', label: '乙' }], value: ['a'] })
+    await flush()
+    const panel = await open(el)
+    const opts = [...panel.querySelectorAll('[role=option]')]
+    expect(opts[0].getAttribute('aria-selected')).toBe('true')
+    opts[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flush()
+    expect(el.value).toEqual(['a', 'b'])
+    expect(el.selectLabel).toEqual(['甲', '乙'])
+    expect(el.shadowRoot.querySelector('.ce-picker-panel')).toBeTruthy()
+    opts[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flush()
+    expect(el.value).toEqual(['b'])
+  })
+
+  it('filterable 时面板内搜索框过滤候选，组内无命中整组消失', async () => {
+    const el = native('<ce-select filterable></ce-select>')
+    el.updateProps({ data: GROUPED })
+    await flush()
+    const panel = await open(el)
+    const input = panel.querySelector('.ce-select-panel__filter ce-input')
+    expect(input).toBeTruthy()
+    el.filterValue = 'o'
+    await flush()
+    const opts = [...el.shadowRoot.querySelectorAll('.ce-picker-panel [role=option]')]
+    expect(opts.map(o => o.textContent.trim())).toEqual(['Go'])
+    const groups = [...el.shadowRoot.querySelectorAll('.ce-picker-panel [role=group]')]
+    expect(groups.length).toBe(1)
+  })
 })
 
 describe('ce-select 无障碍语义', () => {
@@ -122,5 +245,31 @@ describe('ce-select 无障碍语义', () => {
     el.updateProps({ data: DATA })
     await flush()
     expect(deepInput(el).getAttribute('aria-disabled')).toBe('true')
+  })
+})
+
+describe('ce-select 面板宽度', () => {
+  afterEach(() => { document.body.innerHTML = '' })
+
+  it('字符串数字 max-width 生成带 px 的 clamp', async () => {
+    const el = mount(`<ce-select max-width="240"></ce-select>`)
+    el.updateProps({ data: DATA })
+    await flush()
+    const css = el.panelWidthCss as string
+    expect(css).toMatch(/^clamp\(\d+px, \d+px, 240px\)$/)
+  })
+
+  it('字符串数字 panelWidth 生成带 px 的宽度', async () => {
+    const el = mount(`<ce-select></ce-select>`)
+    el.updateProps({ data: DATA, panelWidth: '240' })
+    await flush()
+    expect(el.panelWidthCss).toBe('240px')
+  })
+
+  it('带单位字符串保留原样', async () => {
+    const el = mount(`<ce-select></ce-select>`)
+    el.updateProps({ data: DATA, panelWidth: '20rem' })
+    await flush()
+    expect(el.panelWidthCss).toBe('20rem')
   })
 })

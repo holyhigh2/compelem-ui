@@ -316,7 +316,9 @@ export class CardGrid extends FieldContainer(CompElem) {
     this.emit('scrollend')
   }
   onCardClick(e: MouseEvent) {
-    let t = e.currentTarget as HTMLElement
+    // 事件委托后 currentTarget 是 shadowRoot，卡片要从 target 向上找
+    let t = (e.target as Element)?.closest('[data-row-key]') as HTMLElement | null
+    if (!t) return
     let key = t.getAttribute('data-row-key') ?? ''
 
     let data = find(this.innerData, x => x && (x[this.rowKey] == key))

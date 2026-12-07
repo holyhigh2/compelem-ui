@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getLocale, getMessages, setLocale, t } from '../src/locale'
+import { Text } from '../src/components/text/text/Text'
+import { flush } from './helpers'
+
+if (!customElements.get('ce-text')) customElements.define('ce-text', Text)
 
 beforeEach(() => {
   setLocale('zh-CN')
@@ -36,5 +40,24 @@ describe('locale', () => {
     const zhKeys = Object.keys(getMessages('zh-CN')).sort()
     const enKeys = Object.keys(getMessages('en-US')).sort()
     expect(enKeys).toEqual(zhKeys)
+  })
+
+  /**
+   * locale 是模块级状态，模板里的 t() 必须建立响应式依赖，
+   * 否则 setLocale 后已挂载组件会一直停留在旧语言。
+   */
+  it('切换语言后已挂载组件自动重渲染', async () => {
+    document.body.innerHTML = ''
+    const el = document.createElement('ce-text') as any
+    el.setAttribute('copyable', '')
+    document.body.append(el)
+    await flush()
+
+    const copyLabel = () => el.shadowRoot!.querySelector('[part="copy"]')!.getAttribute('aria-label')
+    expect(copyLabel()).toBe('复制')
+
+    setLocale('en-US')
+    await flush()
+    expect(copyLabel()).toBe('Copy')
   })
 })

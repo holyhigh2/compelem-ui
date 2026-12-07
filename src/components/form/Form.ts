@@ -145,6 +145,8 @@ export class Form extends CompElem {
   }
   //用于formItem调用
   _addToForm(item: FormItem) {
+    // 幂等：重连/搬家可能让 item 再次登记，重复 push 会让 validate/reset 跑两遍
+    if (this.formItems.includes(item)) return
     this.formItems.push(item)
     // 新 item 加入时，如果 form 已有 model（含 watch 立即执行或外部设置），补一次写入
     if (isObject(this.formModel) && item.control) {

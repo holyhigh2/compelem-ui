@@ -97,9 +97,10 @@ describe('UI 审计修复 - Tag 档位语义', () => {
     expect(css).toMatch(/\.ce-tag-content\s*\{[^}]*line-height:\s*var\(--ce-lineh-sm/)
   })
 
-  it('默认档是 sm，裸标签保持 14px', () => {
+  it('默认档是 md（正文 16px），紧凑标签显式写 sm', () => {
     const ts = readFileSync(resolve(process.cwd(), 'src/components/datadisplay/tag/Tag.ts'), 'utf8')
-    expect(ts).toMatch(/size\s*=\s*AppearanceSize\.SM/)
+    expect(ts).toMatch(/size\s*=\s*AppearanceSize\.MD/)
+    expect(css).toMatch(/:host\s*\{[^}]*--ce-tag-fs:\s*var\(--ce-font-md\)/)
   })
 })
 

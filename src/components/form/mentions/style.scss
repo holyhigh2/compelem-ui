@@ -1,0 +1,24 @@
+.ce-mentions {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.ce-mentions__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(var(--ce-font-base) * 5);
+  padding: var(--ce-spacing-sm);
+  border: var(--ce-border-sm) solid var(--ce-color-border);
+  border-radius: var(--ce-round-md);
+  background: var(--ce-color-bg);
+  color: var(--ce-color-text);
+  font: inherit;
+  font-size: var(--ce-font-md);
+  resize: vertical;
+}
+
+.ce-mentions__input:focus-visible {
+  outline: var(--ce-border-md) solid var(--ce-color-border-active);
+  outline-offset: 0;
+}

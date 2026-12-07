@@ -1,11 +1,13 @@
-import { bind, classes, computed, createRef, csscope, Csscope, emits, h, html, ifElse, ifTrue, model, prop, query, QueryCache, show, slot, state, styles, tag, Template, watch } from "compelem";
-import { each, find, isArray, isBlank, isEmpty, isNumeric, isObject, isString, kebabCase, size, slice, toString, concat, get, map, values } from "myfx";
+import { bind, classes, computed, csscope, Csscope, emits, forEach, h, html, ifElse, ifTrue, prop, query, QueryCache, show, slot, state, tag, Template, watch } from "compelem";
+import { each, find, isArray, isBlank, isEmpty, isNumeric, isObject, isString, kebabCase, slice, size, toString } from "myfx";
 import { ControlBox } from "../../../base/ControlBox";
-import { ChevronDown } from "../../../icons/icons";
-import { Overlay } from "../../overlays/overlay/Overlay";
-import { ListPicker } from "../../picker/listpicker/ListPicker";
+import { Check, ChevronDown } from "../../../icons/icons";
+import { PickerOption, PickerPanel, PickerRow } from "../../picker/picker-panel/PickerPanel";
+import { filterPickerRows, toPickerRows } from "../../picker/picker-panel/rows";
+import { computePopupRect } from "../../picker/picker-panel/position";
 import { InputTag } from "../input/InputTag";
 import { nodesToHTML } from "../../../utils/utils";
+import panelStyle from "../../picker/picker-panel/panel.scss?tmpl";
 import formStyle from "../style.scss?tmpl";
 import style from "./style.scss?tmpl";
 
@@ -22,6 +24,7 @@ function measureCtx(): CanvasRenderingContext2D | null {
 function rootFontSize(): number {
   return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 }
+let seq = 0
 
 /**
  * 下拉选择框，支持多选（仅逗号分隔）
@@ -38,7 +41,7 @@ function rootFontSize(): number {
  *  panelWidth {number|string} 弹出列表宽度，与选择框宽度相互独立；不设置时按内容自适应（clamp(内容宽度, minWidth, maxWidth)）
  *  loading {boolean} 显示加载状态
  *  collapse-items {number} 折叠选项，在显示项超过数字后仅显示计数。小于1时无效，默认0
- *  
+ *
  *  value {string|string[]} model属性，受控
  * @events
  *  change({label,value})
@@ -59,15 +62,11 @@ export class Select extends ControlBox {
   @query('ce-input-tag', QueryCache.ONCE)
   input: InputTag
 
-  @query('ce-overlay', QueryCache.ONCE)
-  list: Overlay;
+  @query('.ce-picker-panel__viewport')
+  viewportEl: HTMLElement
 
-  @query('.ce-form-select slot')
-  slotEl: HTMLSlotElement;
-
-  selectPanel = createRef<ListPicker>()
   //////////////////////////////////// props
-  @prop({ type: Array }) data: Array<Record<string, any>> = [];
+  @prop({ type: [Array, Object] }) data: Array<Record<string, any>> | Record<string, Array<Record<string, any>>> = [];
   @prop clearable = false;
   @prop tags = false;
   @prop multiple = false;
@@ -78,7 +77,7 @@ export class Select extends ControlBox {
   /**
    * 下拉面板最小宽度。取一个能保证最短选项显示全的下限即可（默认 100px），
    * 不应跟随输入框宽度 —— 否则输入框被 flex 拉伸或被 tags 撑宽时，
-   * 面板会被撑出大片透明命中死区、遮挡相邻控件（详见工作日志 2026-11-19）。
+   * 面板会被撑出大片透明命中死区、遮挡相邻控件。
    */
   @prop({ type: [Number, String] }) minWidth: number | string = 100;
   /**
@@ -94,9 +93,6 @@ export class Select extends ControlBox {
   @prop collapseItems = 0
   /**
    * 打开期间是否跟随触发元素滚动 / 窗口缩放实时重算位置，默认跟随。
-   *
-   * 设为 `false` 时面板停在打开时的那一点（`position: fixed`），页面滚动后与触发框
-   * 分离 —— 需要"面板钉住不动"的场景（比如滚动做对比）才用，常规都保持默认。
    */
   @prop follow = true
 
@@ -104,42 +100,52 @@ export class Select extends ControlBox {
   @state opened = false
   @state __plusCount: number = 0;
   @state __r = 0
+  /** 面板内搜索框的关键字（filterable 时生效） */
+  @state filterValue = ''
+  /** 面板 fixed 定位的内联样式 */
+  @state popupStyle = ''
+  /** 默认插槽里的 option / optgroup 被解析成的行 */
+  @state slotRows: PickerRow[] = []
+
+  /** 候选面板内核：行模型、索引、键盘、虚拟化窗口都由它负责 */
+  readonly panel = new PickerPanel({
+    idPrefix: `ce-select-${++seq}`,
+    requestUpdate: () => this.forceUpdate(),
+  })
 
   @csscope(Csscope.INNER)
   static get css() {
-    return [formStyle, style];
+    return [formStyle, style, panelStyle];
   }
 
   /////////////////////////////////// watches
   @watch('data', { deep: true })
   watchData(nv: any, ov: any) {
+    this.syncRows()
     this.calcInitValue()
   }
   @watch('value')
   watchValue(nv: any, ov: any) {
     if (!isObject(nv) && nv === ov) return;
-    if (!this.selectPanel.current) {
-      // 弹出面板尚未创建（firstPopup=false，从未展开过下拉）时没有 ListPicker
-      // 可取 label。
-      // 回退到 calcInitValue()：它直接查 this.data，不依赖面板。
-      this.calcInitValue()
-      return
-    }
-
-    if (this.multiple) {
-      this.selectLabel = [...this.selectPanel.current.selectLabelAry]
-      this.__r = Math.random()
-    } else {
-      this.selectLabel = this.selectPanel.current.getLabel(nv)!
-    }
+    this.calcInitValue()
   }
+  @watch('filterValue')
+  watchFilter() {
+    this.panel.activeIndex = 0
+    this.syncRows()
+  }
+  @watch(['multiple', 'limit'], { immediate: true })
+  watchMulti() {
+    this.syncRows()
+  }
+
   /**
    * 内容自然宽度：用 canvas 量出最长选项文本宽度，再加勾选图标 + 左右内距的 buffer。
    */
   @computed
   get contentWidth(): number {
     let textW = 0
-    const labels = (this.data || []).map((o: any) => toString(o?.label ?? ''))
+    const labels = this.sourceRows.map((row: any) => row.type === 'option' ? toString(row.option.label ?? '') : '')
     if (labels.length) {
       const ctx = measureCtx()
       if (ctx) {
@@ -159,31 +165,77 @@ export class Select extends ControlBox {
    * 面板最终宽度 = clamp(内容宽度, minWidth, maxWidth)，取整为 px。
    * maxWidth 默认 '100%'——此时不封顶（跟随内容）；传数值或带单位字符串才封顶。
    */
+  /** 面板最小宽度（px）：filterable 时面板里要放搜索框，太窄不利于输入 */
+  get minPanelWidth(): number {
+    const base = this.px(this.minWidth, 100)
+    return this.filterable ? Math.max(base, 200) : base
+  }
+
   @computed
   get panelWidthCss(): string {
-    // 显式指定面板宽度时直接采用，不再由内容/选择框宽度推导
+    // attribute 传来的数字是字符串，必须补 px；带单位字符串（rem/vw/%）原样保留
     if (!isBlank(this.panelWidth)) {
-      return typeof this.panelWidth === 'number' ? `${this.panelWidth}px` : this.panelWidth
+      return isNumeric(this.panelWidth) ? `${this.px(this.panelWidth, 0)}px` : toString(this.panelWidth)
     }
     const w = `${this.contentWidth}px`
-    const min = isBlank(this.minWidth)
-      ? ''
-      : typeof this.minWidth === 'number' ? `${this.minWidth}px` : this.minWidth
+    const min = `${this.minPanelWidth}px`
     // '100%' / 空值视为不封顶；数值与带单位字符串才裁上限
     if (!isBlank(this.maxWidth) && this.maxWidth !== '100%') {
-      const max = typeof this.maxWidth === 'number' ? `${this.maxWidth}px` : this.maxWidth
-      return min ? `clamp(${min}, ${w}, ${max})` : `min(${w}, ${max})`
+      const max = isNumeric(this.maxWidth) ? `${this.px(this.maxWidth, 0)}px` : toString(this.maxWidth)
+      return `clamp(${min}, ${w}, ${max})`
     }
-    return min ? `max(${w}, ${min})` : w
+    return `max(${w}, ${min})`
   }
-  @computed
+
+  /** 面板宽度估算值（px），只用于定位时的水平收敛 */
+  get estWidth(): number {
+    let w = Math.max(this.contentWidth, this.minPanelWidth)
+    if (!isBlank(this.maxWidth) && this.maxWidth !== '100%') {
+      const max = this.px(this.maxWidth, w)
+      if (max > 0) w = Math.min(w, max)
+    }
+    return Math.max(w, 100)
+  }
+
   get collapseValue() {
     this.__r;
+    const labels: string[] = isArray(this.selectLabel)
+      ? this.selectLabel
+      : (isBlank(this.selectLabel) ? [] : [toString(this.selectLabel)])
     if (this.collapseItems > 0) {
-      this.__plusCount = size(this.selectPanel.current?.selectLabelAry ?? []) - this.collapseItems
-      return slice(this.selectPanel.current?.selectLabelAry ?? [], 0, this.collapseItems)
+      this.__plusCount = size(labels) - this.collapseItems
+      return slice(labels, 0, this.collapseItems)
     }
-    return this.selectPanel.current?.selectLabelAry ?? []
+    return labels
+  }
+
+  /** 选项行高（数值 px）：自定义两行项更高，虚拟化必须与 CSS 保持一致 */
+  get optionRowHeight(): number {
+    return (this.slotHooks?.option ? 2.75 : 2) * rootFontSize()
+  }
+
+  get groupRowHeight(): number {
+    return Math.round(rootFontSize() * 1.75)
+  }
+
+  /** 面板数据源：data 优先，否则用默认插槽里的 option / optgroup */
+  get sourceRows(): PickerRow[] {
+    if (!isEmpty(this.data)) return toPickerRows(this.data as any)
+    return this.slotRows
+  }
+
+  /** 当前渲染窗口内的行，模板友好形态（避免在模板里做联合类型判别） */
+  get panelRows(): any[] {
+    return this.panel.window.map(row => row.type === 'group'
+      ? { key: row.key, group: row.label, gid: this.panel.groupId(row.key), id: '', index: -1, option: null }
+      : {
+        key: row.key,
+        group: '',
+        gid: '',
+        id: this.panel.optionId(row.index as number),
+        index: row.index as number,
+        option: row.option,
+      })
   }
 
   /**
@@ -197,24 +249,15 @@ export class Select extends ControlBox {
   }
 
   //////////////////////////////////// lifecycles
-  constructor() {
-    super();
-  }
-
   mounted(): void {
-    //init
     setTimeout(() => {
-      if (this.value != null && isEmpty(this.selectLabel)) {
-        // this.watchValue(this.value, undefined)
-        this.calcInitValue()
-      }
+      this.calcInitValue()
     }, 0);
+    this.syncRows()
     if (this.input && !this.input.slotHooks['default']) {
       this.input.slotHooks['default'] = (v: string, _i: number, onClose: () => void) => {
         if (this.multiple) {
           // 多选：以 <ce-tag> 芯片形式呈现选中项（保留 tag 样式）。
-          // 此前非 tags 多选直接返回纯文本导致“选中 tag 样式丢失/塌缩”。
-          // 芯片在固定高输入框内，走紧凑密度（--ce-tag-h 覆盖），不占 size 档位。
           return h`<ce-tag style="--ce-tag-h:1.5em" ?closable="${this.tags}" @close="${onClose}">${v}</ce-tag>`
         }
         return h`${v}`
@@ -222,58 +265,73 @@ export class Select extends ControlBox {
       this.input.forceUpdate()
     }
   }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.unbindPanel();
+  }
+
   slotChange(slot: HTMLSlotElement, name: string): void {
-    let els = slot.assignedElements({ flatten: true });
-
-    if (els.length > 0 && this.selectPanel.current) {
-      this.selectPanel.current!.innerHTML = ''
-      this.selectPanel.current?.append(...els)
-    }
-
+    this.buildSlotRows(slot)
     this.calcInitValue()
   }
+
+  /** 把默认插槽里的 option / optgroup 解析成行；optgroup 变成组头 + 组内选项 */
+  buildSlotRows(slot: HTMLSlotElement): void {
+    const els = slot?.assignedElements?.({ flatten: true }) ?? this.slots.default ?? []
+    const rows: PickerRow[] = []
+    each(els, (el: Element) => {
+      if (!el) return
+      if (el.tagName === 'OPTGROUP') {
+        const label = el.getAttribute('label') ?? ''
+        const options = Array.from(el.querySelectorAll('option'))
+        if (!options.length) return
+        rows.push({ type: 'group', label, key: `g-${label}` })
+        options.forEach((op, i) => rows.push({
+          type: 'option',
+          option: { value: op.getAttribute('value') ?? op.textContent ?? '', label: op.textContent ?? '', disabled: op.disabled },
+          key: `o-${label}-${i}`,
+        }))
+      } else if (el.tagName === 'OPTION') {
+        const op = el as HTMLOptionElement
+        rows.push({
+          type: 'option',
+          option: { value: op.getAttribute('value') ?? op.textContent ?? '', label: op.textContent ?? '', disabled: op.disabled },
+          key: `o-${rows.length}`,
+        })
+      }
+    })
+    this.slotRows = rows
+    this.syncRows()
+  }
+
   calcInitValue() {
-    //计算初值
     if (this.value === undefined || this.value === null) {
       this.selectLabel = ''
       return
     }
-
+    const labels = this.labelsOf(this.multiple
+      ? (isArray(this.value) ? this.value : [this.value])
+      : [this.value])
     if (this.multiple) {
-      // value 是数组（多选）,按 data 或 slots.default 收集对应的 label 列表
-      const values = (Array.isArray(this.value) ? this.value : [this.value]) as string[];
-      const labels: string[] = [];
-      if (!isEmpty(this.data)) {
-        each(this.data, (item: any) => {
-          if (values.includes(item.value)) labels.push(item.label ?? String(item.value))
-        })
-      } else if (!isEmpty(this.slots.default)) {
-        each(this.slots.default, (el: Element) => {
-          const v = el.getAttribute('value');
-          if (v != null && values.includes(v)) labels.push(el.textContent ?? '')
-        })
-      }
       this.selectLabel = labels
       return
     }
-
-    // 单选:保留原逻辑
-    if (!isEmpty(this.data)) {
-      each(this.data, (item: any) => {
-        if (item.value == this.value) {
-          this.selectLabel = item.label ?? ''
-          return false
-        }
-      })
-    } else if (!isEmpty(this.slots.default)) {
-      each(this.slots.default, (el: Element) => {
-        if (el.getAttribute('value') == this.value) {
-          this.selectLabel = el.textContent ?? ''
-          return false
-        }
-      })
-    }
+    const first = labels[0]
+    if (first != null) this.selectLabel = first
   }
+
+  /** value → label：按行模型查，data 与插槽两种来源共用一套 */
+  labelsOf(values: any[]): string[] {
+    const rows = this.sourceRows
+    const out: string[] = []
+    each(values, (v: any) => {
+      const hit: any = find(rows, (row: any) => row.type === 'option' && toString(row.option.value) === toString(v))
+      if (hit) out.push(hit.option.label)
+    })
+    return out
+  }
+
   // 自定义 tag 钩子是使用者经 slot() 传入的**编译子模板**（DOM 结构挂在「写回调那个类」的
   // __ce_static__.subViews 上），只能在 JS 里用 getSubViewNodes 取、不能在模板里直接调用；
   // 取回的节点需要序列化成字符串才能经 html() 指令插进模板，故走 customTagHTML()。
@@ -290,6 +348,8 @@ export class Select extends ControlBox {
       role: 'combobox',
       'aria-haspopup': 'listbox',
       'aria-expanded': String(this.opened),
+      'aria-controls': this.opened ? this.panel.panelId : null,
+      'aria-activedescendant': this.opened ? this.panel.activeId : null,
       'aria-label': this.label || null,
       'aria-disabled': String(!!this.disabled),
       'aria-required': String(!!this.required),
@@ -297,7 +357,7 @@ export class Select extends ControlBox {
       'aria-autocomplete': this.filterable ? 'list' : null,
     }
   }
-  @state firstPopup = false
+
   render(): Template {
     // 0.30 要求 render() 只有一个主视图 h`` 模板，根级三元会触发 "2 个主视图模板" 阻断
     return h`${ifElse(
@@ -309,6 +369,7 @@ export class Select extends ControlBox {
         ${classes({
       "is-disabled": this.disabled
     })}
+        @keydown="${this.onKeydown}"
       >
         <ce-input-tag
           inside
@@ -326,18 +387,18 @@ export class Select extends ControlBox {
           .error-message="${this.errorMessage}"
           .hint="${this.hint}"
           .hide-hint="${this.hideHint}"
-          ${bind(this.__comboboxAria)}
-          @mousedown="${this.onMouseDown}"
-          @clear="${this.onClear}"
-          @close="${this.onTagClose}"
-          ${bind(({
+          ${bind({
+      ...this.__comboboxAria,
       appearance: this.appearance,
       color: this.color,
       size: this.size,
       round: this.round,
       loading: this.loading,
       label: this.label
-    }))}
+    })}
+          @mousedown="${this.onMouseDown}"
+          @clear="${this.onClear}"
+          @close="${this.onTagClose}"
         >
           ${slot((v, i, onClose) => h`${ifElse(
             !!this.slotHooks.tag && this.tags,
@@ -370,62 +431,80 @@ export class Select extends ControlBox {
             </ce-icon>
           `)}
         </ce-input-tag>
-        <ce-overlay
-          surface
-          close-on-click
-          backdrop="false"
-          placement="bottom-start"
-          open-delay="100"
-          .follow="${this.follow}"
-          @closed="${this.onClosed}"
-          @beforeopen="${this.onBeforeopen}"
-          @beforeclose="${this.onBeforeClose}"
-          ${model(this.opened, 'visible')}
-        >
-          <div>
-            ${ifTrue(this.firstPopup, () => h`
-              <ce-list-picker
-                shadowed
-                ref="${this.selectPanel}"
-                ?multiple="${this.multiple}"
-                ?readonly="${this.readonly}"
-                .height="${this.popHeight}"
-                .rowHeight="${this.optionRowHeight}"
-                .data="${this.data}"
-                .size="${this.size}"
-                .filterable="${this.filterable}"
-                .value="${this.multiple ? (isArray(this.value) ? this.value : []) : this.value}"
-                @clickoption="${this.onClickOption}"
-                @change="${this.onSelectChange}"
-                @ready="${this.onReady}"
-                ${styles({ width: this.panelWidthCss, maxWidth: this.maxWidth, maxHeight: this.maxHeight, '--ce-list-picker-min-width': this.panelWidthCss })}
-              >
-                ${slot((data) => h`${ifElse(
-                  !!this.slotHooks.option,
-                  () => h`${html(this.customOptionHTML(data))}`,
-                  () => h`${data.label}`
-                )}`, 'option')}
-              </ce-list-picker>
+        ${ifTrue(this.opened, () => h`
+          <div
+            class="ce-picker-panel ce-select-panel"
+            part="panel"
+            role="listbox"
+            id="${this.panel.panelId}"
+            aria-multiselectable="${this.multiple ? 'true' : 'false'}"
+            style="${this.popupStyle}"
+          >
+            ${ifTrue(this.filterable, () => h`
+              <div class="ce-select-panel__filter">
+                <ce-input
+                  inside
+                  clearable
+                  @mousedown.stop
+                  @input="${this.onFilterInput}"
+                  @clear="${this.onFilterClear}"
+                ></ce-input>
+              </div>
+            `)}
+            ${ifTrue(this.panel.rows.length < 1, () => h`
+              <div class="ce-picker-panel__hint">无可选项</div>
+            `)}
+            ${ifTrue(this.panel.rows.length > 0, () => h`
+              <div class="ce-picker-panel__viewport" @scroll="${this.onPanelScroll}">
+                <div class="ce-picker-panel__spacer" style="height:${this.panel.contentHeight}px">
+                  <div class="ce-picker-panel__window" style="top:${this.panel.padTop}px">
+                    ${forEach(this.panelRows, (r: any) => r.key, (r: any) => h`
+                      ${ifElse(!!r.group, () => h`
+                        <div class="ce-picker-group" role="group" aria-labelledby="${r.gid}">
+                          <span class="ce-picker-group__label" id="${r.gid}">${r.group}</span>
+                        </div>
+                      `, () => h`
+                        <div
+                          class="ce-picker-option"
+                          part="option"
+                          id="${r.id}"
+                          role="option"
+                          aria-selected="${this.isSelected(r.option.value) ? 'true' : 'false'}"
+                          aria-disabled="${r.option.disabled ? 'true' : 'false'}"
+                          ${classes({
+        'is-active': r.index === this.panel.activeIndex,
+        'is-selected': this.isSelected(r.option.value),
+        'is-disabled': !!r.option.disabled,
+      })}
+                          @mouseenter="${() => this.onHover(r.index)}"
+                          @mousedown.prevent
+                          @click="${() => this.onPick(r.option)}"
+                        >
+                          ${ifElse(!!this.slotHooks.option, () => h`
+                            <span class="ce-picker-option__label">${html(this.customOptionHTML(r.option))}</span>
+                          `, () => h`
+                            <span class="ce-picker-option__label">${r.option.label}</span>
+                          `)}
+                          <ce-icon
+                            class="ce-picker-option__check"
+                            size="sm"
+                            .svg="${Check}"
+                            ${show(this.isSelected(r.option.value))}
+                          ></ce-icon>
+                        </div>
+                      `)}
+                    `)}
+                  </div>
+                </div>
+              </div>
             `)}
           </div>
-        </ce-overlay>
+        `)}
         <slot style="display:none"></slot>
       </div>
     `)}`;
   }
-  /**
-   * 渲染使用者传入的自定义 tag 钩子。
-   * 回调的 DOM 已由编译器前移到**写回调那个组件类**的 subViews，所以只能经
-   * `getSubViewNodes`（一次性快照，不注册 effect）在 JS 里取节点；取回后需要变成
-   * 字符串才能经 `html()` 指令插进模板，故用 `nodesToHTML` 序列化。
-   * 代价：序列化会丢掉钩子内部的事件绑定（仅显示型插槽适用）。
-   */
-  /**
-   * 虚拟列表需要数值行高；普通项跟随列表的 2rem 行高，自定义两行项为 2.75rem。
-   */
-  get optionRowHeight(): number {
-    return (this.slotHooks?.option ? 2.75 : 2) * rootFontSize()
-  }
+
   /** 同理：使用者传入的自定义下拉项钩子 */
   customOptionHTML(data: any): string {
     const fn = this.slotHooks.option
@@ -436,139 +515,246 @@ export class Select extends ControlBox {
   customTagHTML(v: any): string {
     const fn = this.slotHooks.tag
     if (!fn) return ""
-    return nodesToHTML(this.getSubViewNodes(fn, find(this.data, d => d.label == v) ?? {}))
+    return nodesToHTML(this.getSubViewNodes(fn, find(this.sourceRows as any, (r: any) => r.type === 'option' && r.option.label == v)?.option ?? {}))
   }
 
-  //////////////////////////////////// methods
-  onBeforeopen() {
-    this.selectPanel.current?.resetVirtualized()
+  //////////////////////////////////// panel
+  /** 面板行与虚拟化参数同步；数据、关键字、行高、面板高度变化都要走这里 */
+  syncRows(): void {
+    const rowHeight = this.optionRowHeight
+    this.panel.setVirtual({
+      rowHeight,
+      groupRowHeight: this.groupRowHeight,
+      viewportHeight: this.maxHeightPx,
+      overscan: 2,
+    })
+    this.panel.setRows(filterPickerRows(this.sourceRows, this.filterValue))
+    this.forceUpdate()
   }
-  onBeforeClose(obj: Record<string, any>) {
-    let { event, cancel } = obj
-    if (!event) return
-    let targetElAry = event.composedPath()
-    if (find(targetElAry, (el: Element) => el instanceof Node && this.input.contains(el))) cancel()
+
+  /** maxHeight / popHeight 统一成像素，用于面板高度与虚拟化视口 */
+  get maxHeightPx(): number {
+    if (this.popHeight != null && isNumeric(this.popHeight)) return Number(this.popHeight)
+    const raw: any = this.maxHeight
+    if (!isBlank(raw) && isNumeric(raw)) return Number(raw)
+    const text = toString(raw ?? '')
+    const num = parseFloat(text)
+    if (isNaN(num)) return 256
+    if (text.endsWith('vh')) return Math.round((num / 100) * (window.innerHeight || 768))
+    if (text.endsWith('rem')) return Math.round(num * rootFontSize())
+    return Math.round(num)
   }
-  onClosed() {
+
+  /** 带单位的长度转 px；解析不出时回落 fallback */
+  px(val: any, fallback: number): number {
+    if (isBlank(val)) return fallback
+    if (isNumeric(val)) return Number(val)
+    const text = toString(val)
+    const num = parseFloat(text)
+    if (isNaN(num)) return fallback
+    if (text.endsWith('rem')) return num * rootFontSize()
+    if (text.endsWith('vw')) return (num / 100) * (window.innerWidth || 1024)
+    return num
+  }
+
+  placePanel(): void {
+    const anchor = this.input?.getBoundingClientRect()
+    if (!anchor) return
+    const rect = computePopupRect(anchor, {
+      maxHeight: this.maxHeightPx,
+      minWidth: 100,
+      width: this.estWidth,
+    })
+    this.popupStyle = [
+      'position:fixed',
+      `left:${Math.round(rect.left)}px`,
+      `top:${Math.round(rect.top)}px`,
+      `max-height:${Math.round(rect.maxHeight)}px`,
+      `width:${this.panelWidthCss}`,
+      `--ce-picker-row-height:${this.optionRowHeight}px`,
+      `--ce-picker-group-height:${this.groupRowHeight}px`,
+    ].join(';')
+  }
+
+  isSelected(value: any): boolean {
+    if (this.multiple) {
+      const cur = isArray(this.value) ? this.value : (isBlank(this.value) ? [] : [this.value])
+      return cur.some((v: any) => toString(v) === toString(value))
+    }
+    return !isBlank(this.value) && toString(this.value) === toString(value)
+  }
+
+  onHover(index: number): void {
+    if (index < 0 || index === this.panel.activeIndex) return
+    const item = this.panel.items[index]
+    if (!item || item.disabled) return
+    this.panel.activeIndex = index
+    this.forceUpdate()
+  }
+
+  onPick(option: PickerOption): void {
+    if (this.disabled || this.loading || this.readonly || option.disabled) return
+    if (this.multiple) {
+      const cur: any[] = isArray(this.value) ? [...this.value] : (isBlank(this.value) ? [] : [this.value])
+      const hit = cur.findIndex((v: any) => toString(v) === toString(option.value))
+      if (hit < 0 && this.limit > 0 && cur.length >= this.limit) return
+      const next = hit >= 0 ? cur.filter((_, i) => i !== hit) : [...cur, option.value]
+      const labels = this.labelsOf(next)
+      this.value = next as any
+      this.selectLabel = labels
+      this.emit('change', { label: labels, value: next })
+      this.forceUpdate()
+      return
+    }
+    const ov = this.value
+    this.value = option.value
+    this.selectLabel = option.label
+    if (toString(ov) !== toString(option.value)) {
+      this.emit('change', { label: option.label, value: option.value })
+    }
+    this.closePanel()
+  }
+
+  onPanelScroll(e: Event): void {
+    const el = e.target as HTMLElement
+    this.panel.onScroll(el?.scrollTop ?? 0)
+  }
+
+  onKeydown(e: KeyboardEvent): void {
+    if (this.disabled || this.loading) return
+    if (!this.opened) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') {
+        e.preventDefault()
+        this.openPanel()
+      }
+      return
+    }
+    const handled = this.panel.handleKey(e, {
+      onSelect: (item) => this.onPick(item),
+      onClose: () => this.closePanel(),
+    })
+    if (handled) {
+      this.forceUpdate()
+      this.nextTick(() => this.panel.syncScroll(this.viewportEl))
+    }
+  }
+
+  onFilterInput(e: Event): void {
+    const el = e.target as HTMLInputElement
+    this.filterValue = el?.value ?? ''
+  }
+
+  onFilterClear(): void {
+    this.filterValue = ''
+  }
+
+  openPanel(): void {
+    if (this.disabled || this.loading || this.opened) return
+    this.syncRows()
+    this.focusInitialRow()
+    this.placePanel()
+    this.opened = true
+    document.addEventListener('pointerdown', this.onDocPointerDown, true)
+    if (this.follow) {
+      window.addEventListener('scroll', this.onViewportChange, true)
+      window.addEventListener('resize', this.onViewportChange)
+    }
+  }
+
+  /**
+   * 打开时把高亮落到当前选中项（多选取第一个），与 ce-combobox 一致；
+   * 未选中或该项禁用时退到首个可选项，避免高亮停在禁用项上。
+   */
+  focusInitialRow(): void {
+    const items = this.panel.items
+    if (!items.length) return
+    const raw = this.multiple ? (isArray(this.value) ? this.value : [this.value]) : [this.value]
+    const wanted = raw.filter((v: any) => !isBlank(v))
+    let idx = items.findIndex((it: any) => wanted.some((v: any) => toString(v) === toString(it.value)))
+    if (idx < 0 || items[idx].disabled) idx = items.findIndex((it: any) => !it.disabled)
+    this.panel.activeIndex = idx >= 0 ? idx : 0
+  }
+
+  closePanel(): void {
+    if (!this.opened) return
+    this.opened = false
+    this.filterValue = ''
+    this.unbindPanel()
     this.emit('close')
   }
-  onClear() {
-    this.selectPanel.current?.clear()
-    let v = this.value;
-    this.selectLabel = this.value = '';
-    if (v !== this.value)
-      this.emit('change', { label: '', value: '' })
-    this.opened = false
 
-    this.nextTick(() => {
-      this.selectPanel.current?.refreshView()
-    })
+  unbindPanel(): void {
+    document.removeEventListener('pointerdown', this.onDocPointerDown, true)
+    window.removeEventListener('scroll', this.onViewportChange, true)
+    window.removeEventListener('resize', this.onViewportChange)
   }
-  __showList() {
-    if (this.loading || this.disabled) return;
-    this.list && this.list.openBy(this.input)
+
+  /** 点击面板之外关闭；composedPath 能穿过 shadow 边界 */
+  onDocPointerDown = (e: PointerEvent): void => {
+    if (e.composedPath().includes(this)) return
+    this.closePanel()
   }
-  __hideList() {
-    this.opened = false
-    // 下拉经 this.list.openBy() 命令式打开，opened 从未被置真，
-    // 故 this.opened=false 是 no-op、model 不会把 overlay 的 visible 写成 false。
-    // 必须命令式关闭 overlay，否则单选选中/清除后弹层关不掉。
-    this.list?.close()
+
+  /** 面板 fixed 定位：滚动或窗口变化时锚点会动，需要跟着重算 */
+  onViewportChange = (): void => {
+    if (!this.opened) return
+    this.placePanel()
+    this.forceUpdate()
   }
+
+  //////////////////////////////////// control
   onMouseDown(e: Event) {
     // 禁用/加载中态:屏蔽点击展开下拉
     if (this.disabled || this.loading) return;
     // 只响应左键：右键（button=2）紧接着会弹浏览器上下文菜单，此时还把下拉打开
     // 会出现"右键菜单和下拉面板同时出现"的错乱；中键同理。触摸/笔事件 button 为 0。
     if ((e as MouseEvent).button !== 0) return;
-    this.opened = true;
-    // this.opened = true
-    if (!this.firstPopup) {
-      this.firstPopup = true
-      this.nextTick(() => {
-        this.selectPanel.current!.innerHTML = ''
-        if (!isEmpty(this.data)) {
-        } else if (!isEmpty(this.slots.default))
-          this.selectPanel.current?.append(...this.slots.default)
-
-        // this.selectPanel.current?.resetVirtualized()
-        this.list.openBy(this.input)
-      })
-      return
-    }
-    this.list.openBy(this.input)
+    if (this.opened) this.closePanel()
+    else this.openPanel()
   }
+
   onFocus(e: Event) {
     if (this.disabled || this.loading) return;
-    this.__showList();
   }
+
   onBlur(e: Event) {
     let t = e.target;
   }
-  onSelectChange(obj: Record<string, any>) {
-    let { label, value } = obj
 
-    let ov = this.value;
-    if (this.value != value) this.value = value!
-
-    //multiple 时 label 为数组，保留数组结构供 input-tag 逐项渲染
-    if (this.multiple) {
-      this.selectLabel = isBlank(label) ? [] : (isArray(label) ? label as string[] : [toString(label)])
-    } else {
-      this.selectLabel = toString(label) || ''
+  onClear() {
+    const v = this.value;
+    this.value = '';
+    this.selectLabel = '';
+    this.filterValue = ''
+    if (toString(v) !== '') {
+      this.emit('change', { label: '', value: '' })
     }
-
-    if (value !== ov) {
-      if (!isArray(value)) {
-        setTimeout(() => {
-          this.__hideList();
-        }, 200);
-      }
-      this.emit('change', { label, value })
-    }
+    this.closePanel()
   }
-  onClickOption() {
-    if (this.multiple) {
-      return;
-    }
-    setTimeout(() => {
-      this.__hideList();
-    }, 200);
-  }
+
   /**
    * 多选+tags 时，点击输入框内 tag 的 × 关闭标签。
-   * InputTag.onClose 只改自己内部的 __innerValue 并 emit('close')，
-   * 若不在侧同步，selectLabel/value/ListPicker/ce-list.selection 全部保持旧值，
-   * 下拉勾选态失真（被移除项仍打勾）。此处移除对应 label/value 并经
-   * updateProps 下发 ListPicker → model(selectedValue,'select') →
-   * ce-list._resetSelectItem 数组分支重建 selection，勾选态随之同步。
+   * 同步移除对应的 label 与 value，避免折叠态与面板勾选态不一致。
    */
   onTagClose(obj: Record<string, any> | string) {
     if (this.disabled || this.loading) return;
-    const closedLabel = isString(obj) ? obj : get(obj, 'value') as string;
+    const closedLabel = isString(obj) ? obj : (obj as any)?.value as string;
     if (isBlank(closedLabel)) return;
-    const cur: string[] = (isBlank(this.selectLabel) ? [] : isArray(this.selectLabel) ? this.selectLabel : [this.selectLabel]) as string[];
-    const labels = cur.filter(l => l !== closedLabel);
-    // label -> value 映射：data 优先，回落 ListPicker.renderData（覆盖 slot 用法）
-    const lp = this.selectPanel.current;
-    const data: any[] = !isEmpty(this.data) ? this.data
-      : (lp ? (isArray(lp.renderData) ? lp.renderData : concat(...values(lp.groupData))) : []);
-    const newValue = map(labels, (l: string) => {
-      const hit = find(data, (d: any) => d.label == l);
-      return hit ? hit.value : l;
-    }) as any[];
-    this.selectLabel = labels as any;
-    if (toString(newValue) !== toString(this.value)) {
-      this.value = newValue as any;
-      this.emit('change', { label: labels, value: newValue })
-    }
-    if (lp) {
-      lp.updateProps({ value: newValue as any })
-      this.nextTick(() => {
-        lp.refreshView()
-      })
+    const labels: string[] = isArray(this.selectLabel)
+      ? [...this.selectLabel]
+      : (isBlank(this.selectLabel) ? [] : [toString(this.selectLabel)]);
+    const idx = labels.indexOf(closedLabel)
+    if (idx < 0) return
+    const values: any[] = isArray(this.value) ? [...this.value] : (isBlank(this.value) ? [] : [this.value])
+    const nextLabels = labels.filter((_, i) => i !== idx)
+    const nextValues = values.filter((_, i) => i !== idx)
+    this.selectLabel = nextLabels
+    if (toString(nextValues) !== toString(this.value)) {
+      this.value = nextValues as any;
+      this.emit('change', { label: nextLabels, value: nextValues })
     }
   }
+
   onClickIcon() {
     if (this.disabled || this.loading) return;
     if (!!this.selectLabel && this.clearable) {
@@ -577,14 +763,12 @@ export class Select extends ControlBox {
       this.input.focus()
     }
   }
-  onReady() {
-    this.list.openBy(this.input)
-    // this.opened = true
-  }
+
   clear(): void {
     this.onClear()
   }
-  setData(data: Array<Record<string, any>>) {
+
+  setData(data: Array<Record<string, any>> | Record<string, Array<Record<string, any>>>) {
     this.updateProps({ data })
   }
 }

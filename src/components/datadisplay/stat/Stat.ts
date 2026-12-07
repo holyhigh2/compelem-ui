@@ -239,7 +239,7 @@ export class Stat extends AppearanceElem {
   private __warn(v: string | number) {
     if (this.__warned) return
     this.__warned = true
-    const isDev = typeof process !== 'undefined' && process.env && process.env.DEV
+    const isDev = import.meta.env?.DEV
     if (isDev && this.__duration() > 0) {
       console.warn(`ce-stat: animation-duration is set, but value "${v}" is not a plain number — animation skipped`)
     }

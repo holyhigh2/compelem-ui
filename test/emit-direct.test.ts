@@ -3,12 +3,14 @@ import { CompElem, emits, h, prop, tag } from 'compelem'
 import { Checkbox } from '../src/components/form/checkbox/Checkbox'
 import { Form } from '../src/components/form/Form'
 import { FormItem } from '../src/components/form/FormItem'
+import { Input } from '../src/components/form/input/Input'
 import { flush } from './helpers'
 
 for (const [name, ctor] of [
   ['ce-checkbox', Checkbox],
   ['ce-form', Form],
   ['ce-form-item', FormItem],
+  ['ce-input', Input],
 ] as const) {
   if (!customElements.get(name)) customElements.define(name, ctor)
 }
@@ -187,5 +189,39 @@ describe('组件事件通道', () => {
     await flush()
 
     expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  /**
+   * Overlay/Dialog 会把内容搬到 document.body 再放回，触发 disconnect → reconnect。
+   * 重连时父链上已没有 ce-form，若 FormItem/FormControl 再次解析会覆盖成 undefined，
+   * 且会重复登记（formItems 重复 push、change 监听重复挂）。
+   */
+  it('父链断开后重连：FormItem 保留 form，change 仍只同步一次', async () => {
+    const host = document.createElement('div')
+    host.innerHTML = '<ce-form><ce-form-item prop="agree"><ce-input name="agree"></ce-input></ce-form-item></ce-form>'
+    document.body.append(host)
+    await flush()
+
+    const form = host.querySelector('ce-form') as any
+    const item = host.querySelector('ce-form-item') as any
+    const input = host.querySelector('ce-input') as any
+    form.setModel({ agree: '' })
+
+    // 搬家：form-item 脱离 form 子树，重连时 closest 找不到 ce-form
+    document.body.appendChild(item)
+    await flush()
+
+    expect(item.form).toBe(form)
+    expect(form.formItems.filter((i: any) => i === item)).toHaveLength(1)
+
+    const spy = vi.spyOn(form, '_setChange')
+    const nativeInput = input.shadowRoot!.querySelector('input')!
+    nativeInput.value = 'changed'
+    nativeInput.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+    nativeInput.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
+    await flush()
+
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(form.formModel.agree).toBe('changed')
   })
 })

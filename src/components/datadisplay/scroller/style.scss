@@ -119,6 +119,13 @@
       background-color: transparent;
       pointer-events: none;
       z-index: 9;
+
+      // 底衬是条带上的伪元素，不受上面的 background-color 影响。
+      // 不隐藏它时，无滚动内容也会在右侧画出一条 10px 淡灰竖条，
+      // 而条带本身仍 absolute 覆盖内容 → 选项 hover/active 背景看起来被它压住。
+      &::after {
+        opacity: 0;
+      }
     }
   }
 }

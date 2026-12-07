@@ -243,9 +243,9 @@ export class InputDateRange extends RangeInput {
   /**
    * 交换 start / end 日期（纯交换，不跑 rangeCheck，避免 fit/clamp 把另一端改写到与 start 相同而丢失数据）。
    *
-   * 注：触发它的「交换按钮」当前**未挂到模板上**——原来那段 markup 被放在 HTML 注释里，
-   * 而 0.30 模板分析器禁止注释内出现 ${} 插值（会静默丢弃 → 直接报错），故整块移除。
-   * 需要恢复时把按钮写回 footer（`.ce-range-swap`），方法本身保持可用。
+   * 注：触发它的「交换按钮」当前**未挂到模板上**——模板里不能放被 HTML 注释包住的
+   * ${} 插值（模板分析器会直接报错）。需要恢复时把按钮写回 footer（`.ce-range-swap`），
+   * 方法本身保持可用。
    */
   swapRange() {
     const sv = this.startValue

@@ -168,6 +168,7 @@ export class DatePicker extends AppearanceElem {
   }
   //////////////////////////////////// lifecycles
   propsReady(props: Record<string, any>): void {
+    super.propsReady(props)
     let value = props.value
     // 按 pattern 解析初始值：自定义 pattern 无法被 new Date() 识别
     const parsed = this.__parseValue(value, this.__valuePattern(props.type ?? this.type, props.pattern ?? this.pattern))

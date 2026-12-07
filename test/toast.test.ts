@@ -56,6 +56,8 @@ describe('useToast', () => {
     msg.dispatchEvent(new Event('mouseleave'))
     vi.advanceTimersByTime(1000)
     expect(msg.classList.contains('ce-toast-toasted')).toBe(false)
+    // 退出过渡 200ms + 50ms 兜底；jsdom 31 起能解析样式表里的 transition，需把这段走完
+    vi.advanceTimersByTime(300)
     expect(msg.isConnected).toBe(false)
   })
 
@@ -75,6 +77,7 @@ describe('useToast', () => {
     vi.advanceTimersByTime(1)
     toast.remove(id)
     expect(msg.classList.contains('ce-toast-toasted')).toBe(false)
+    vi.advanceTimersByTime(300)
     expect(msg.isConnected).toBe(false)
   })
 
@@ -85,6 +88,7 @@ describe('useToast', () => {
     vi.advanceTimersByTime(1)
     // 走组件事件通道
     ;(msg as any).emit('close')
+    vi.advanceTimersByTime(300)
     expect(msg.isConnected).toBe(false)
   })
 
@@ -96,6 +100,7 @@ describe('useToast', () => {
     expect(document.querySelector('.ce-toast-bottom-right ce-notification')).toBeTruthy()
 
     toast.clear()
+    vi.advanceTimersByTime(300)
     expect(document.querySelector('ce-message, ce-notification')).toBeNull()
   })
 

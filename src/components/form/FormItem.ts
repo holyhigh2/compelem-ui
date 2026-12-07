@@ -110,10 +110,14 @@ export class FormItem extends CompElem {
   connectedCallback(): void {
     super.connectedCallback();
 
-    this.form = closest(this.parentComponent!, (node) => node instanceof Form, "parentComponent")!
-    if (this.form) {
-      this.form._addToForm(this)
-      this.layout = this.form.layout
+    // Overlay/Dialog 搬家后父链可能断开，重连时 closest 会解析不到 Form。
+    // 只在首次解析时登记，避免重连把 form 覆盖成 undefined、并向 formItems 重复 push。
+    if (!this.form) {
+      this.form = closest(this.parentComponent!, (node) => node instanceof Form, "parentComponent")!
+      if (this.form) {
+        this.form._addToForm(this)
+        this.layout = this.form.layout
+      }
     }
     // 初始同步宿主布局类（connectedCallback 内赋值若与默认值相同不会触发 watch）
     this.#syncLayoutHostClass()

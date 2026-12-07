@@ -23,6 +23,15 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** 读取文本并统一为 LF 行尾，供产物一致性比较使用 */
 const readNormalized = file => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 
+/**
+ * 去掉注释，只保留代码。
+ * 依赖扫描必须基于代码本身：注释里的示例标签（如「此前模板里的 <ce-input>」）
+ * 会被误判成真实依赖，把无关入口塞进子路径产物。
+ */
+const stripComments = source => source
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1')
+
 ///////////////////////////////////////// entries
 
 /** 由组件源码生成 .generated/entries/ce-*.ts；返回退出码 */
@@ -57,7 +66,11 @@ function genEntries(checkOnly) {
       // 发布包内（files 只含 dist）消费方将解析失败。
       // 组件源码统一为 .ts；无扩展名导入交给各 vite 配置的 resolve.extensions。
       source: relative(entriesDir, file).replace(/\\/g, '/').replace(/\.ts$/, ''),
-      file: relative(root, file).replace(/\\/g, '/')
+      file: relative(root, file).replace(/\\/g, '/'),
+      // 本组件模板里直接渲染的其它 ce-* 标签，用于在子路径入口里补注册
+      usedTags: [...new Set(
+        [...stripComments(source).matchAll(/<(ce-[\w-]+)/g)].map(m => m[1])
+      )]
     })
   }
 
@@ -68,12 +81,20 @@ function genEntries(checkOnly) {
 
   components.sort((a, b) => a.tag.localeCompare(b.tag, 'en'))
 
-  const entryFile = ({ tag, className, source }) => `// 自动生成 —— 由 scripts/gen.mjs entries 维护，勿手改。
-import { ${className} } from "${source}";
+  // 子路径入口只注册自己，若模板里还渲染了其它组件，按需引入时它们不会被 define。
+  // 这里把直接依赖的入口一并引入，使 import 'compelem-ui/ce-table' 具备自足性。
+  // 只做直接依赖：传递依赖由被依赖的入口自己负责，避免重复展开。
+  const byTag = new Map(components.map(component => [component.tag, component]))
+  for (const component of components) {
+    component.deps = component.usedTags.filter(tag => tag !== component.tag && byTag.has(tag))
+  }
 
+  const entryFile = ({ tag, className, source, deps }) => `// 自动生成 —— 由 scripts/gen.mjs entries 维护，勿手改。
+import { ${className} } from "${source}";
+${deps?.length ? deps.map(dep => `import "./${dep}";`).join('\n') + '\n' : ''}
 // 自注册入口：import 'compelem-ui/${tag}' 即完成该组件在 customElements 的注册。
 // 不在此处调用 defineComponents()，避免无关组件被一并注册（无效注册的来源）。
-if (typeof customElements !== "undefined" && !customElements.get("${tag}")) {
+${deps?.length ? `// 上方依赖入口只注册本组件模板里用到的标签，不会注册无关组件。\n` : ''}if (typeof customElements !== "undefined" && !customElements.get("${tag}")) {
   customElements.define("${tag}", ${className});
 }
 

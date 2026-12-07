@@ -25,7 +25,7 @@ interface SplitOption {
   minSize?: number | number[],
   color?: string,
   /**
-   * 粘性吸附跃迁回调（2026-10-19 compelem-report-builder 需求透传）：
+   * 粘性吸附跃迁回调（compelem-report-builder 需求透传）：
    * 拖拽把某子区域拖过 minSize/2 阈值时触发，position =
    * 'start'（前一个被压扁）/ 'end'（后一个被压扁）/ 'none'（拖离吸附区复位）。
    * ghost 模式下不触发（uiik 语义：ghost 只移幽灵把手，不写真实尺寸）。

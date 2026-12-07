@@ -162,7 +162,7 @@ type FillStep = {
  *  trackIndicator {boolean} 在标识列/行上实时显示当前光标所在位置，默认true
  *  indicatorStyle {string|object} 列标识样式，支持css样式或对象
  *  edit-option {object} 编辑选项 dragselect 是否可以拖动多选，默认true；fillable 是否可填充数据（光标），默认true；pastable 是否可粘贴到表格，默认true；copyable 是否可复制，默认true; deletable 清除单元格，默认true
- *  edit-max-width {number} 单元格编辑框宽度自适应上限：最大宽度 = 列宽 × 该系数，默认2。宽度在列宽与该上限之间随内容（最长一行）伸缩，超出表体可视右缘时向内钳制；1 = 固定列宽（旧行为）
+ *  edit-max-width {number} 单元格编辑框宽度自适应上限：最大宽度 = 列宽 × 该系数，默认2。宽度在列宽与该上限之间随内容（最长一行）伸缩，超出表体可视右缘时向内钳制；1 = 固定列宽
  *  keep-selection-on-outside {boolean} 点击表格外部时是否保留选区，默认false。表格类页面点外面就该取消选区；设计器类页面（活动单元格要常驻、右栏属性面板要一直跟着那一格）设 true
  * @events
  *  beforecellactive({cell,row,column,rowIndex,colIndex, value, cancel()}) 打开单元格编辑窗口前触发，可阻止激活
@@ -308,7 +308,7 @@ export class Editable extends Table {
    * 宽度在「列宽」与「列宽 × 系数」之间随内容伸缩（量的是当前值最长一行的像素宽），
    * 下限恒为列宽 —— 内容比列窄时不缩，避免编辑器与单元格视觉错位。
    *
-   * - `1` = 固定为列宽（2026-10-19 之前的旧行为，可作回退开关）；
+   * - `1` = 固定为列宽（可作回退开关）；
    * - 超出表体可视右缘时向内钳制：`.ce-table-body-container` 是 `overflow:hidden`
    *   （见 style.scss），最右列不加钳制会被直接裁掉；
    * - 该值会被夹取到 [1, 10]，防止误当成 px 绝对值传入时失控。
@@ -334,19 +334,17 @@ export class Editable extends Table {
    * 之后，menu / alert 是 `.ce-table` 的最后两个子节点）。
    *
    * 这里**不能**再写自己的 render()：
-   *   ① 编译器要求 `render()` 内主视图 `h`` 模板唯一（D7）—— 原实现
-   *      `super.render()` + `h``selectorTmpl` + `h``tmpl` 是 2 个主视图模板，
-   *      直接 `StaticAnalysisError`；
-   *   ② 0.30 已删除 `Template.insert/append`（`Template` 只剩 `strings`/`vars`
-   *      两个字段），原写法运行期就是 TypeError；
-   *   ③ `${super.render()}` 在 0.30 是**文本插值**（产物为 `wText(node, nv)`），
+   *   ① 编译器要求 `render()` 内主视图 `h`` 模板唯一（D7）——「`super.render()` +
+   *      `h``selectorTmpl` + `h``tmpl`」会构成 2 个主视图模板，直接 `StaticAnalysisError`；
+   *   ② `Template` 只有 `strings`/`vars` 两个字段，`insert/append` 在运行期就是 TypeError；
+   *   ③ `${super.render()}` 是**文本插值**（产物为 `wText(node, nv)`），
    *      不是结构内联，拿不到基类骨架。
-   *   ⇒ 改为「无 own render() + 覆盖基类开关」：该类被编译器判为 skipInjection，
+   *   ⇒ 因此采用「无 own render() + 覆盖基类开关」：该类被编译器判为 skipInjection，
    *     `Editable.__ce_static__` 以 `...Reflect.getPrototypeOf(this).__ce_static__`
    *     整体继承 Table 的视图字段（含 `buildTemplate`），附加节点由基类骨架内的
-   *     两个 `ifTrue(this.showEditableExtras, …)` 分支产出 —— DOM 位置与旧实现
-   *     逐字节一致，且两个分支的骨架**类级恒定**（不随实例变化），不会踩
-   *     `TMPL_META_CACHE` 按 `component.constructor` 缓存结构的老坑。
+   *     两个 `ifTrue(this.showEditableExtras, …)` 分支产出，DOM 位置与 Table 骨架一致；
+   *     两个分支的骨架**类级恒定**（不随实例变化），`TMPL_META_CACHE` 按
+   *     `component.constructor` 缓存结构不会出错。
    *
    * 行号角格列（__sn）仍然**命令式按实例插入**，见 `#syncRowIndicatorGutter()` ——
    * 它才是真正「按实例不同的结构」，不进模板。
@@ -472,8 +470,8 @@ export class Editable extends Table {
 
     if (get(this.editOption, 'fillable', true)) {
       // 类名必须是 `is-fillable`：`editableStyle.scss` 里控制填充柄可见性的规则是
-      // `&.is-fillable { … ::after { display: block } }`。此前这里加的是 `fillable`，
-      // 与选择器错配 ⇒ 该规则是死规则，填充柄的 `::after` 恒 `display:none`（不可见）。
+      // `&.is-fillable { … ::after { display: block } }`，名字对不上时该规则不生效，
+      // 填充柄的 `::after` 恒为 `display:none`（不可见）。
       this.renderRoot!.classList.add("is-fillable");
     }
   }
@@ -1637,7 +1635,7 @@ export class Editable extends Table {
     this.emit('cellactive', { row: rowData, column: colMeta, rowIndex: rIndex, colIndex: cIndex, cell: { colIndex: cIndex, rowIndex: rIndex, prop: colProp }, value: text })
   }
   /**
-   * 编辑框尺寸（宽 + 高）的唯一计算出口（2026-10-19 宽度内容自适应）。
+   * 编辑框尺寸（宽 + 高）的唯一计算出口，宽度按内容自适应。
    *
    * **宽**：`clamp(最长一行白然宽, 列宽, 列宽 × editMaxWidth)`，再按表体可视右缘
    *   向内钳制 —— `.ce-table-body-container` 是 `overflow:hidden`（style.scss），
@@ -1650,7 +1648,7 @@ export class Editable extends Table {
     const input = this.inputCell
     const colW = box.w
     // ── 宽 ──
-    // 系数夹取到 [1,10]：1 = 固定列宽（旧行为）；防误把 px 绝对值当系数传入时失控
+    // 系数夹取到 [1,10]：1 = 固定列宽；防误把 px 绝对值当系数传入时失控
     const factor = Math.min(Math.max(Number(this.editMaxWidth) || 1, 1), 10)
     let w = Math.min(Math.max(this.#measureInputTextWidth(input.value), colW), colW * factor)
     input.style.width = w + "px"
@@ -2078,8 +2076,8 @@ export class Editable extends Table {
             let nNum = parseFloat(String(step.num)) + parseFloat(String(step.step)) + (parseFloat(String(base)))
 
             if (step.tmpl) {
-              // tmpl 只由「字符串化后不含数字位」的值生成：数字里只有 Infinity 一类病态值满足，
-              // 旧实现在这里同样直接调 .replace（会抛），按 string 断言以保持逐字同行为
+              // tmpl 只由「字符串化后不含数字位」的值生成：数字里只有 Infinity 一类病态值满足；
+              // 直接调 .replace（病态值会抛），按 string 断言保持原有行为
               newValue = (step.tmpl as string).replace(FILL_TAG, String(nNum))
             } else {
               newValue = nNum

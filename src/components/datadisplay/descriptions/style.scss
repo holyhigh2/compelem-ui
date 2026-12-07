@@ -1,0 +1,30 @@
+:host {
+  display: block;
+  --ce-desc-column: 3;
+}
+
+.ce-descriptions {
+  width: 100%;
+}
+
+.ce-descriptions__body {
+  display: grid;
+  grid-template-columns: repeat(var(--ce-desc-column, 3), minmax(0, 1fr));
+  gap: var(--ce-spacing-lg) var(--ce-spacing-xl);
+}
+
+// 带边框：容器画上/左边框，单元格各自画右/下边框，由 overflow 收口圆角
+:host([bordered]) .ce-descriptions__body {
+  gap: 0;
+  border-top: 1px solid var(--ce-color-border);
+  border-left: 1px solid var(--ce-color-border);
+  border-radius: var(--ce-round-sm);
+  overflow: hidden;
+}
+
+// 窄屏统一降为单列：详情页在手机上必须可读，跨列由 grid 自动收敛
+@media (max-width: 640px) {
+  .ce-descriptions__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

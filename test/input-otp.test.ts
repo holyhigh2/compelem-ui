@@ -1,4 +1,4 @@
-﻿import { afterEach, describe, expect, it } from 'vitest'
+﻿import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../.generated/entries/ce-input'
 import '../.generated/entries/ce-input-otp'
 import { nextFrame } from './helpers'
@@ -75,5 +75,17 @@ describe('ce-input-otp 输入不限制、失焦才约束', () => {
     await flush()
     expect(cellValue(el, 0)).toBe('zhong')
     expect(el.value).toBe('')
+  })
+
+  it('focus 时选中当前格内容（委托后从 event.target 定位）', async () => {
+    const el = mount(`<ce-input-otp length="4"></ce-input-otp>`)
+    await flush()
+    const native = (el.allInput as any)[0].inputRef.current as HTMLInputElement
+    const select = vi.spyOn(native, 'select')
+
+    el.onFocus({ event: { target: native } })
+    expect(select).toHaveBeenCalled()
+
+    select.mockRestore()
   })
 })

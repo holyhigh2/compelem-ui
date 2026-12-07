@@ -1,5 +1,6 @@
 
 import { classes, csscope, Csscope, emits, h, html, ifElse, ifTrue, prop, show, tag, Template, watch } from "compelem";
+import { appearanceStyleSheet } from "@/css/styleSheets";
 import { APPEARANCE_LAYER, AppearanceElem } from "../../../base/Appearance";
 
 import { CheckCircleFill, Close, ExclamationTriFill, InfoFill, TimesCircleFill } from '../../../icons/icons';
@@ -60,13 +61,18 @@ export class Message extends AppearanceElem implements ICloseable {
   @prop type = 'info';
   @prop closable: boolean = false;
   @prop html = false
-  bordered = false;
+  @prop bordered = false;
 
   appearance = 'pale'
+  rounded = true
 
   @csscope(Csscope.INNER)
   static get css() {
     return [style];
+  }
+  @csscope(Csscope.HOST)
+  static get host() {
+    return appearanceStyleSheet
   }
   /////////////////////////////////// watches
   //////////////////////////////////// lifecycles

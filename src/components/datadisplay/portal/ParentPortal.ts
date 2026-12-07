@@ -49,7 +49,7 @@ export class ParentPortal extends CompElem {
   @prop({ type: Number, converter: (v: any) => parseInt(v, 10) }) maxWidgets = 0
   /**
    * 每列最小宽度（px）。> 0 时按容器实测宽度提升列数：容器越宽，能摆的挂件越多。
-   * 0 = 关闭自适应（列数恒为 `columns`，旧行为）。
+   * 0 = 关闭自适应（列数恒为 `columns`）。
    */
   @prop({ type: Number, converter: (v: any) => parseInt(v, 10) }) minColumnWidth = 0
   /** 自适应列数上限 —— 防超宽屏把卡片切得过细 */

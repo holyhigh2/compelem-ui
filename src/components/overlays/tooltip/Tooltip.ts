@@ -314,7 +314,7 @@ export class Tooltip extends CompElem implements IPlacement {
       true
     ) as HTMLElement | null
     if (layer) return layer
-    // 兜底：目标在 dialog 内、但已不在 .ce-overlay 下时沿用旧行为
+    // 兜底：目标在 dialog 内、但已不在 .ce-overlay 下时退回 dialog 的渲染根
     let con
     if (con = (this.closest('ce-dialog') || this.closest('dialog') || closest(this, node => node.tagName == 'CE-DIALOG', 'parentComponent'))) {
       return con instanceof HTMLDialogElement ? con : (con as Dialog).renderRoot!

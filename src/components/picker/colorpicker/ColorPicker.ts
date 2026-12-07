@@ -57,13 +57,13 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
   @state alphaBeltBackground = ''
   @state swatchBackground = 'rgb(255, 0, 0)'
   /**
-   * 当前是否有颜色（2026-10-28 修，2026-10-30 恢复）。
+   * 当前是否有颜色。
    *
-   * 宿主用**空串**表示"这一格没有背景色 / 文字色"。修之前空值会被
-   * `getRGBColorValue('')` 变成空串 → `parseInt('')` = NaN ⇒ 界面显示
+   * 宿主用**空串**表示"这一格没有背景色 / 文字色"。空值若直接走
+   * `getRGBColorValue('')` → `parseInt('')` = NaN ⇒ 界面显示
    * `RGBA(NAN,NAN,NAN,1.00)`，而且 `updateColor()` 会按 NaN 算出同样的垃圾串
    * **再 emit 回宿主**（打开取色器那一刻就把脏值写进模型）。
-   * 现在空值 = `hasColor === false` 的"无颜色"态：界面复位、不回写。
+   * 因此空值 = `hasColor === false` 的"无颜色"态：界面复位、不回写。
    */
   @state hasColor = false
 
@@ -173,8 +173,8 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
   /**
    * 输入框里改写颜色（键入 / 粘贴）—— **只同步 UI，不提交**。
    *
-   * 此前模板里那个 `<ce-input>` **没有任何事件绑定** ⇒ 粘贴一个 `#ff0000` 后
-   * 色块、色相条、alpha 条、两个指针全都不动（用户报障：「粘了颜色选择区没变化」）。
+   * 模板里的 `<ce-input>` 必须绑定本方法，否则粘贴一个 `#ff0000` 后
+   * 色块、色相条、alpha 条、两个指针全都不动（「粘了颜色选择区没变化」）。
    *
    * 守卫用 `CSS.supports('color', v)`（与 `getRGBColorValue` 同口径）：`#ff` 这类
    * 半截串直接忽略 —— 否则会被解析成黑色，指针每敲一个字符就乱跳。
@@ -323,7 +323,9 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
   }
 
   changeColor(ev: MouseEvent) {
-    let t = ev.currentTarget as HTMLElement
+    // 委托后 currentTarget 是 shadowRoot，从 target 向上找取色块
+    let t = (ev.target as Element).closest('[data-color]') as HTMLElement | null
+    if (!t) return
     this.watchValue(t.dataset.color)
   }
   /**
@@ -401,7 +403,9 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
   }
   dragColorSwatch(ev: MouseEvent) {
     ev.preventDefault()
-    let colorLayer = ev.currentTarget as HTMLElement
+    // 事件委托后 currentTarget 是 shadowRoot；指针可能落在内部指示点上，需向上找色板
+    let colorLayer = (ev.target as Element).closest('.ce-color-picker-color-swatch') as HTMLElement | null
+    if (!colorLayer) return
 
     let rect = getRectInContainer(colorLayer, document.body)
     //初始化dragger位置
@@ -466,7 +470,8 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
   dragHueBelt(ev: MouseEvent) {
     // 拖动色相条同样意味着"开始选色"（无颜色态下 s/l 已被复位成 0，不会算出 NaN）
     this.hasColor = true
-    let t = ev.currentTarget as HTMLElement
+    let t = (ev.target as Element).closest('.ce-color-picker-hue-belt') as HTMLElement | null
+    if (!t) return
     let rect = getRectInContainer(t, document.body)
     let y = ev.offsetY
     this.updateColor()
@@ -504,7 +509,8 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
     })
   }
   dragAlphaBelt(ev: MouseEvent) {
-    let t = ev.currentTarget as HTMLElement
+    let t = (ev.target as Element).closest('.ce-color-picker-alpha-belt') as HTMLElement | null
+    if (!t) return
     let rect = getRectInContainer(t, document.body)
     let y = ev.offsetY
     this.alphaValue = 1 - y / COLOR_ZONE_HEIGHT;

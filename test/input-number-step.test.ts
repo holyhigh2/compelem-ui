@@ -296,4 +296,17 @@ describe('ce-input-number 滚轮与方向键', () => {
     await flush()
     expect(el.value).toBe(5)
   })
+
+  it('重连后方向键只步进一次（keydown 监听不重复注册）', async () => {
+    const el = mount(`<ce-input-number value="5"></ce-input-number>`)
+    await flush()
+
+    // 模拟 Overlay/Dialog 搬家：断开后重新挂载
+    document.body.appendChild(el)
+    await flush()
+
+    el.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', bubbles: true, composed: true }))
+    await flush()
+    expect(el.value).toBe(6)
+  })
 })

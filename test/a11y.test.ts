@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { focusableWithin, trapFocus } from '../src/utils/focusTrap'
 import { Button } from '../src/components/button/Button'
 import { Panel } from '../src/components/datadisplay/panel/Panel'
 import { Message } from '../src/components/feedback/message/Message'
@@ -35,6 +36,34 @@ function mount<T extends HTMLElement>(el: T): T {
 function nextFrame() {
   return new Promise((r) => requestAnimationFrame(() => r(null)))
 }
+
+describe('模态焦点循环', () => {
+  it('Tab 在最后一个可聚焦元素上回到第一个，Shift+Tab 反向回绕', () => {
+    const host = document.createElement('div')
+    const first = document.createElement('button')
+    const middle = document.createElement('button')
+    const last = document.createElement('button')
+    const skipped = document.createElement('button')
+    skipped.tabIndex = -1
+    host.append(first, middle, skipped, last)
+    document.body.appendChild(host)
+
+    expect(focusableWithin(host)).toEqual([first, middle, last])
+    const release = trapFocus(host)
+    expect(document.activeElement).toBe(first)
+
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, composed: true }))
+    expect(document.activeElement).toBe(first)
+
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, shiftKey: true, composed: true }))
+    expect(document.activeElement).toBe(last)
+
+    release()
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, composed: true }))
+    expect(document.activeElement).toBe(last)
+    host.remove()
+  })
+})
 
 describe('消息/通知的播报语义', () => {
   it('info 与 success 用 role=status，warning 与 error 用 role=alert', async () => {

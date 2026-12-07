@@ -42,8 +42,8 @@
     @include mixins.virtual-pillar;
 
     ce-list-item {
-      // 虚拟行 absolute 定位，宽度须显式扣除宿主写入的滚动条占位，
-      // 否则条带会压住选项右缘（padding 对 absolute 的 width:100% 无效）。
+      // 虚拟行 absolute 定位；实际宽度由 inline style 按滚动条状态扣除占位，
+      // 此处的 CSS 声明仅作为 inline style 未生效时的兜底。
       width: calc(100% - var(--ce-list-picker-scroll-size, 0px));
       position: absolute !important;
       top: 0;

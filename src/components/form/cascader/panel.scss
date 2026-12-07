@@ -1,15 +1,20 @@
 .ce-cascader {
   display: flex;
-  flex: 1;
+  flex: 0 0 auto;
   flex-direction: column;
   min-height: 0;
-  max-height: 100%;
+  // 一行的高度：上下内边距 + 行高 + 行间距。用字号推导而不是写死 px，
+  // 主题放大字号（rem / --ce-font-sm）时列高同步长高。
+  --ce-cascader-row-height: calc(var(--ce-font-sm) * 1.4 + 0.6rem + 2px);
 }
 
+// 列区高度由宿主按可用视口算出（--ce-cascader-list-max）：
+// 面板高度自适应内容，超出上限时各列独立滚动，而不是整块被裁切。
 .ce-cascader-columns {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
+  max-height: var(--ce-cascader-list-max, none);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -23,6 +28,10 @@
   max-width: 16rem;
   margin: 0;
   padding: 2px;
+  // 行数上限：一级数据很多时列内滚动，面板高度不再随数据量增长。
+  // --ce-cascader-max-rows 由宿主按 maxRows 写入；写 none（<=0）时整条声明失效，
+  // max-height 回落到初始值，仅由列区的视口上限约束。
+  max-height: calc(var(--ce-cascader-row-height) * var(--ce-cascader-max-rows, 6));
   overflow-y: auto;
   list-style: none;
   border-right: 1px solid var(--ce-color-border-tertiary);
@@ -48,16 +57,26 @@
     background-color: var(--ce-color-gray-100);
   }
 
-  &.is-active,
-  &.is-cursor {
+  // 已进入路径（当前展开链）与键盘光标是两件事：前者用主色调，后者只描边，
+  // 否则光标在已选链上移动时看不出变化。
+  &.is-active {
     color: var(--ce-color-primary);
     background-color: var(--ce-color-sky-100);
     font-weight: 600;
   }
 
+  &.is-cursor {
+    background-color: var(--ce-color-gray-100);
+  }
+
+  &.is-active.is-cursor {
+    background-color: var(--ce-color-sky-100);
+    outline: 1px solid var(--ce-color-primary);
+    outline-offset: -1px;
+  }
+
   &.is-disabled {
-    // --ce-color-disabled 是 gray-50，作为文字色几乎不可见，禁用项用描述色
-    color: var(--ce-color-text-desc);
+    color: var(--ce-color-text-disabled);
     cursor: not-allowed;
 
     &:hover {
@@ -91,9 +110,11 @@
   align-items: center;
 }
 
+// 搜索结果按整条路径换行，行高不固定，因此只受视口上限约束，不按 maxRows 收敛。
 .ce-cascader-search {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
+  max-height: var(--ce-cascader-list-max, none);
   margin: 0;
   padding: 2px;
   overflow-y: auto;
@@ -116,8 +137,7 @@
   }
 
   &.is-disabled {
-    // --ce-color-disabled 是 gray-50，作为文字色几乎不可见，禁用项用描述色
-    color: var(--ce-color-text-desc);
+    color: var(--ce-color-text-disabled);
     cursor: not-allowed;
 
     &:hover {

@@ -45,7 +45,7 @@ export class TimerPicker extends AppearanceElem {
   //////////////////////////////////// computed
 
   /////////////////////////////////// watches
-  @watch('value')
+  @watch('value', { immediate: true })
   watchValue(nv: string) {
     let time = formatDate(nv, "HH:mm:ss")
     if (!time) return

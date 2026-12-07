@@ -352,8 +352,8 @@ export class Scroller extends CompElem implements IColorable {
       this.__lastMoveH = leftOrTop
     }
 
-    // 位移与上次落地值相同 ⇒ 不重复写 DOM。**必须在改 y/x 之前判**：旧实现把它放在
-    // 写 y 之后，一旦命中就出现「y 已更新、scrollTop 与滑块仍是旧值」的半写状态，
+    // 位移与上次落地值相同 ⇒ 不重复写 DOM。**必须在改 y/x 之前判**：放在写 y 之后，
+    // 一旦命中就出现「y 已更新、scrollTop 与滑块仍是旧值」的半写状态，
     // 随后 onWheel 按 y 判断、按 scrollTop 判断各得一半结论，双向都滚不动。
     if (this._lastXY === leftOrTop) {
       return

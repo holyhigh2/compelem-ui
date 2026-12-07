@@ -97,6 +97,7 @@ export class Calendar extends AppearanceElem {
   }
 
   propsReady(props: Record<string, any>): void {
+    super.propsReady(props);
     const initial = parseDate(props.month || props.value) || new Date();
     this.currentMonth = formatDate(initial, "yyyy-MM");
     this.focusedDate = dateKey(initial);
@@ -336,18 +337,23 @@ export class Calendar extends AppearanceElem {
   }
 
   onCellClick(event: MouseEvent) {
+    // compelem 0.30-beta.17 起事件在 shadowRoot 上委托，currentTarget 是 shadowRoot
+    // 而非绑定元素；改用 target 向上找所属单元格
     if ((event.target as Element).closest(".ce-calendar-event, .ce-calendar-more")) return;
-    const day = this.dayFromTarget(event.currentTarget as Element);
+    const cell = (event.target as Element).closest(".ce-calendar-cell");
+    const day = cell ? this.dayFromTarget(cell) : undefined;
     if (day) this.onDayClick(day);
   }
 
   onEventClick(event: MouseEvent, calendarEvent: CalendarEvent) {
-    const day = this.dayFromTarget(event.currentTarget as Element);
+    const cell = (event.target as Element).closest(".ce-calendar-cell") as Element | null;
+    const day = cell ? this.dayFromTarget(cell) : undefined;
     if (day) this.emit("eventclick", { event: calendarEvent, date: day.date, day });
   }
 
   onDayMore(event: MouseEvent) {
-    const day = this.dayFromTarget(event.currentTarget as Element);
+    const cell = (event.target as Element).closest(".ce-calendar-cell") as Element | null;
+    const day = cell ? this.dayFromTarget(cell) : undefined;
     if (day) this.emit("daymore", { day, events: this.eventsOn(day.date) });
   }
 
@@ -362,8 +368,10 @@ export class Calendar extends AppearanceElem {
   }
 
   onCellKeydown(event: KeyboardEvent) {
-    if (event.target !== event.currentTarget || this.disabled || this.readonly) return;
-    const day = this.dayFromTarget(event.currentTarget as Element);
+    // 委托后 currentTarget 是 shadowRoot；只处理落在单元格本体的按键（忽略子元素冒泡）
+    const cellEl = event.target as Element;
+    if (!cellEl.classList?.contains("ce-calendar-cell") || this.disabled || this.readonly) return;
+    const day = this.dayFromTarget(cellEl);
     if (!day) return;
     const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
     if (event.key === "Enter" || event.key === " ") {

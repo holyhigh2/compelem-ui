@@ -1,4 +1,5 @@
 import { classes, csscope, Csscope, emits, h, ifTrue, prop, show, tag, Template, watch } from "compelem";
+import { appearanceStyleSheet } from "@/css/styleSheets";
 import { AppearanceElem, AppearanceSize } from "../../../base/Appearance";
 
 import { ICloseable } from "@/interfaces/ICloseable";
@@ -52,10 +53,15 @@ export class Notification extends AppearanceElem implements ICloseable {
 
   shadowed = true;
   shadow = AppearanceSize.SM
+  rounded = true
 
   @csscope(Csscope.INNER)
   static get css() {
     return [style];
+  }
+  @csscope(Csscope.HOST)
+  static get host() {
+    return appearanceStyleSheet
   }
   /////////////////////////////////// watches
   /**

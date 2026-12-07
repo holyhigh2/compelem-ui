@@ -12,34 +12,32 @@ const STACK: Set<Overlay> = new Set();
 let BodyEl: HTMLElement;
 
 /**
- * overlay 容器的 top-layer 管理（2026-11-10，统一到 layerHost）。
+ * overlay 容器的 top-layer 管理（统一走 layerHost）。
  *
- * ## 历史问题
+ * ## 布局前提
  * 所有 overlay 的 renderRoot 都挂在 body 下的单例容器 `.ce-overlay-container`。
- * 旧版 `ce-drawer` 用 `dialog.showModal()`：浏览器把「不在 dialog 子树内」的节点
- * 判为 **inert**，于是抽屉里的下拉 / 日期面板真的打开了、也插进了 DOM，却拿不到
- * 命中测试和 :hover —— 面板看得见、点不动。真机探针证明：让容器进 top-layer、
- * 或反复 hide+show 重排顺序，在模态下都无效，因为判据是 DOM 血缘而非绘制顺序。
+ * 浏览器把「不在模态子树内」的节点判为 **inert**，其内的下拉 / 日期面板会被插入
+ * DOM 却拿不到命中测试和 :hover —— 看得见、点不动；判据是 DOM 血缘而非绘制顺序，
+ * 让容器进 top-layer 或重排 z 序都无法绕过。
  *
  * ## 现在的模型
- * Drawer 已改为 `div[popover=manual]`，与 overlay 容器同属**非模态** top-layer，
- * 不再有浏览器模态边界。进出 top-layer 与 ESC 层栈统一走 `layerHost.ts`。
+ * Drawer 与 overlay 容器同属**非模态** top-layer（`div[popover=manual]`），
+ * 不存在浏览器模态边界。进出 top-layer 与 ESC 层栈统一走 `layerHost.ts`。
  * 用 `manual` 而不是 `auto`：`auto` 带 light-dismiss，而"点外部关闭"由 overlay
  * 自己的 `close-on-click` 管，不能被浏览器抢走。
  *
  * ## 为什么仍要置顶
  * 非模态 top-layer **内部按打开顺序叠放**。共享容器长期驻留，若页面先开过某个
- * overlay、再打开 Drawer，容器就会被压在 Drawer 后面 —— 探针 M 复现该失效；
- * 每次有新 overlay 打开时 `bringLayerToFront()` 同步 hide+show 一次即可恢复
- * （探针 N），同一任务内完成不闪。
+ * overlay、再打开 Drawer，容器就会被压在 Drawer 后面；每次有新 overlay 打开时
+ * `bringLayerToFront()` 同步 hide+show 一次即可恢复，同一任务内完成不闪。
  *
  * ## 为什么是引用计数
  * 容器是**全局单例**，overlay 可以叠着开（抽屉里开下拉、下拉里再开日期面板）。
  * 必须等最后一个关掉才能 `hidePopover()`，否则先关的那个会把别人的面板一起弄没。
  *
  * ## 兼容性
- * 不支持 Popover API 的浏览器：不设 popover 属性、保持修复前行为
- * （不进 top-layer，靠 z-index；绝不比以前更坏，不抛错、不告警）。
+ * 不支持 Popover API 的浏览器：不设 popover 属性，不进 top-layer，靠 z-index 叠放；
+ * 不抛错、不告警。
  */
 let bodyLayerRefs = 0;
 /** 容器是否已进入 top-layer（= 支持 Popover API 且已 showPopover） */
@@ -380,9 +378,9 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     /**
      * 内容尺寸变化就重算位置（调用方已 debounce 100ms）。
      *
-     * 原来只算第一次：弹窗/下拉的内容经常是**打开后才渲染**的（挂件设置的配置项
-     * 分组、异步候选列表），首帧量到的高度偏小，位置就按那个高度定死；等内容长高
-     * 后不再重算 —— center 定位的弹窗整体偏下、底部超出视口，看着像"弹窗没限高"。
+     * 弹窗/下拉的内容经常是**打开后才渲染**的（挂件设置的配置项分组、异步候选列表），
+     * 首帧量到的高度偏小；只定位一次的话，位置会按那个高度定死，内容长高后 center
+     * 定位的弹窗整体偏下、底部超出视口，看着像"弹窗没限高"。
      */
     if (this.__visible) this.calcPosition(this.triggerEl)
     this.__firstContentChange = true
@@ -509,8 +507,8 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       this.triggerEl.toggleAttribute('active', false)
     }
     // 先记下 trigger：bindFollow() 要靠它解析滚动祖先链、relocate() 也用它。
-    // 原实现把赋值放在 bindFollow 之后，首次打开时拿到的是 undefined（再次打开是上一个
-    // trigger），于是祖先链为空、只绑到 window —— 容器内滚动完全不触发重定位。
+    // 赋值必须早于 bindFollow()，否则首次打开时读到 undefined、祖先链为空，
+    // 只绑到 window —— 容器内滚动完全不触发重定位。
     this.triggerEl = trigger
     //计算位置
     this.adjustedDirection = this.adjustedStartOrEnd = ''
@@ -610,9 +608,8 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
    * open() 已把资源 push 进共享层栈、但 openTimer 还没执行（transiting 仍为 -1）
    * 时被调用 close()：做一次「静默释放」，不 emit 关闭事件。
    *
-   * 原来这里直接 return，导致 __popLayer() 不执行 ⇒ 引用计数少一次 pop ⇒
-   * 容器永远留在 top-layer 并铺满视口盖住页面（真机复现：open(); close();
-   * 同一 tick 后 open=true / visible=1 / transiting=1）。
+   * 必须走到 __popLayer()：少一次 pop，引用计数就停在非零，容器会一直留在
+   * top-layer 并铺满视口盖住页面。
    */
   private __abortOpening(): void {
     if (this.openTimer) {
@@ -964,10 +961,9 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
 }
 
 /**
- * ESC 已统一由 `layerHost.ts` 的层栈分发（只让栈顶那层响应）。
- * 不再在这里挂第二份 document keydown —— 原来 Overlay 与 Drawer 各算各的
- * 栈序，嵌套时会出现「ESC 关掉下面那层」或两层同时抖动。
- * 本实例的回调见 __onEsc，登记点见 __pushLayer。
+ * ESC 统一由 `layerHost.ts` 的层栈分发（只让栈顶那层响应）。
+ * 这里不挂 document keydown：两处各算各的栈序时，嵌套会出现「ESC 关掉下面那层」
+ * 或两层同时抖动。本实例的回调见 __onEsc，登记点见 __pushLayer。
  */
 document.addEventListener("mousedown", function (e) {
   // 右键/中键不参与「点击外部关闭」判定，也不重置按压状态
@@ -977,7 +973,7 @@ document.addEventListener("mousedown", function (e) {
   if (!visibleOverlay) return;
 
   /**
-   * 「点在内容里还是外面」的判定（2026-11-10 改为**优先看 composedPath**）。
+   * 「点在内容里还是外面」的判定**优先看 composedPath**。
    *
    * 只靠 `contentEl.contains(e.target)` 会漏：`e.target` 是**重定向后**的
    * （shadow 外的监听器看到的是宿主元素）。overlay 的内容常常是**投影**进来的

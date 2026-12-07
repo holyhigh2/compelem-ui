@@ -618,7 +618,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   watchOptimizeRender(nv: boolean) {
     this.nextTick(() => {
       this.renderRoot?.classList.toggle('is-no-render-opt', !nv)
-      // 关掉优化后要按全列补一次：此前只填了可见窗口的列，打印/截图会看到空白列
+      // 关掉优化后要按全列补一次：只填可见窗口的列，打印/截图会看到空白列
       this.#invalidateColWindow()
       if (!nv && this._firstFilled) this.__fillCells()
     })
@@ -851,7 +851,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
                         `)}
                         <span name="text"></span>
                         ${ifTrue(c.type === ColumnType.Index, () => h`<span name="selectlabel"></span>`)}
-                        ${ifTrue(c.indexButton && (c.type === ColumnType.Selection || c.type === ColumnType.Index), () => h`<ce-icon title="展开详情" class="ce-table-expand" size="md" ?icon="${isString(c.indexButton) ? c.indexButton : ''}" .svg="${isString(c.indexButton) ? c.indexButton : ExpandDiagonal}"></ce-icon>`)}
+                        ${ifTrue(c.indexButton && (c.type === ColumnType.Selection || c.type === ColumnType.Index), () => h`<ce-icon title="展开详情" class="ce-table-expand" size="${c.type === ColumnType.Selection ? 'md' : 'lg'}" icon="${isString(c.indexButton) ? c.indexButton : ''}" .svg="${isString(c.indexButton) ? c.indexButton : ExpandDiagonal}"></ce-icon>`)}
                         
                         ${ifTrue(c.dataType === DataType.Tag || this.groupRootColProp == c.prop, () => h`<div name="tags"></div>`)}
                         ${ifTrue(c.dataType === DataType.User || this.groupRootColProp == c.prop, () => h`<div name="users"></div>`)}
@@ -874,7 +874,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
                           `)}
                         <span name="text"></span>
                         ${ifTrue(c.type === ColumnType.Index, () => h`<span name="selectlabel"></span>`)}
-                        ${ifTrue(c.indexButton && (c.type === ColumnType.Selection || c.type === ColumnType.Index), () => h`<ce-icon title="展开详情" class="ce-table-expand" size="md" ?icon="${isString(c.indexButton) ? c.indexButton : ''}" .svg="${isString(c.indexButton) ? c.indexButton : ExpandDiagonal}"></ce-icon>`)}
+                        ${ifTrue(c.indexButton && (c.type === ColumnType.Selection || c.type === ColumnType.Index), () => h`<ce-icon title="展开详情" class="ce-table-expand" size="${c.type === ColumnType.Selection ? 'md' : 'lg'}" icon="${isString(c.indexButton) ? c.indexButton : ''}" .svg="${isString(c.indexButton) ? c.indexButton : ExpandDiagonal}"></ce-icon>`)}
                         
                         ${ifTrue(c.dataType === DataType.Tag || this.groupRootColProp == c.prop, () => h`<div name="tags"></div>`)}
                         ${ifTrue(c.dataType === DataType.User || this.groupRootColProp == c.prop, () => h`<div name="users"></div>`)}
@@ -1213,6 +1213,13 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     } else {
       if (to === this.__lastYTo) return;
       if (el) {
+        // clickView 展开态：框内自己能滚时把滚轮让给框，表格本体不动。
+        // 只对 `.ce-table-selected-cell` 放行的话，展开框里的内容会被下面的
+        // `event.preventDefault()` 一并拦掉 ⇒ 框看着能滚，实际滚不动。
+        if (this.#fullViewCell && this.#fullViewCell.contains(el as Node)) {
+          preventDefault()
+          return
+        }
         let contentEl = el.closest('.ce-table-cell-content')
         if (contentEl && contentEl.scrollHeight !== contentEl.offsetHeight) {
           if (contentEl.closest('.ce-table-selected-cell')) {
@@ -1341,7 +1348,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
    * 一次，所以这里必须复用。
    *
    * 判据用「模板标签名序列」当结构签名：列换了 cell 模板（增删元素）时签名变化会重建；
-   * 只改模板上的静态属性不会（与旧实现的 `existNames` 限制一致）。
+   * 只改模板上的静态属性不会触发重建。
    * 另加 `firstElementChild` 兜底：内容被外部清空时仍然会重建。
    *
    * @returns 是否发生了重建
@@ -1391,7 +1398,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (!this._isReady) {
       this._isReady = true
       // 就绪后补一次横向宽度测量：表头隐藏时宽度只能从**表体行**量，而表体行正是
-      // 此刻才建好的（此前 _updateScrollWidth 都被 `!_isReady` 早退挡掉了）。
+      // 此刻才建好的（`!_isReady` 期间的 `_updateScrollWidth` 都会早退）。
       this._updateScrollWidth()
       this.__onReady()
     }
@@ -1847,6 +1854,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   // 展开态样式重算的时序令牌：连续点击不同单元格时，旧的 rAF 重算不得覆盖新样式
   #fvStyleToken = 0
+  // clickView 当前展开的单元格（无展开为 null），用于滚轮放行判定
+  #fullViewCell: HTMLElement | null = null
   /**
    * 应用 clickView 展开态样式（含固定列 clip-path 裁剪）。
    * 展开本身可能引发纵向滚动条 ⇒ 行宽变窄、固定列边界左移，而 getFullViewStyle 的
@@ -1855,6 +1864,15 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   #applyFullViewStyle(prop: string, rowIndex: number) {
     this.#fvStyleToken++
     const token = this.#fvStyleToken
+    // 先清掉上一次的展开标记：行池会复用单元格，残留会带到别的行上
+    this.bodyCon?.querySelectorAll('.ce-table-cell.show-all').forEach(el => el.classList.remove('show-all'))
+    // 记住当前展开的单元格：滚轮落在它内部时要放行给框内滚动（见 onScroll）。
+    this.#fullViewCell = (prop && rowIndex >= 0)
+      ? this.bodyCon?.querySelector<HTMLElement>(`.ce-table-v-wrapper[data-row-index="${rowIndex}"] .ce-table-cell[column="${prop}"]`) ?? null
+      : null
+    // 展开态由内容框自己画边框，单元格的选区框（0.5px primary + 10% 底色）会和它错位 1px
+    // 变成双层边。`show-all` 是 style.scss 里 `:not(.show-all)` 的现成闸门，用它关掉选区装饰。
+    this.#fullViewCell?.classList.add('show-all')
     this.__updatableFullView?.replaceSync(this.getFullViewStyle(prop, rowIndex))
     requestAnimationFrame(() => {
       if (this.isDestroyed || token !== this.#fvStyleToken) return
@@ -1863,9 +1881,11 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   getFullViewStyle(prop: string, rowIndex: number) {
     let clipCss = ''
+    let fvCell: HTMLElement | null = null
     if (rowIndex >= 0 && prop) {
       const row = this.bodyCon?.querySelector<HTMLElement>(`.ce-table-v-wrapper[data-row-index="${rowIndex}"]`)
       const cell = row?.querySelector<HTMLElement>(`.ce-table-cell[column="${prop}"]`)
+      fvCell = cell ?? null
       const leftFixed = row?.querySelector<HTMLElement>('.ce-table-column-fixed.is-left')
       const rightFixed = row?.querySelector<HTMLElement>('.ce-table-column-fixed.is-right')
       if (row && cell && (leftFixed || rightFixed)) {
@@ -1884,6 +1904,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         }
       }
     }
+    // 展开框的高度上限按“行高 × 6”算：行高取单元格实测值（含 row-height 自定义），
+    // 量不到时退回虚拟列表的行高口径。
+    const fvRowHeight = Math.round(fvCell?.getBoundingClientRect().height || this.vRowHeight || 46)
     let styles = `
     .ce-table-body-container .ce-table-v-wrapper[data-row-index="${rowIndex}"]{
       z-index: 9;
@@ -1893,6 +1916,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       border-left:0 !important;
       border-top:0 !important;
       user-select:auto;
+      /* 单元格自身的 content-visibility:auto 会带来绘制包含（paint containment），
+         把溢出到行外的展开框裁回行高 —— 展开态必须关掉。 */
+      content-visibility: visible;
       ${clipCss}
     }
     .ce-table-body-container .ce-table-v-wrapper[data-row-index="${rowIndex}"] .ce-table-cell[column="${prop}"] .ce-table-cell-content{
@@ -1902,13 +1928,30 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       position: absolute;
       word-break: break-all;
       white-space: normal;
+      /* 宽度必须显式接管：基础规则是 width:inherit（= 单元格宽），只接管高度会让
+         长文本折成一条又窄又高的竖条，看着和单元格一样大、也没有可滚动的余量。
+         宽度口径：max-content 自然展开，下限一个单元格宽、上限列宽的 2 倍。 */
+      width: max-content;
+      min-width: 100%;
+      max-width: 200%;
+      box-sizing: border-box;
+      /* 高度口径：不低于一个行高，最多 6 个行高，超出部分框内滚动。 */
+      min-height: 100%;
+      max-height: ${fvRowHeight * 6}px;
       background: var(--ce-color-bg-elevated);
       padding: var(--ce-spacing-sm);
       border: 2px solid var(--ce-color-primary) !important;
       z-index: 9;
       background-color: var(--ce-color-bg-elevated);
-      max-height: calc(var(--table-body-height) / 2);
       user-select:auto;
+      /* 单元格正文节点是 display:grid 且靠单元格宽度撑开：展开后必须还原成普通块，
+         否则文本按 max-content 排一行，横向溢出框外（框变宽也照样溢）。 */
+      [name="text"]{
+        display: block;
+        height: initial;
+        white-space: normal;
+        word-break: break-all;
+      }
       &:after{
         content:'#@#';
         position:absolute;
@@ -2131,7 +2174,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   /**
    * 结构虚拟化：只让窗口内的列留在 DOM 里。
    *
-   * 每行 `.ce-table-column-scroll` 改成显式总宽 + `position: relative`，格子绝对定位到
+   * 每行 `.ce-table-column-scroll` 用显式总宽 + `position: relative`，格子绝对定位到
    * 自己的列偏移 —— 这样摘掉中间几列不会让后面的列往前挤。窗口外的格子挪进
    * `#cellPark`（离屏保留），窗口平移时按需插回。
    *
@@ -3125,7 +3168,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (offset > 0) {
       let fragment = ''
       range(0, offset).forEach(() => {
-        fragment += `<ce-tag size="sm" appearance="${c.tagAppearance}" round="pill"></ce-tag>`
+        // tag 字号交给 ce-tag 的默认档（md）
+        fragment += `<ce-tag appearance="${c.tagAppearance}" round="pill"></ce-tag>`
       })
       if (isGroupCol && isGroupRow) {
         tagsContainerEl.innerHTML = fragment
@@ -3135,7 +3179,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     each(tagsContainerEl.children, (tagEl: HTMLElement, i: number) => {
       let v = vals[i]
-      if (isNil(v)) {
+      // 空值（null/undefined/空串/纯空白）直接不显示：
+      // 只留 `empty` 属性的话，tag 会按空胶囊渲染成一个灰点。
+      if (isNil(v) || isBlank(v)) {
         tagEl.style.display = 'none'
         return
       }
@@ -3233,7 +3279,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       let fragment = ''
       range(0, offset).forEach(() => {
         fragment
-        fragment += `<ce-tag size="sm" round="pill" class="user"><ce-avatar size="sm"></ce-avatar><span></span></ce-tag>`
+        fragment += `<ce-tag round="pill" class="user"><ce-avatar ></ce-avatar><span></span></ce-tag>`
       })
       if (isGroupCol && isGroupRow) {
         usersContainerEl.innerHTML = fragment
@@ -3598,9 +3644,15 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (!rowEl) return
 
     switch (this._fieldMap.get(prop)?.dataType) {
-      case 'tag':
-        rowEl.querySelector('[name="tags"] ce-tag')!.textContent = value + ''
+      case 'tag': {
+        // 与 `__fillTag` 口径一致：空值不显示 tag（否则是一个空胶囊/灰点）
+        const tagEl = rowEl.querySelector<HTMLElement>('[name="tags"] ce-tag')
+        if (tagEl) {
+          tagEl.textContent = value + ''
+          tagEl.style.display = isBlank(value) ? 'none' : 'inline-block'
+        }
         break
+      }
       case 'text':
       default:
         rowEl.querySelector('[name="text"]')!.textContent = value + ''

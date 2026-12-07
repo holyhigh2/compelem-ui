@@ -171,14 +171,14 @@ export class InputTag extends BaseInput {
     }
   }
   clear() {
-    if (this.disabled || this.readonly) return
+    if (this.disabled) return
     this.inputEl.toggleAttribute('readonly', false)
     this.__innerValue = []
     this.__checkMax()
     this.emit('update:value', { value: [] })
   }
   onClear() {
-    if (this.disabled || this.readonly) return
+    if (this.disabled) return
     this.clear()
     this.emit('clear')
     this.inputEl.focus()

@@ -77,7 +77,7 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       this.emit('contextmenuselect', { item, index, el })
     }
     /**
-     * 按坐标反查表格单元（2026-10-28 修，2026-10-30 恢复）。
+     * 按坐标反查表格单元。
      *
      * 为什么不能只靠 `e.target.closest('.ce-table-cell')`：合并区里除"内容格"以外的
      * 副本格带 `pointer-events: none`（要给内容层与填充柄让路），右键 / 按下时 target
@@ -154,7 +154,7 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       this.toggleRowSelection(rowKeys, true)
     }
     doFilterByCellValue() {
-      // 右键菜单 filterByCellValue 仍挂在这里，但按值筛选并未实现（旧实现取了值却没用）
+      // 右键菜单 filterByCellValue 仍挂在这里，但按值筛选尚未实现
       // this._setFilter(prop, FilterType.Time, this.filterCondition)
     }
     doFillColorCol() {

@@ -34,13 +34,16 @@ describe('overlay 表面', () => {
     expect(tokens).toMatch(/--ce-shadow-overlay: 0 0 0 1px rgb\(var\(--ce-color-border-rgb/)
   })
 
-  it('Select 的下拉浮层开启 surface', () => {
+  it('Select 的候选面板自带表面，不再经 overlay 承载', () => {
     const source = read('src/components/form/select/Select.ts')
-    const overlays = source.match(/<ce-overlay\b[\s\S]*?>/g) ?? []
-    expect(overlays.length, 'Select.ts 未找到 overlay').toBeGreaterThan(0)
-    for (const tag of overlays) {
-      expect(tag, 'Select 的下拉浮层缺少 surface').toMatch(/<ce-overlay\s+surface\b/)
-    }
+    // 面板内联在宿主 shadow 树里（ARIA 同树），表面由共用面板样式提供
+    expect(source).toMatch(/class="ce-picker-panel ce-select-panel"/)
+    expect(source).not.toMatch(/<ce-overlay\b/)
+    const style = read('src/components/picker/picker-panel/panel.scss')
+    const block = style.slice(style.indexOf('.ce-picker-panel {'))
+    expect(block).toMatch(/background: var\(--ce-color-bg\)/)
+    expect(block).toMatch(/border-radius: var\(--ce-round-lg\)/)
+    expect(block).toMatch(/box-shadow: var\(--ce-shadow-sm\)/)
   })
 
   it('面板类浮层都开启 surface', () => {

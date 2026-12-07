@@ -246,7 +246,7 @@ export type MenuEntry = MenuItem | null
  *  - `section`：分组标题行（不可交互、role=presentation），几何由 `--menu-section-*`
  *    变量控制。默认项不受影响。
  *  - `description`：双行项的第二行（**纯文本**，省略即单行）。选择显隐用
- *    display —— 未提供时该行不占第二行高度，视觉与旧版一致。
+ *    display —— 未提供时该行不占第二行高度。
  *  - `extra`：右侧定制操作区（如输入框）。字符串按 HTML 片段渲染（走 html()
  *    通道）；传 Element（或返回 Element 的函数）时，组件在渲染后把它挂进该行的
  *    `.ce-menu__extra`，宿主自持引用即可直接操作真组件。点击该区域不会触发
@@ -299,7 +299,7 @@ export class Menu extends CompElem {
    * path → 元素型 extra（渲染后被挂进 .ce-menu__extra，宿主自持引用）。
    * **不能用 #private 字段**：renderItem 的方法体会被编译器内联进 forEach
    * 回调，prelude 里的 `this.#x` 在类外是语法错误，会让 collectPreludeDeclNames
-   * 解析失败 ⇒ fx 工厂不注入 prelude ⇒ 运行期 ReferenceError（2026-10-17 实锤）。
+   * 解析失败 ⇒ fx 工厂不注入 prelude ⇒ 运行期 ReferenceError。
    */
   extraEls: Record<string, HTMLElement> = {};
   #timer_expand: any;
@@ -373,13 +373,13 @@ export class Menu extends CompElem {
   /**
    * 扁平化渲染：root 层与各展开层各是一个 ul，全部由 `levelEntries` 驱动。
    *
-   * 为什么不再用「renderLevel 递归」：编译管线要求结构指令回调**直接返回**
+   * 为什么不用「renderLevel 递归」：编译管线要求结构指令回调**直接返回**
    * h`` 模板。`${this.renderLevel(...)}` 是普通插值，被当纯文本写入
    * （Template 对象 → [object Object]）；renderItem 的自递归回调也过不了
    * 方法内联 pass 的 visited 护栏（cycle 直接放弃）。把子菜单从「li 的后代」
    * 摊平为「.ce-menu 的直属子层」后：行模板只剩一份、深度无上限，
    * `expandedMap` 即「层的集合」。定位包含块仍是 :host（li/div 都不定位），
-   * 坐标基准与旧版嵌套结构一致。
+   * 坐标基准即 :host 的 padding box。
    */
   render(): Template {
     return h`
@@ -1091,7 +1091,7 @@ export class Menu extends CompElem {
         const rect = op ? op.getBoundingClientRect() : { x: 0, y: 0 };
         if (rect.x + x < EDGE) x = EDGE - rect.x;
         if (rect.y + y < EDGE) y = EDGE - rect.y;
-        // 原实现绝对定位分支**只**钳左缘与纵向下缘，右/下溢出不会翻边。
+        // 绝对定位分支必须钳四边：只钳左缘与纵向下缘时，右/下溢出不会翻边。
         //    x/y 与 offsetParent 的 padding box 同坐标系，故右/下钳制直接用它的
         //    clientWidth/Height 即可；下限仍以视口 EDGE 兜底，避免把左边顶出。
         if (op) {

@@ -29,6 +29,23 @@ if (typeof Element !== 'undefined' && !Element.prototype.scrollTo) {
   Element.prototype.scrollTo = (() => {}) as any
 }
 
+// uiik 的坐标换算会 new DOMMatrix(getComputedStyle(el).transform)，jsdom 不实现
+if (typeof globalThis.DOMMatrix === 'undefined') {
+  class DOMMatrixStub {
+    a = 1
+    b = 0
+    c = 0
+    d = 1
+    e = 0
+    f = 0
+    constructor(_init?: string | number[]) {}
+    multiply(): DOMMatrixStub {
+      return this
+    }
+  }
+  ;(globalThis as any).DOMMatrix = DOMMatrixStub
+}
+
 // jsdom 不实现 document.adoptedStyleSheets，而 compelem 的 @csscope(GLOBAL)
 // 在装饰器求值期就会读写它（如 Overlay）；缺失会导致整包 import 直接崩溃。
 if (typeof document !== 'undefined' && !('adoptedStyleSheets' in document)) {

@@ -1,0 +1,57 @@
+:host {
+  display: inline;
+  font-size: var(--ce-font-md);
+  line-height: var(--ce-lineh-md);
+  color: var(--ce-text-color, currentColor);
+}
+
+:host([size="xs"]) {
+  font-size: var(--ce-font-xs);
+}
+
+:host([size="sm"]) {
+  font-size: var(--ce-font-sm);
+}
+
+:host([size="md"]) {
+  font-size: var(--ce-font-md);
+}
+
+:host([size="lg"]) {
+  font-size: var(--ce-font-lg);
+}
+
+:host([size="xl"]) {
+  font-size: var(--ce-font-xl);
+}
+
+.ce-text {
+  // 长英文/URL 也需要断行，否则会撑破容器
+  word-break: break-word;
+}
+
+.ce-text__content {
+  // 用 normal 而非 pre-wrap：模板缩进会带出前导换行，pre-wrap 下会多出一个空行并让单行省略只剩「…」
+  white-space: normal;
+}
+
+.ce-text__action {
+  margin-inline-start: 0.25em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ce-color-primary);
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ce-color-primary);
+    outline-offset: 2px;
+    border-radius: var(--ce-round-xs);
+  }
+}

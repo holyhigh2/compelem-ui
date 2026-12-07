@@ -1,23 +1,3 @@
-@keyframes icon-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-
-  100% {
-    transform: rotate(359deg);
-  }
-}
-
-@keyframes icon-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-
-  100% {
-    transform: rotate(359deg);
-  }
-}
-
 :host {
   display: inline-flex;
   vertical-align: middle;
@@ -46,4 +26,141 @@ i {
     width: 100%;
     height: 100%;
   }
+
+  // 预览触发器与图片共用同一包含块（图片本身也是 absolute），
+  // 这样不改变既有布局：宿主仍按原方式给 ce-img 宽高
+  .ce-img__trigger {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+
+    &:focus-visible {
+      outline: 2px solid var(--ce-color-primary);
+      outline-offset: -4px;
+    }
+  }
 }
+
+.ce-img__preview {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ce-z-index-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 80%); // color-allow 预览遮罩，与 drawer 同一口径
+  cursor: zoom-out;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.ce-img__preview-img {
+  max-width: 90vw;
+  max-height: 90vh;
+  // 缩放/旋转围绕中心，避免放大后往右下角跑
+  transform-origin: center center;
+  transition: transform 0.2s ease;
+  cursor: default;
+  user-select: none;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.ce-img__preview-toolbar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+  display: flex;
+  gap: var(--ce-spacing-xs);
+  padding: var(--ce-spacing-xs) var(--ce-spacing-sm);
+  border-radius: var(--ce-round-pill);
+  background: rgb(0 0 0 / 55%); // color-allow 预览工具栏需在遮罩上保持可读
+  cursor: default;
+
+  >button {
+    display: grid;
+    place-items: center;
+    width: calc(var(--ce-font-base) * 2);
+    height: calc(var(--ce-font-base) * 2);
+    padding: 0;
+    border: 0;
+    border-radius: var(--ce-round-sm);
+    background: transparent;
+    color: var(--ce-color-on-primary);
+    font-size: var(--ce-font-md);
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      background: rgb(var(--ce-color-on-primary-rgb) / 16%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ce-color-on-primary);
+      outline-offset: 1px;
+    }
+  }
+}
+
+// 分组切换：左右箭头贴边垂直居中，与工具栏同一套遮罩上的可读性口径
+.ce-img__preview-nav {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(var(--ce-font-base) * 2);
+  height: calc(var(--ce-font-base) * 2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ce-round-circle);
+  background: rgb(0 0 0 / 45%); // color-allow 预览遮罩上的导航按钮
+  color: var(--ce-color-on-primary);
+  font-size: var(--ce-font-lg);
+  line-height: 1;
+  translate: 0 -50%;
+  cursor: pointer;
+
+  &--next {
+    right: 16px;
+    left: auto;
+  }
+
+  &:hover {
+    background: rgb(0 0 0 / 65%); // color-allow 预览遮罩上的导航按钮悬停态
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ce-color-on-primary);
+    outline-offset: 2px;
+  }
+}
+
+.ce-img__preview-counter {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 1;
+  padding: 0 var(--ce-spacing-sm);
+  border-radius: var(--ce-round-pill);
+  background: rgb(0 0 0 / 55%); // color-allow 预览遮罩上的页码需保持可读
+  color: var(--ce-color-on-primary);
+  font-size: var(--ce-font-sm);
+  line-height: 2;
+  transform: translateX(-50%);
+  cursor: default;
+  user-select: none;
+}
+

@@ -33,6 +33,11 @@ export class Checkbox extends FormControl {
   @query('input')
   input: HTMLInputElement;
 
+  /** FACE：仅选中时提交 value */
+  get formValue(): any {
+    return this.__checked ? this.value : null
+  }
+
   @csscope(Csscope.INNER)
   static get css() {
     return [formStyleSheet, style];
@@ -121,8 +126,8 @@ export class Checkbox extends FormControl {
 
     this.__checked = this.checked = t.checked
     this.emit('change', { value: val, checked: t.checked }, e)
-    // 原生点击路径同步通知所属 CheckboxGroup（此前只有编程接口 toggleCheck 会通知，
-    // 导致 group.value 永不更新、update:value 事件缺失）
+    // 原生点击路径同步通知所属 CheckboxGroup（缺这一步时 group.value 不会更新、
+    // update:value 事件缺失）
     if (this.#checkboxGroup) this.#checkboxGroup.onCheckChange(val, t.checked)
   }
   toggleCheck(checked?: boolean) {

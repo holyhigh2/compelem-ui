@@ -1,0 +1,78 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ce-desc-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ce-spacing-xs);
+  min-width: 0;
+  color: var(--ce-color-text);
+  font-size: var(--ce-font-md);
+  line-height: var(--ce-lineh-md);
+}
+
+.ce-desc-item__label {
+  flex: 0 0 var(--ce-desc-label-width, auto);
+  color: var(--ce-color-text-secondary);
+  white-space: nowrap;
+}
+
+:host([label-align="right"]:not([bordered])) .ce-desc-item__label {
+  // 右对齐让冒号贴在标签列右缘；没有 label-width 时不生效（宽度随文字，右缘不齐）
+  text-align: right;
+}
+
+.is-empty {
+  display: none;
+}
+
+.ce-desc-item__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+// 带边框模式：标签在上、值在下，单元格自带右/下边框拼成表格
+:host([bordered]) .ce-desc-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ce-spacing-xs);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--ce-spacing-sm) var(--ce-spacing-md);
+  border-right: 1px solid var(--ce-color-border);
+  border-bottom: 1px solid var(--ce-color-border);
+}
+
+:host([bordered]) .ce-desc-item__label {
+  // 纵向排列时 flex-basis 会变成高度，必须清掉父级下发的标签宽度
+  flex: none;
+  color: var(--ce-color-text-secondary);
+  font-size: var(--ce-font-sm);
+}
+
+// 冒号在带边框模式里没有位置，统一隐藏；no-colon 由父级下发
+:host([bordered]) .ce-desc-item__colon,
+:host([no-colon]) .ce-desc-item__colon {
+  display: none;
+}
+
+:host([size="sm"]) .ce-desc-item {
+  font-size: var(--ce-font-sm);
+  line-height: var(--ce-lineh-sm);
+}
+
+:host([size="sm"][bordered]) .ce-desc-item {
+  padding: var(--ce-spacing-xs) var(--ce-spacing-sm);
+}
+
+:host([size="lg"]) .ce-desc-item {
+  font-size: var(--ce-font-lg);
+  line-height: var(--ce-lineh-lg);
+}
+
+:host([size="lg"][bordered]) .ce-desc-item {
+  padding: var(--ce-spacing-md) var(--ce-spacing-lg);
+}

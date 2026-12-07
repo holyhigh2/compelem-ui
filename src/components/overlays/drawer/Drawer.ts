@@ -1,5 +1,6 @@
 import { classes, CompElem, csscope, Csscope, emits, h, ifTrue, prop, styles, tag, Template, watch } from "compelem";
 import { scheduleSettle } from "../../../utils/transition";
+import { trapFocus } from "../../../utils/focusTrap";
 import { Close } from "../../../icons/icons";
 import { ensurePx } from "../../../utils/utils";
 import {
@@ -11,13 +12,13 @@ import style from "./style.scss?tmpl";
 /**
  * 抽屉面板
  *
- * ## 浮层模型（2026-11-10 改为 div + 统一 layerHost）
- * 原来用 `<dialog>.showModal()`：浏览器把「不在 dialog 子树内」的所有节点判为
- * inert，于是抽屉里的 `ce-overlay` 家族（下拉 / 日期面板 / tooltip）虽然真的
- * 打开并渲染了，却拿不到命中测试和 :hover —— 看得见、点不动。真机探针证明
- * 让容器进 top-layer 或重排 z 序都无效，因为判据是 **DOM 血缘**而非绘制顺序。
+ * ## 浮层模型（div + 统一 layerHost）
+ * 用 `<dialog>.showModal()` 时，浏览器把「不在 dialog 子树内」的所有节点判为
+ * inert，抽屉里的 `ce-overlay` 家族（下拉 / 日期面板 / tooltip）即使打开并渲染，
+ * 也拿不到命中测试和 :hover —— 看得见、点不动；判据是 **DOM 血缘**而非绘制顺序，
+ * 让容器进 top-layer 或重排 z 序都无效。
  *
- * 现在与 Overlay/Dialog 统一为非模态 `div[popover=manual]`：
+ * 因此与 Overlay/Dialog 统一为非模态 `div[popover=manual]`：
  *  - 通过 `layerHost` 的 activate/deactivate 进出 top-layer，不产生 document-blocked；
  *  - open/close/判活/ESC 全部走同一个层栈，接口与 overlay 家族一致；
  *  - 模态感改由 `::backdrop` + `role=dialog` + `aria-modal` + 焦点归还表达，
@@ -74,6 +75,7 @@ export class Drawer extends CompElem {
   }
 
   #timer: any;
+  #releaseFocusTrap?: () => void;
 
   /** 本层在栈顶时按 ESC：由 esc 属性决定关闭还是抖动（统一由 layerHost 分发） */
   #onEsc = () => {
@@ -83,11 +85,11 @@ export class Drawer extends CompElem {
 
   /**
    * 点击层外：按 backdrop 语义决定关闭还是抖动。
-   * 旧版靠 `<dialog>` 的 `::backdrop` 点击派发到 dialog 自身；div[popover] 的
-   * ::backdrop 不派发，改由 layerHost 的 outside-click 统一分发到这里。
+   * `div[popover]` 的 `::backdrop` 不派发点击，改由 layerHost 的 outside-click
+   * 统一分发到这里。
    *
    * 不要再给 renderRoot 挂 click 兜底：点面板内部空白时 e.target 同样是
-   * renderRoot，旧实现会把它误判成「点遮罩」直接关掉抽屉。层内判定统一由
+   * renderRoot，会被误判成「点遮罩」直接关掉抽屉。层内判定统一由
    * layerHost 按 composedPath 是否包含已登记层完成。
    */
   #onOutsideClick = () => {
@@ -164,7 +166,7 @@ export class Drawer extends CompElem {
       >
         <header class="ce-drawer-head">
           <!--
-            标题 = slot[name=title] 的 **fallback**（2026-10-29 改）。
+            标题 = slot[name=title] 的 **fallback**。
             ifElse 只烤一次，onSlotChange 也不会重跑模板，所以条件判断这条路
             走不通。fallback 是浏览器原生语义：有分配就显示分配的，没有就显示兜底。
           -->
@@ -241,16 +243,19 @@ export class Drawer extends CompElem {
       this.transiting = 1;
       el.classList.add("ce-drawer-visible");
       this.#timer = null;
-      // 焦点移入抽屉本身；投影内容通过 slot 分发，focus 落在宿主 div 上即可
-      try { el.focus({ preventScroll: true }); } catch { /* noop */ }
+      if (this.backdrop !== 'none') {
+        this.#releaseFocusTrap = trapFocus(el);
+      } else {
+        try { el.focus({ preventScroll: true }); } catch { /* noop */ }
+      }
     }, 0);
   }
   /**
    * 关闭抽屉。
    *
    * 未打开时必须**同步返回**：`mounted()` 对 `visible=false` 的抽屉也会
-   * 调一次 `close()` 来对齐状态，而原实现无条件挂一个定时器去 `dialog.close()`，
-   * 宿主若在这 300ms 内命令式 `open()` 会被迟到的定时器立刻关掉。
+   * 调一次 `close()` 来对齐状态，若无条件挂定时器，宿主随后命令式 `open()`
+   * 会被这个迟到的定时器立刻关掉。
    * 收尾时机按真实过渡时长算，取不到时用 300ms 兜底。
    */
   close() {
@@ -271,6 +276,8 @@ export class Drawer extends CompElem {
       deactivateLayer(el);
       el.classList.remove("ce-drawer-open");
       popLayer(el);
+      this.#releaseFocusTrap?.();
+      this.#releaseFocusTrap = undefined;
       restoreFocus(el);
       this.emit("closed");
       this.#timer = null;

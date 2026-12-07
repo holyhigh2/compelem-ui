@@ -46,6 +46,8 @@ export class InputNumber extends ControlBox implements IInputRange {
   #focusValue: string
   /** 是否已完成首次 value 回显（区分"挂载回显"与"用户改动"，见 watchValue） */
   #hydrated = false;
+  /** keydown 监听是否已挂（重连不重复注册，否则一次方向键会步进两次） */
+  #keydownAttached = false;
   //////////////////////////////////// props
   @prop step = 1;
   @prop({ type: Number }) precision: number;
@@ -114,7 +116,7 @@ export class InputNumber extends ControlBox implements IInputRange {
     this.#hydrated = true;
     // 用**字符串化比较**，别用 `!=`：`0 != ''` 是 false（`0 == ''` 成立），
     //    于是 `value = 0` 时这段被直接跳过 ⇒ 输入框永远空白。而"从 0 起"恰恰是
-    //    值轴下限、起始值最常见的填法（2026-10-30 在图表「值轴范围」踩到）。
+    //    值轴下限、起始值最常见的填法。
     if (String(nv) !== String(this.__innerValue)) {
       this.setValue(nv, echo);
     }
@@ -154,7 +156,10 @@ export class InputNumber extends ControlBox implements IInputRange {
     super.connectedCallback()
 
     // 捕获相位：内层 ce-input 的 keydown 处理器会 stopPropagation，
-    // 冒泡相位注册的监听永远收不到上下方向键
+    // 冒泡相位注册的监听永远收不到上下方向键。
+    // keydown 监听只挂一次：搬家重连会再次触发 connectedCallback
+    if (this.#keydownAttached) return
+    this.#keydownAttached = true
     this.addEventListener('keydown', this.onKeyDown, true)
   }
 

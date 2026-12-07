@@ -29,7 +29,7 @@
 .ce-form {
   display: var(--ce-form-display, block);
   grid-template-columns: var(--ce-form-columns, none);
-  // grid/flex 下默认给一档间距：原来 hardcode 0 会让切到 grid 的表单项贴在一起，
+  // grid/flex 下默认给一档间距：默认 0 会让切到 grid 的表单项贴在一起，
   // 且调用方无法在 shadowRoot 外覆盖（::slotted 特异性不足）。block 下 gap 不生效，
   // 故对默认布局零影响。inline 布局自带 item margin-right，见下方 layout-inline 覆写。
   gap: var(--ce-form-gap, var(--ce-spacing-md));

@@ -56,7 +56,7 @@ interface DragPayload {
 @emits('append', 'change', 'config')
 @tag('ce-portal-editor')
 export class PortalEditor extends ParentPortal {
-  // 重新声明以触发 compelem 的属性表继承合并（同旧实现）
+  // 重新声明以触发 compelem 的属性表继承合并
   @prop widgets: any[] = []
 
   @state hint: DropHint | null = null
@@ -496,8 +496,8 @@ export class PortalEditor extends ParentPortal {
    * 卡片起手：只有按在标题栏上才算拖拽（内容区留给挂件自己交互）。
    *
    * 判定全走 `composedPath()` —— 标题栏和按钮都在 `ce-portal-item` 的 shadow 里，
-   * 冒泡到网格时 `target` 已被重定向成宿主，只有 path 还留着内部节点。
-   * 这也顺手替掉了旧实现里"先记录 pointerdown 命中了谁、再在 dragstart 判定"的两段式守卫。
+   * 冒泡到网格时 `target` 已被重定向成宿主，只有 path 还留着内部节点；
+   * 因此不需要"先记录 pointerdown 命中了谁、再在 dragstart 判定"的两段式守卫。
    */
   onGridMouseDown(e: MouseEvent) {
     if (e.button !== 0 || this.__drag) return

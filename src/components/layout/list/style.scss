@@ -8,7 +8,7 @@ $_lt: var(--ce-list-transition-duration, 0.3s) var(--ce-list-transition-timing-f
   display: block;
   --list-collapsed-width: 56px;
   // 行高下限同样锚定根字号：14px 根字号下 2rem=28px，16px 根字号下=32px。
-  // 原来写死 32px，根字号缩小时行距不缩，视觉上反而变松。
+  // 写死 px 时根字号缩小行距不缩，视觉上反而变松。
   --list-item-height: 2rem;
   transition: width $_lt;
   position: relative;

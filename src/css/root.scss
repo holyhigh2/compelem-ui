@@ -117,8 +117,8 @@ $ce-palette: (
   --ce-color-on-error: rgb(var(--ce-color-on-error-rgb));
   --ce-color-on-text-rgb: 255 255 255;
   --ce-color-on-text: rgb(var(--ce-color-on-text-rgb));
-  // 提示气泡：深色底 + 浅色字。此前用「--ce-color-text 反相」表达，深色主题下
-  // text 自己变成浅色，反相失效后变成浅底白字（1.05:1）。改为显式成对 token，
+  // 提示气泡：深色底 + 浅色字，用显式成对 token。「--ce-color-text 反相」的写法
+  // 在深色主题下 text 自己变成浅色，反相后是浅底白字（1.05:1）；
   // 深色主题只把底色提亮一档（gray-700 → gray-600）以与深色页面区分。
   --ce-tooltip-bg: rgb(var(--ce-color-gray-700-rgb));
   --ce-tooltip-color: rgb(var(--ce-color-gray-50-rgb));
@@ -130,12 +130,14 @@ $ce-palette: (
   --ce-color-text-secondary-rgb: var(--ce-color-gray-600-rgb);
   --ce-color-text-active: var(--ce-color-sky-500);
   --ce-color-text-active-rgb: var(--ce-color-sky-500-rgb);
-  --ce-color-text-desc: var(--ce-color-gray-400);
-  --ce-color-text-desc-rgb: var(--ce-color-gray-400-rgb);
+  --ce-color-text-desc: var(--ce-color-gray-600);
+  --ce-color-text-desc-rgb: var(--ce-color-gray-600-rgb);
+  --ce-color-text-disabled: var(--ce-color-gray-400);
+  --ce-color-text-disabled-rgb: var(--ce-color-gray-400-rgb);
   --ce-color-disabled: var(--ce-color-gray-50);
   --ce-color-disabled-rgb: var(--ce-color-gray-50-rgb);
-  --ce-color-placeholder: var(--ce-color-gray-400);
-  --ce-color-placeholder-rgb: var(--ce-color-gray-400-rgb);
+  --ce-color-placeholder: var(--ce-color-gray-600);
+  --ce-color-placeholder-rgb: var(--ce-color-gray-600-rgb);
   --ce-color-border: var(--ce-color-gray-300);
   --ce-color-border-rgb: var(--ce-color-gray-300-rgb);
   --ce-color-border-secondary: var(--ce-color-gray-200);
@@ -144,6 +146,10 @@ $ce-palette: (
   --ce-color-border-tertiary-rgb: var(--ce-color-gray-100-rgb);
   --ce-color-border-active: var(--ce-color-blue-400);
   --ce-color-border-active-rgb: var(--ce-color-blue-400-rgb);
+  // 时间轴连线：1px 细线。圆点本身只有 12px，2px 的线会与圆点抢分量、把轴画成
+  // 一条粗带；对比度交给颜色承担（gray-500），细而不糊。
+  --ce-timeline-tail-width: var(--ce-border-sm);
+  --ce-timeline-tail-color: var(--ce-color-gray-500);
   --ce-color-info-light: var(--ce-color-blue-50);
   --ce-color-info-light-rgb: var(--ce-color-blue-50-rgb);
   --ce-color-error-light: var(--ce-color-red-50);
@@ -333,9 +339,11 @@ $ce-palette: (
   --ce-color-text-header: rgb(var(--ce-color-text-header-rgb));
   --ce-color-text-secondary-rgb: 156 163 175; // gray-400
   --ce-color-text-secondary: rgb(var(--ce-color-text-secondary-rgb));
-  --ce-color-text-desc-rgb: 107 114 128; // gray-500
+  --ce-color-text-desc-rgb: 156 163 175; // gray-400
   --ce-color-text-desc: rgb(var(--ce-color-text-desc-rgb));
-  --ce-color-placeholder-rgb: 107 114 128;
+  --ce-color-text-disabled-rgb: 107 114 128; // gray-500
+  --ce-color-text-disabled: rgb(var(--ce-color-text-disabled-rgb));
+  --ce-color-placeholder-rgb: 156 163 175;
   --ce-color-placeholder: rgb(var(--ce-color-placeholder-rgb));
   --ce-color-disabled-rgb: 31 41 55; // gray-800
   --ce-color-disabled: rgb(var(--ce-color-disabled-rgb));
@@ -347,6 +355,7 @@ $ce-palette: (
   --ce-color-border-tertiary: rgb(var(--ce-color-border-tertiary-rgb));
   --ce-color-border-active-rgb: 96 165 250; // blue-400
   --ce-color-border-active: rgb(var(--ce-color-border-active-rgb));
+  --ce-timeline-tail-color: var(--ce-color-gray-500);
   // 深色主题下 text 与 info 都变成浅色（text = gray-200、宿主常把主色提亮），
   // 白字落上去只有 1.47 / 2.4:1 —— 实心表面的前景必须反相为深色。
   --ce-color-on-info-rgb: 17 24 39; // gray-900

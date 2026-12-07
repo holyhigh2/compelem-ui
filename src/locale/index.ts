@@ -9,6 +9,8 @@
  * 约定：内置文案默认 zh-CN；未命中的 key 依次回退 zh-CN → key 本身。
  */
 
+import { signal } from 'compelem'
+
 export type LocaleName = 'zh-CN' | 'en-US' | (string & {})
 
 export type LocaleMessages = Record<string, string>
@@ -69,7 +71,39 @@ const zhCN: LocaleMessages = {
   'table.menu.select': '选择',
   'table.menu.selectRow': '整行',
   'table.menu.selectCol': '整列',
-  'table.menu.selectAll': '整表'
+  'table.menu.selectAll': '整表',
+  'text.expand': '展开',
+  'text.collapse': '收起',
+  'text.copy': '复制',
+  'text.copied': '已复制',
+  'img.preview': '预览图片',
+  'img.close': '关闭预览',
+  'img.zoomIn': '放大',
+  'img.zoomOut': '缩小',
+  'img.reset': '重置',
+  'img.rotate': '旋转',
+  'img.prev': '上一张',
+  'img.next': '下一张',
+  'result.403': '抱歉，你无权访问该页面',
+  'result.404': '抱歉，你访问的页面不存在',
+  'result.500': '抱歉，服务器出错了',
+  'carousel.label': '轮播',
+  'carousel.prev': '上一张',
+  'carousel.next': '下一张',
+  'carousel.goTo': '第 {index} 张',
+  'carousel.slideLabel': '第 {index} 张，共 {total} 张',
+  'carousel.dotsLabel': '选择幻灯片',
+  'transfer.leftTitle': '待选择',
+  'transfer.rightTitle': '已选择',
+  'transfer.moveRight': '移至右侧',
+  'transfer.moveLeft': '移至左侧',
+  'transfer.search': '搜索',
+  'transfer.selectAll': '全选',
+  'transfer.empty': '暂无数据',
+  'transfer.emptyFiltered': '无匹配项',
+  'mentions.placeholder': '输入 @ 提及成员',
+  'mentions.empty': '无匹配成员',
+  'mentions.loading': '加载中…'
 }
 
 const enUS: LocaleMessages = {
@@ -128,7 +162,39 @@ const enUS: LocaleMessages = {
   'table.menu.select': 'Select',
   'table.menu.selectRow': 'Row',
   'table.menu.selectCol': 'Column',
-  'table.menu.selectAll': 'All'
+  'table.menu.selectAll': 'All',
+  'text.expand': 'Expand',
+  'text.collapse': 'Collapse',
+  'text.copy': 'Copy',
+  'text.copied': 'Copied',
+  'img.preview': 'Preview image',
+  'img.close': 'Close preview',
+  'img.zoomIn': 'Zoom in',
+  'img.zoomOut': 'Zoom out',
+  'img.reset': 'Reset',
+  'img.rotate': 'Rotate',
+  'img.prev': 'Previous image',
+  'img.next': 'Next image',
+  'result.403': 'Sorry, you are not authorized to access this page.',
+  'result.404': 'Sorry, the page you visited does not exist.',
+  'result.500': 'Sorry, something went wrong on the server.',
+  'carousel.label': 'Carousel',
+  'carousel.prev': 'Previous slide',
+  'carousel.next': 'Next slide',
+  'carousel.goTo': 'Go to slide {index}',
+  'carousel.slideLabel': 'Slide {index} of {total}',
+  'carousel.dotsLabel': 'Choose a slide',
+  'transfer.leftTitle': 'Available',
+  'transfer.rightTitle': 'Selected',
+  'transfer.moveRight': 'Move to selected',
+  'transfer.moveLeft': 'Move to available',
+  'transfer.search': 'Search',
+  'transfer.selectAll': 'Select all',
+  'transfer.empty': 'No data',
+  'transfer.emptyFiltered': 'No matching items',
+  'mentions.placeholder': 'Type @ to mention someone',
+  'mentions.empty': 'No matching members',
+  'mentions.loading': 'Loading…'
 }
 
 const builtin: Record<string, LocaleMessages> = {
@@ -140,6 +206,15 @@ let currentLocale: LocaleName = 'zh-CN'
 const customMessages: Record<string, LocaleMessages> = {}
 
 /**
+ * 语言版本信号：setLocale 自增，t() 读取以建立响应式依赖。
+ *
+ * locale 是模块级状态，模板里直接调用 t() 本身不会建立依赖，切换语言后
+ * 已挂载组件不会重渲染（文案停在旧语言）。用 signal 串起「写 → 读」，
+ * 渲染 effect 会在 setLocale 后自动重跑。
+ */
+const localeVersion = signal(0)
+
+/**
  * 设置当前语言，并可覆盖该语言的文案。
  * @param locale 语言标识，内置 zh-CN / en-US；其他标识可用 overrides 补齐
  * @param overrides 覆盖或补充的文案（扁平 key）
@@ -149,9 +224,12 @@ export function setLocale(locale: LocaleName, overrides?: LocaleMessages): void 
   if (overrides) {
     customMessages[locale] = { ...(customMessages[locale] ?? {}), ...overrides }
   }
+  localeVersion.value++
 }
 
 export function getLocale(): LocaleName {
+  // 读一次版本信号，让在 effect 中调用 getLocale 的组件也随语言切换更新
+  localeVersion.value
   return currentLocale
 }
 
@@ -159,6 +237,8 @@ export function getLocale(): LocaleName {
  * 读取文案并做 {param} 插值。
  */
 export function t(key: string, params?: Record<string, string | number>): string {
+  // 建立响应式依赖：setLocale 后读 t() 的模板自动重渲染
+  localeVersion.value
   const message = customMessages[currentLocale]?.[key]
     ?? builtin[currentLocale]?.[key]
     ?? zhCN[key]

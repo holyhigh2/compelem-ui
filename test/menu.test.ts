@@ -157,7 +157,8 @@ describe('ce-menu 导航模式', () => {
     expect(css).toMatch(/\.ce-menu__item\.is-section:not\(\[data-index="0"\]\)\s*\{[^}]*margin-bottom:\s*var\(--menu-item-gap,\s*0px\)/s)
     expect(css).toMatch(/\.ce-menu__list\s*\{[^}]*transition:[\s\S]*?min-width\s+var\(--menu-collapse-transition-duration/s)
     expect(css).toMatch(/\.ce-menu__row\s*\{[^}]*transition:[\s\S]*?grid-template-columns\s+var\(--menu-collapse-transition-duration/s)
-    expect(css).toMatch(/grid-template-columns:\s*0px\s+minmax\(0,\s*1fr\)\s+0px\s+0px\s+0px\s+0px\s+0px/s)
+    // jsdom 31 会把 minmax(0, 1fr) 序列化成 minmax(0px, 1fr)
+    expect(css).toMatch(/grid-template-columns:\s*0px\s+minmax\(0(?:px)?,\s*1fr\)\s+0px\s+0px\s+0px\s+0px\s+0px/s)
     expect(section.querySelector('.ce-menu__label')!.textContent).toBe('系统')
 
     menu.collapsed = false

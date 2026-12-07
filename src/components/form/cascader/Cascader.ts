@@ -1,8 +1,12 @@
-import { bind, classes, csscope, Csscope, emits, forEach, h, html, ifElse, model, prop, show, slot, state, styles, tag, Template } from 'compelem'
+import { bind, classes, csscope, Csscope, emits, forEach, h, html, ifElse, model, prop, query, show, slot, state, tag, Template } from 'compelem'
 import { ChevronDown, ChevronRight } from '../../../icons/icons'
 import { t } from '../../../locale'
+import { CheckType } from '../../datadisplay/tree/Tree'
+import { moveIndex } from '../../picker/picker-panel/move'
+import { computePopupRect } from '../../picker/picker-panel/position'
 import { PickerBase, PickerKey, nodePath, pickerEqual, pickerToken } from '../picker/PickerBase'
 import formStyle from '../style.scss?tmpl'
+import corePanelStyle from '../../picker/picker-panel/panel.scss?tmpl'
 import panelStyle from './panel.scss?tmpl'
 import style from './style.scss?tmpl'
 
@@ -15,8 +19,9 @@ interface CascaderSearchItem {
 }
 
 /**
- * 级联选择器。按层级展开子面板（每级一列），单选点叶子立即提交，多选勾选后点"确定"提交。
- * 勾选父级等于级联勾选整棵子树，父级显示半选；搜索以扁平路径结果展示。
+ * 级联选择器。按层级展开子面板（每级一列）；单选点击即提交，多选勾选后点"确定"提交。
+ * checkType 决定选择粒度：cascade 勾父级级联整棵子树并显示半选，independent 父子互不关联
+ * （任意级都可选），leaf 只能选叶子。搜索以扁平路径结果展示。
  *
  * @attrs
  *  data {Array<object>} 级联数据，常规字段 value/label/children/disabled，默认 []
@@ -24,19 +29,21 @@ interface CascaderSearchItem {
  *  labelKey {string} 节点文本字段，默认 label
  *  childrenKey {string} 子节点字段，默认 children
  *  multiple {boolean} 多选，默认 false
+ *  checkType {string} 选择粒度 leaf/independent/cascade（单选下 cascade 与 leaf 等价），默认 cascade
  *  filterable {boolean} 搜索匹配路径，默认 true
  *  loading {boolean} 加载状态，默认 false
  *  clearable {boolean} 允许清除，默认 false
- *  value {Array<string|number>|Array<Array<string|number>>|null} model；单选为 path，多选为 leaf paths
+ *  value {Array<string|number>|Array<Array<string|number>>|null} model；单选为 path，多选为提交的 paths
  *  follow {boolean} 浮层跟随触发框，默认 true
  *  placement {string} 浮层位置，默认 bottom-start
  *  closeOnClick {boolean} 点击外部关闭，默认 true
  *  esc {boolean} Escape 关闭，默认 true
- *  maxHeight {number|string} 面板最大高度，默认 30vh
+ *  maxRows {number} 每列最多显示的行数，超出列内滚动，默认 6；<=0 不按行数限制
+ *  maxHeight {number|string} 面板最大高度（视口兜底），默认 30vh
  *
  * @events
  *  update:value({value}) 模型更新
- *  change({value,labels,nodes,paths}) labels 为完整路径文本，nodes 为叶子数据，paths 保留原始 key 类型
+ *  change({value,labels,nodes,paths}) labels 为完整路径文本，nodes 为路径末端数据，paths 保留原始 key 类型
  *  clear({value}) 清除
  *  open() 浮层打开
  *  close() 浮层关闭
@@ -56,6 +63,8 @@ interface CascaderSearchItem {
 export class Cascader extends PickerBase {
   @prop({ type: [String, Number, Array], model: true, attribute: false }) value: CascaderValue = null
   @prop nodeKey = 'value'
+  /** 每列最多显示的行数：一级数据很多时列内滚动，避免面板被无限撑高。 */
+  @prop({ type: Number }) maxRows = 6
 
   /** 当前展开的导航路径（每级一个 key），决定右侧出现哪些列。 */
   @state activePath: CascaderPath = []
@@ -64,14 +73,14 @@ export class Cascader extends PickerBase {
   /** 键盘高亮节点，位于最后一列。 */
   @state cursorKey: PickerKey | null = null
 
-  @csscope(Csscope.GLOBAL)
-  static get globalCss() {
-    return panelStyle
-  }
+  /** 面板相对视口的定位样式（fixed），由 placePanel 计算。 */
+  @state popupStyle = ''
+
+  @query('.ce-cascader-panel') panelEl?: HTMLElement
 
   @csscope(Csscope.INNER)
   static get css() {
-    return [formStyle, style]
+    return [formStyle, style, corePanelStyle, panelStyle]
   }
 
   get emptyValue(): [] | null {
@@ -82,21 +91,6 @@ export class Cascader extends PickerBase {
     return !!this.searchText.trim()
   }
 
-  /** 分栏面板需要容纳多列，覆盖基础的定宽约束。 */
-  get panelStyle(): any {
-    const max = typeof this.maxHeight === 'number' ? `${this.maxHeight}px` : this.maxHeight
-    return {
-      'min-width': `${this.panelWidth}px`,
-      width: 'max-content',
-      'max-width': 'calc(100vw - 16px)',
-      'max-height': max,
-      overflow: 'hidden',
-      padding: '4px',
-      'box-sizing': 'border-box',
-      display: 'flex',
-      'flex-direction': 'column',
-    }
-  }
 
   /** 搜索结果为空时沿用基础空态，而不是依赖子树的 renderList。 */
   get emptyResult(): boolean {
@@ -132,6 +126,11 @@ export class Cascader extends PickerBase {
   private hasChildren(node: Record<string, any>): boolean {
     const children = node?.[this.childrenKey]
     return Array.isArray(children) && children.length > 0
+  }
+
+  /** 任意级可选：父子勾选互不关联，路径末端不必是叶子。 */
+  get anyLevel(): boolean {
+    return this.checkType === CheckType.Independent
   }
 
   /** 由导航路径派生各列数据：第 0 列是根，之后每级是上一级选中节点的子节点。 */
@@ -173,13 +172,17 @@ export class Cascader extends PickerBase {
     if (!this.multiple) return { checked: false, indeterminate: false }
     const path = this.nodePathAt(node, level)
     if (!this.hasChildren(node)) return { checked: this.isCheckedPath(path), indeterminate: false }
+    // 任意级：父级自身有无勾选即为其状态，不聚合子树
+    if (this.anyLevel) return { checked: this.isCheckedPath(path), indeterminate: false }
+    // 只选叶子：父级 checkbox 禁用，也不聚合子树状态
+    if (this.checkType === CheckType.Leaf) return { checked: false, indeterminate: false }
     const leaves = this.leafPathsOf(node, path)
     if (!leaves.length) return { checked: false, indeterminate: false }
     const count = leaves.filter(item => this.isCheckedPath(item)).length
     return { checked: count === leaves.length, indeterminate: count > 0 && count < leaves.length }
   }
 
-  /** 外部 value 可能含父级路径，统一展开为叶子路径便于勾选态推导。 */
+  /** 外部 value 可能含父级路径，统一展开为叶子路径便于勾选态推导；任意级模式保留原路径。 */
   private normalizePaths(paths: Array<CascaderPath>): Array<CascaderPath> {
     const out: Array<CascaderPath> = []
     const seen = new Set<string>()
@@ -187,6 +190,13 @@ export class Cascader extends PickerBase {
       const nodes = this.resolvePath(path)
       const last = nodes?.[nodes.length - 1]
       if (!nodes || !last) continue
+      if (this.anyLevel) {
+        const token = pickerToken([...path])
+        if (seen.has(token)) continue
+        seen.add(token)
+        out.push([...path])
+        continue
+      }
       const leaves = this.hasChildren(last) ? this.leafPathsOf(last, nodes.map(node => node[this.nodeKey])) : [[...path]]
       for (const leaf of leaves) {
         const token = pickerToken(leaf)
@@ -208,6 +218,14 @@ export class Cascader extends PickerBase {
 
   private togglePath(node: Record<string, any>, path: CascaderPath): void {
     if (!this.multiple || !this.canInteract() || node.disabled) return
+    // 任意级：只切换自身，不联动父子
+    if (this.anyLevel) {
+      this.checkedPaths = this.isCheckedPath(path)
+        ? this.checkedPaths.filter(item => !pickerEqual(item, path))
+        : [...this.checkedPaths, [...path]]
+      return
+    }
+    if (this.checkType === CheckType.Leaf && this.hasChildren(node)) return
     const leaves = this.leafPathsOf(node, path)
     if (!leaves.length) return
     const allChecked = leaves.every(item => this.isCheckedPath(item))
@@ -225,6 +243,15 @@ export class Cascader extends PickerBase {
     if (this.hasChildren(node)) {
       this.activePath = path
       this.cursorKey = null
+      // 单选任意级：父级本身也是合法值，提交后继续展开以便接着下钻
+      if (!this.multiple && this.anyLevel) this.commitValue(path)
+      this.ensureCursor()
+      this.placePanel()
+      this.nextTick(() => {
+        // 受控值回写会重置光标，渲染后再收敛一次
+        this.ensureCursor()
+        this.scrollCursorIntoView()
+      })
       return
     }
     if (this.multiple) {
@@ -276,11 +303,13 @@ export class Cascader extends PickerBase {
     const columns = this.columns()
     const column = columns[columns.length - 1] ?? []
     if (!column.length) return
-    let index = column.findIndex(node => this.cursorKey != null && String(node[this.nodeKey]) === String(this.cursorKey))
-    if (index < 0) index = delta > 0 ? 0 : column.length - 1
-    else index = Math.min(column.length - 1, Math.max(0, index + delta))
-    while (column[index]?.disabled && index + delta >= 0 && index + delta < column.length) index += delta
-    this.cursorKey = column[index]?.[this.nodeKey] ?? null
+    const from = column.findIndex(node => this.cursorKey != null && String(node[this.nodeKey]) === String(this.cursorKey))
+    // 未定位时（from < 0）从「起点之前」开始，向下取首项、向上取末项；移动语义与单列面板一致
+    const next = moveIndex(column, from < 0 ? (delta > 0 ? -1 : 0) : from, delta)
+    if (next >= 0) {
+      this.cursorKey = column[next]?.[this.nodeKey] ?? null
+      this.nextTick(() => this.scrollCursorIntoView())
+    }
   }
 
   private cursorNode(): { node: Record<string, any>; level: number } | null {
@@ -289,6 +318,12 @@ export class Cascader extends PickerBase {
     const column = columns[level] ?? []
     const node = column.find(item => this.cursorKey != null && String(item[this.nodeKey]) === String(this.cursorKey)) ?? column.find(item => !item.disabled)
     return node ? { node, level } : null
+  }
+
+  /** 清空搜索回到列视图时，光标可能落在受限列高之外，重新滚进可视区。 */
+  onFilterInput(obj: Record<string, any>): void {
+    super.onFilterInput(obj)
+    this.nextTick(() => this.scrollCursorIntoView())
   }
 
   onTriggerKeydown(obj: Record<string, any> | KeyboardEvent): void {
@@ -321,6 +356,9 @@ export class Cascader extends PickerBase {
         if (current?.node && this.hasChildren(current.node)) {
           this.activePath = this.nodePathAt(current.node, current.level)
           this.cursorKey = null
+          this.ensureCursor()
+          this.placePanel()
+          this.nextTick(() => this.scrollCursorIntoView())
         }
         break
       }
@@ -330,6 +368,7 @@ export class Cascader extends PickerBase {
         if (this.activePath.length) {
           this.cursorKey = this.activePath[this.activePath.length - 1]
           this.activePath = this.activePath.slice(0, -1)
+          this.nextTick(() => this.scrollCursorIntoView())
         }
         break
       case 'Enter':
@@ -368,10 +407,11 @@ export class Cascader extends PickerBase {
     return h`
       <div class="ce-cascader-columns">
         ${forEach(this.columns(), (column, level) => level, (column, level) => h`
-          <ul class="ce-cascader-column" role="listbox" aria-level="${level + 1}">
+          <ul class="ce-cascader-column" role="listbox" id="${this.columnId(level)}" aria-level="${level + 1}">
             ${forEach(column, node => String(node[this.nodeKey]), node => h`
               <li
                 role="option"
+                id="${this.optionIdOf(level, node)}"
                 class="ce-cascader-option"
                 ${classes({
                   'is-active': this.isActiveNode(node, level),
@@ -389,7 +429,7 @@ export class Cascader extends PickerBase {
                     class="ce-cascader-check"
                     .checked="${this.checkState(node, level).checked}"
                     .indeterminate="${this.checkState(node, level).indeterminate}"
-                    ?disabled="${!!node.disabled}"
+                    ?disabled="${!!node.disabled || (this.checkType === CheckType.Leaf && this.hasChildren(node))}"
                     @change="${() => this.toggleCheck(node, level)}"
                     @click.stop
                   ></ce-checkbox>
@@ -477,23 +517,16 @@ export class Cascader extends PickerBase {
               @mousedown.stop @click.prevent="${this.onCaretClick}"></ce-icon>
           `)}
         </ce-input-tag>
-        <ce-overlay
-          surface
-          close-on-click="${this.closeOnClick}"
-          backdrop="false"
-          placement="${this.placement}"
-          esc="${this.esc}"
-          .follow="${this.follow}"
-          @beforeopen="${this.onBeforeOpen}"
-          @open="${this.onOverlayOpen}"
-          @beforeclose="${this.onBeforeClose}"
-          @close="${this.onOverlayClose}"
-          @closed="${this.onOverlayClosed}"
-          ${model(this.opened, 'visible')}
-        >
-          <div class="ce-picker-panel" ${styles(this.panelStyle)}>
-            ${ifElse(this.loading, () => h`<div class="ce-picker-state" ${styles(this.stateStyle)}>${t('picker.loading')}</div>`, () => h`
-              ${ifElse(this.emptyResult, () => h`<div class="ce-picker-state" ${styles(this.stateStyle)}>${t('picker.empty')}</div>`, () => h`
+        ${ifElse(this.opened, () => h`
+          <div
+            id="${this.panelId}"
+            class="ce-picker-panel ce-cascader-panel"
+            part="panel"
+            style="${this.popupStyle}"
+            @mousedown.prevent="${this.onPanelMouseDown}"
+          >
+            ${ifElse(this.loading, () => h`<div class="ce-picker-panel__hint">${t('picker.loading')}</div>`, () => h`
+              ${ifElse(this.emptyResult, () => h`<div class="ce-picker-panel__hint">${t('picker.empty')}</div>`, () => h`
                 <div class="ce-cascader">
                   ${ifElse(this.isSearching, () => this.renderSearch(), () => this.renderColumns())}
                   ${ifElse(this.multiple, () => h`
@@ -505,9 +538,202 @@ export class Cascader extends PickerBase {
               `)}
             `)}
           </div>
-        </ce-overlay>
+        `, () => h``)}
       </div>
     `
+  }
+
+  private static seq = 0
+  readonly #uid = `ce-cascader-${++Cascader.seq}`
+
+  get panelId(): string {
+    return `${this.#uid}-panel`
+  }
+
+  columnId(level: number): string {
+    return `${this.#uid}-col-${level}`
+  }
+
+  /** option id 由「列号 + 节点 key」组成：同列内 key 唯一，无需依赖渲染顺序 */
+  optionId(level: number, key: PickerKey): string {
+    return `${this.#uid}-col-${level}-${String(key).replace(/[^\w-]/g, '_')}`
+  }
+
+  /** 模板里只传 node：嵌套成员表达式作为方法实参时会拿到包装对象，取不到原始 key */
+  optionIdOf(level: number, node: Record<string, any>): string {
+    return this.optionId(level, node[this.nodeKey])
+  }
+
+  /** 当前高亮项在该列存在时才输出，避免 aria-activedescendant 指向不存在的 id */
+  get activeOptionId(): string | null {
+    const columns = this.columns()
+    const level = columns.length - 1
+    const column = columns[level] ?? []
+    if (this.cursorKey == null) return null
+    const hit = column.some(node => String(node[this.nodeKey]) === String(this.cursorKey))
+    return hit ? this.optionId(level, this.cursorKey) : null
+  }
+
+  get __comboboxAria(): any {
+    return {
+      role: 'combobox',
+      'aria-haspopup': 'listbox',
+      'aria-expanded': String(this.opened),
+      'aria-controls': this.opened ? this.panelId : null,
+      'aria-activedescendant': this.opened ? this.activeOptionId : null,
+      'aria-label': this.label || null,
+      'aria-disabled': String(!!this.disabled),
+      'aria-required': String(!!this.required),
+      'aria-invalid': String(!!this.error),
+      'aria-autocomplete': this.filterable ? 'list' : null,
+    }
+  }
+
+  /** maxHeight 归一成像素：30vh、'20rem'、240 都要能算，用于定位与可用空间判断 */
+  get maxHeightPx(): number {
+    const raw: any = this.maxHeight
+    if (typeof raw === 'number') return raw
+    const text = String(raw ?? '').trim()
+    const num = parseFloat(text)
+    if (isNaN(num)) return 256
+    if (text.endsWith('vh')) return (num / 100) * (window.innerHeight || 768)
+    if (text.endsWith('vw')) return (num / 100) * (window.innerWidth || 1024)
+    if (text.endsWith('rem')) {
+      const root = parseFloat(getComputedStyle(document.documentElement).fontSize || '16') || 16
+      return num * root
+    }
+    return num
+  }
+
+  /** 面板留在宿主 shadow 内（ARIA 同树），用 fixed 定位避开祖先 overflow 裁切 */
+  placePanel(): void {
+    const anchor = this.inputTag?.getBoundingClientRect()
+    if (!anchor) return
+    const measured = this.panelEl?.offsetWidth ?? 0
+    // 列宽 9.5rem 起，首次打开按两列估算；出现后改用实测宽度
+    const estimate = Math.max(160, Math.min(window.innerWidth - 16, 9.5 * 16 * 2 + 16))
+    // 面板不窄于触发框：搜索/多列收窄时也不会比输入框更难读
+    const minWidth = Math.max(160, Math.round(anchor.width))
+    const width = Math.max(measured || estimate, minWidth)
+    const rect = computePopupRect(anchor, {
+      maxHeight: this.maxHeightPx,
+      minWidth,
+      width,
+      matchWidth: false,
+    })
+    // 列区自己滚动：扣掉面板内边距与多选底栏，避免整块被 max-height 裁切
+    const listMax = Math.max(120, Math.round(rect.maxHeight - 12 - (this.multiple ? 40 : 0)))
+    // 多列按内容宽度（每列 9.5rem 起），单列/搜索与触发框同宽，避免长路径文本把面板撑得过宽
+    const wide = !this.isSearching && this.columns().length > 1
+    this.popupStyle = [
+      'position:fixed',
+      `left:${Math.round(rect.left)}px`,
+      `top:${Math.round(rect.top)}px`,
+      `max-height:${Math.round(rect.maxHeight)}px`,
+      wide ? 'width:max-content' : `width:${minWidth}px`,
+      `min-width:${minWidth}px`,
+      'max-width:calc(100vw - 16px)',
+      `--ce-cascader-list-max:${listMax}px`,
+      // 行数上限走 CSS：列高 = 行高 × maxRows，行高随字号缩放；<=0 写 none 让 max-height 回落，
+      // 只保留上面的视口上限。
+      `--ce-cascader-max-rows:${this.maxRows > 0 ? Math.floor(this.maxRows) : 'none'}`,
+    ].join(';')
+  }
+
+  /**
+   * 列高被 maxRows 收敛后列内会出现滚动：键盘移动必须把光标滚进可视区，
+   * 否则方向键走到第 7 行就停在被裁掉的位置上。
+   * 用 rect 比较而不是 offsetTop：列不是定位上下文，offsetParent 会跳出面板。
+   */
+  private scrollCursorIntoView(): void {
+    const level = this.columns().length - 1
+    if (this.cursorKey == null || level < 0) return
+    const columnEl = this.panelEl?.querySelector<HTMLElement>(`#${this.columnId(level)}`)
+    const optionEl = this.panelEl?.querySelector<HTMLElement>(`#${this.optionId(level, this.cursorKey)}`)
+    if (!columnEl || !optionEl) return
+    const column = columnEl.getBoundingClientRect()
+    const option = optionEl.getBoundingClientRect()
+    // 面板不可见（display:none / jsdom 无布局）时 rect 全为 0，不做滚动
+    if (!column.height || !option.height) return
+    const pad = 2
+    if (option.top < column.top + pad) columnEl.scrollTop -= column.top + pad - option.top
+    else if (option.bottom > column.bottom - pad) columnEl.scrollTop += option.bottom - column.bottom + pad
+  }
+
+  /**
+   * 打开时把光标落到"已选节点"或最后一列首个可用项：
+   * combobox 展开后 activedescendant 应始终指向一个真实 option，否则读屏会丢失位置。
+   */
+  private ensureCursor(): void {
+    const columns = this.columns()
+    const column = columns[columns.length - 1] ?? []
+    if (!column.length) return
+    const inColumn = this.cursorKey != null && column.some(node => String(node[this.nodeKey]) === String(this.cursorKey))
+    if (inColumn) return
+    const last = this.activePath[this.activePath.length - 1]
+    const selected = last == null
+      ? undefined
+      : column.find(node => !node.disabled && String(node[this.nodeKey]) === String(last))
+    const node = selected ?? column.find(item => !item.disabled)
+    if (node) this.cursorKey = node[this.nodeKey]
+  }
+
+  showPanel(): void {
+    if (this.opened || this.disabled || this.readonly || this.loading) return
+    this.refreshTags()
+    this.syncTreeValue()
+    this.ensureCursor()
+    this.placePanel()
+    this.opened = true
+    this.emit('open')
+    this.nextTick(() => {
+      // 面板渲染完成后宽度才有实测值，重新收敛一次水平位置
+      this.placePanel()
+      // 已选节点可能在受限列高之外，打开时先滚到可视区
+      this.scrollCursorIntoView()
+      if (this.follow) {
+        window.addEventListener('scroll', this.onViewportChange, true)
+        window.addEventListener('resize', this.onViewportChange)
+      }
+      if (this.closeOnClick) document.addEventListener('pointerdown', this.onDocPointerDown, true)
+    })
+  }
+
+  closePanel(): void {
+    if (!this.opened) return
+    this.opened = false
+    this.searchText = ''
+    this.refreshTags()
+    this.unbindPanel()
+    this.nextTick(() => this.inputTag?.updateProps({ value: this.inputValue }))
+    this.emit('close')
+  }
+
+  unbindPanel(): void {
+    window.removeEventListener('scroll', this.onViewportChange, true)
+    window.removeEventListener('resize', this.onViewportChange)
+    document.removeEventListener('pointerdown', this.onDocPointerDown, true)
+  }
+
+  disconnectedCallback(): void {
+    this.unbindPanel()
+    super.disconnectedCallback()
+  }
+
+  /** 面板内按下不夺走输入框焦点，否则键盘导航会失效 */
+  onPanelMouseDown(e: MouseEvent): void {
+    e.preventDefault()
+  }
+
+  onDocPointerDown = (e: PointerEvent): void => {
+    if (e.composedPath().includes(this)) return
+    this.closePanel()
+  }
+
+  onViewportChange = (): void => {
+    if (!this.opened) return
+    this.placePanel()
+    this.forceUpdate()
   }
 
   protected get treeSelectedKey(): PickerKey | null | undefined {
