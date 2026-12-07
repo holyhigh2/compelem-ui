@@ -20,7 +20,7 @@ Peer dependencies (must be resolvable by your app): `compelem`, `myfx`, `uiik`.
 
 | Package | Range |
 |---|---|
-| `compelem` | `>=0.30.0-beta.13 <0.31.0` |
+| `compelem` | `>=0.30.0-beta.15 <0.31.0` |
 | `myfx` | `>=2.0.0 <2.1.0` |
 | `uiik` | `^1.5.0` |
 

@@ -7,7 +7,7 @@ import { formStyleSheet } from "../styleSheets";
 import { BaseInput } from "./BaseInput";
 import { inputStyleSheet } from "./styleSheets";
 
-const NoColorIcon = () => h`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="#fff" stroke="currentColor"/><path fill="#c9ced6" d="M1 1h3.5v3.5H1zm7 0h3.5v3.5H8zM4.5 4.5H8V8H4.5zm7 0H15V8h-3.5zM1 8h3.5v3.5H1zm7 0h3.5v3.5H8zM4.5 11.5H8V15H4.5zm7 0H15V15h-3.5z"/><path d="M2.5 13.5 13.5 2.5" stroke="#e5484d" stroke-width="1.5"/></svg>`
+const NoColorIcon = () => h`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="#fff" stroke="currentColor"/><path fill="#c9ced6" d="M1 1h3.5v3.5H1zm7 0h3.5v3.5H8zM4.5 4.5H8V8H4.5zm7 0H15V8h-3.5zM1 8h3.5v3.5H1zm7 0h3.5v3.5H8zM4.5 11.5H8V15H4.5zm7 0H15V15h-3.5z"/><path d="M2.5 13.5 13.5 2.5" stroke="var(--ce-color-error)" stroke-width="1.5"/></svg>` // color-allow 无色图标棋盘格与主题无关（同 ColorPicker 无色态）
 
 /**
  * 颜色输入框
