@@ -16,7 +16,7 @@
   .ce-card-grid-card {
     position: relative;
     border-radius: var(--ce-round-pill);
-    padding-left: 0.5rem;
+    padding-left: var(--ce-space-2);
 
     >div {
       display: flex;
@@ -34,7 +34,7 @@
     display: grid;
     // 卡片边界来自 1px 描边 + 10px 柔光（xs 阴影），网格若紧贴 scroller 的裁剪边界，
     // 第一列/最后一列与首尾行的卡片外边界会被切掉；留出与阴影扩散范围一致的内距。
-    padding: 0.625rem;
+    padding: var(--ce-space-2-5);
 
     .is-empty {
       grid-column: 1 / -1;
@@ -55,7 +55,7 @@
     pointer-events: none;
     background-color: fn.color(--ce-color-primary-rgb, 0.2);
     opacity: 0;
-    animation: card-grid-change-flash 1.5s linear 1;
+    animation: card-grid-change-flash 1.5s linear 1; // motion-allow 一次性闪烁节奏
   }
 
   @keyframes card-grid-change-flash {
@@ -93,7 +93,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ce-card-grid-card.changed::after {
-      animation: card-grid-change-static 1.5s linear 1;
+      animation: card-grid-change-static 1.5s linear 1; // motion-allow 一次性闪烁节奏
     }
   }
 
@@ -128,7 +128,7 @@
     --ce-list-item-padding-block: var(--ce-spacing-sm);
     --ce-list-item-subtitle-gap: var(--ce-spacing-xs);
     padding-inline: var(--ce-spacing-md);
-    margin-top: 0.25rem;
+    margin-top: var(--ce-space-1);
   }
 
   ce-list-item::part(subtitle) {
@@ -148,7 +148,7 @@
 
   ce-progress-linear {
     width: 90%;
-    // margin-top: 0.5rem;
+    // margin-top: var(--ce-space-2);
   }
 
   .ce-card-grid-percent {

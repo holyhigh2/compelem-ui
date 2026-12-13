@@ -1,8 +1,6 @@
 // 自动生成 —— 由 scripts/gen.mjs types 维护，勿手改。
 // 标签 → 类映射（HTMLElementTagNameMap）与 @emits 事件名类型。
 // 由 src/index.ts 以 export * 重新导出纳入类型图；子路径消费者由 dist/entries 的同名声明提供类型。
-import type { Accordion as CeAccordion } from '../components/nav/accordion/Accordion';
-import type { AccordionItem as CeAccordionItem } from '../components/nav/accordion/AccordionItem';
 import type { Alert as CeAlert } from '../components/overlays/modals/Alert';
 import type { Aside as CeAside } from '../components/layout/container/Aside';
 import type { Avatar as CeAvatar } from '../components/icons_images/avatar/Avatar';
@@ -73,9 +71,8 @@ import type { LoopList as CeLoopList } from '../components/layout/list/LoopList'
 import type { Main as CeMain } from '../components/layout/container/Main';
 import type { Mentions as CeMentions } from '../components/form/mentions/Mentions';
 import type { Menu as CeMenu } from '../components/nav/menu/Menu';
+import type { MenuSlotItem as CeMenuItem } from '../components/nav/menu/MenuItem';
 import type { Message as CeMessage } from '../components/feedback/message/Message';
-import type { Nav as CeNav } from '../components/nav/nav/Nav';
-import type { Navbar as CeNavbar } from '../components/nav/navbar/Navbar';
 import type { Notification as CeNotification } from '../components/feedback/notification/Notification';
 import type { Overlay as CeOverlay } from '../components/overlays/overlay/Overlay';
 import type { Pagination as CePagination } from '../components/nav/pagination/Pagination';
@@ -125,8 +122,6 @@ import type { YearMonthPanel as CeYearMonthPanel } from '../components/picker/da
 
 declare global {
   interface HTMLElementTagNameMap {
-  'ce-accordion': CeAccordion;
-  'ce-accordion-item': CeAccordionItem;
   'ce-alert': CeAlert;
   'ce-aside': CeAside;
   'ce-avatar': CeAvatar;
@@ -197,9 +192,8 @@ declare global {
   'ce-main': CeMain;
   'ce-mentions': CeMentions;
   'ce-menu': CeMenu;
+  'ce-menu-item': CeMenuItem;
   'ce-message': CeMessage;
-  'ce-nav': CeNav;
-  'ce-navbar': CeNavbar;
   'ce-notification': CeNotification;
   'ce-overlay': CeOverlay;
   'ce-pagination': CePagination;
@@ -316,6 +310,8 @@ export interface CeColorPickerEvents {
 
 export interface CeColumnEvents {
   [key: `update:${string}`]: CustomEvent<Record<string, any>>;
+  'update:pattern': CustomEvent<Record<string, any>>;
+  'update:prop': CustomEvent<Record<string, any>>;
 }
 
 export interface CeComboboxEvents {
@@ -423,6 +419,7 @@ export interface CeEditableEvents {
   'sort': CustomEvent<Record<string, any>>;
   'sortchange': CustomEvent<Record<string, any>>;
   'span': CustomEvent<Record<string, any>>;
+  'update:row-height': CustomEvent<Record<string, any>>;
   'viewchange': CustomEvent<Record<string, any>>;
 }
 
@@ -430,8 +427,18 @@ export interface CeEmptyEvents {
   'action': CustomEvent<Record<string, any>>;
 }
 
+export interface CeFieldEvents {
+  'update:pattern': CustomEvent<Record<string, any>>;
+  'update:prop': CustomEvent<Record<string, any>>;
+}
+
 export interface CeFormEvents {
   'change': CustomEvent<Record<string, any>>;
+  'update:rules': CustomEvent<Record<string, any>>;
+}
+
+export interface CeFormItemEvents {
+  'update:required': CustomEvent<Record<string, any>>;
 }
 
 export interface CeHoverEvents {
@@ -473,6 +480,7 @@ export interface CeInputDateEvents {
 export interface CeInputDateRangeEvents {
   'change': CustomEvent<Record<string, any>>;
   'clear': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
 }
 
 export interface CeInputMaskEvents {
@@ -495,6 +503,7 @@ export interface CeInputNumberRangeEvents {
   'change': CustomEvent<Record<string, any>>;
   'clear': CustomEvent<Record<string, any>>;
   'input': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
 }
 
 export interface CeInputOtpEvents {
@@ -524,6 +533,7 @@ export interface CeInputTimeRangeEvents {
   'change': CustomEvent<Record<string, any>>;
   'clear': CustomEvent<Record<string, any>>;
   'input': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
 }
 
 export interface CeListEvents {
@@ -562,15 +572,6 @@ export interface CeMessageEvents {
   'close': CustomEvent<Record<string, any>>;
 }
 
-export interface CeNavEvents {
-  'item-change': CustomEvent<Record<string, any>>;
-  'select': CustomEvent<Record<string, any>>;
-}
-
-export interface CeNavbarEvents {
-  'select': CustomEvent<Record<string, any>>;
-}
-
 export interface CeNotificationEvents {
   'close': CustomEvent<Record<string, any>>;
 }
@@ -587,6 +588,7 @@ export interface CeOverlayEvents {
 
 export interface CePaginationEvents {
   'change': CustomEvent<Record<string, any>>;
+  'update:value': CustomEvent<Record<string, any>>;
 }
 
 export interface CePanelEvents {
@@ -700,6 +702,7 @@ export interface CeTableEvents {
   'sort': CustomEvent<Record<string, any>>;
   'sortchange': CustomEvent<Record<string, any>>;
   'span': CustomEvent<Record<string, any>>;
+  'update:row-height': CustomEvent<Record<string, any>>;
   'viewchange': CustomEvent<Record<string, any>>;
 }
 
@@ -791,7 +794,9 @@ export interface CeEventsByTag {
   'ce-dropdown': CeDropdownEvents;
   'ce-editable': CeEditableEvents;
   'ce-empty': CeEmptyEvents;
+  'ce-field': CeFieldEvents;
   'ce-form': CeFormEvents;
+  'ce-form-item': CeFormItemEvents;
   'ce-hover': CeHoverEvents;
   'ce-img': CeImgEvents;
   'ce-input': CeInputEvents;
@@ -811,8 +816,6 @@ export interface CeEventsByTag {
   'ce-mentions': CeMentionsEvents;
   'ce-menu': CeMenuEvents;
   'ce-message': CeMessageEvents;
-  'ce-nav': CeNavEvents;
-  'ce-navbar': CeNavbarEvents;
   'ce-notification': CeNotificationEvents;
   'ce-overlay': CeOverlayEvents;
   'ce-pagination': CePaginationEvents;

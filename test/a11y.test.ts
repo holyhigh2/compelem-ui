@@ -5,19 +5,17 @@ import { Panel } from '../src/components/datadisplay/panel/Panel'
 import { Message } from '../src/components/feedback/message/Message'
 import { Notification } from '../src/components/feedback/notification/Notification'
 import { Icon } from '../src/components/icons_images/icon/Icon'
-import { Nav } from '../src/components/nav/nav/Nav'
 import { Tab } from '../src/components/nav/tabs/Tab'
 import { Tabs } from '../src/components/nav/tabs/Tabs'
 
 /**
  * 直接 new 组件类要求类已在 customElements 上注册（HTMLElement 构造器会校验注册表），
- * 且必须在构造之前完成；模板里引用的 ce-icon / ce-button / ce-nav 也要注册，
+ * 且必须在构造之前完成；模板里引用的 ce-icon / ce-button 也要注册，
  * 否则它们只是未知元素，拿不到内部 shadow、也就看不到落到原生控件上的 ARIA。
  */
 for (const [tag, ctor] of [
   ['ce-icon', Icon],
   ['ce-button', Button],
-  ['ce-nav', Nav],
   ['ce-message', Message],
   ['ce-notification', Notification],
   ['ce-panel', Panel],
@@ -137,7 +135,10 @@ describe('页签键盘导航', () => {
   it('容器为 tablist、页签为 tab，整组只留一个 Tab 停靠点', async () => {
     const tabs = mount(new Tabs())
     await nextFrame()
-    expect(tabs.renderRoot.querySelector('ce-nav')?.getAttribute('role')).toBe('tablist')
+    const strip = tabs.renderRoot.querySelector('.ce-nav')
+    expect(strip?.getAttribute('role')).toBe('tablist')
+    expect(strip?.classList.contains('ce-nav-appearance-underlined')).toBe(true)
+    expect(tabs.renderRoot.querySelector('ce-nav')).toBeNull()
     const prev = tabs.renderRoot.querySelector('.ce-tabs-slide.is-left')
     expect(prev?.getAttribute('role')).toBe('button')
     expect(prev?.getAttribute('aria-label')).toBe('向前滚动页签')
@@ -164,7 +165,7 @@ describe('页签键盘导航', () => {
     tabs.value = 'a'
     await nextFrame()
 
-    const press = (k: string) => tabs.renderRoot.querySelector('ce-nav')!
+    const press = (k: string) => tabs.renderRoot.querySelector('.ce-nav')!
       .dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
     press('ArrowRight')
     expect(tabs.value).toBe('b')

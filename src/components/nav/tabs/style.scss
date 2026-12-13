@@ -12,8 +12,8 @@
     flex: 1;
     overflow: hidden;
 
-    ce-nav {
-      transition: transform 0.3s;
+    .ce-nav {
+      transition: transform var(--ce-motion-duration-slow);
       width: max-content;
     }
   }
@@ -52,7 +52,7 @@
       display: none;
     }
 
-    ce-nav {
+    .ce-nav {
       width: 100%;
       transform: none !important;
     }
@@ -74,7 +74,7 @@
     overflow: hidden;
     width: 0;
     margin-left: 0;
-    transition: all 0.3s;
+    transition: all var(--ce-motion-duration-slow);
   }
 
   &:hover {
@@ -87,7 +87,7 @@
   &[space="loose"] {
     padding-top: var(--ce-spacing-md);
     padding-bottom: var(--ce-spacing-md);
-    min-height: calc(var(--tab-height) + 6px);
+    min-height: calc(var(--tab-height) + var(--ce-space-1-5));
   }
 
   &[space="default"] {
@@ -99,7 +99,7 @@
   &[space="compact"] {
     padding-top: var(--ce-spacing-xs);
     padding-bottom: var(--ce-spacing-xs);
-    min-height: calc(var(--tab-height) - 6px);
+    min-height: calc(var(--tab-height) - var(--ce-space-1-5));
   }
 
   &.ce-tabs-size-xs {
@@ -121,3 +121,4 @@
     line-height: var(--ce-lineh-md);
   }
 }
+

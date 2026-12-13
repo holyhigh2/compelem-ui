@@ -50,7 +50,6 @@ function dateKey(date: Date): string {
  *  events {array} 日程事件，按开始/结束日期跨日连续显示
  *  max-events {number} 每个日期最多占用的行数（含 +N 入口），默认3
  *  scrollable {boolean} 事件区改为格内滚动，不折叠 +N，默认false
- *  wheel-nav {boolean} 鼠标滚轮切换月份，默认true
  * @cssvars
  *  --ce-calendar-cell-height 日期格高度，默认7rem
  *  --ce-calendar-cell-padding 日期格内边距，默认0.25rem；跨日色条的出血量以此为基数
@@ -85,8 +84,6 @@ export class Calendar extends AppearanceElem {
   @prop showAdjacent = true;
   /** 事件区改为格内滚动；默认 false，溢出折成 +N */
   @prop({ type: Boolean }) scrollable = false;
-  /** 鼠标滚轮切换月份；默认 true，需要把滚动交还页面时置 false */
-  @prop({ type: Boolean }) wheelNav = true;
 
   @state currentMonth = "";
   @state focusedDate = "";
@@ -284,7 +281,7 @@ export class Calendar extends AppearanceElem {
         <div class="ce-calendar-weekdays" role="row">
           ${forEach(this.days, identity, (day, index) => h`<div class="ce-calendar-weekday ${index > 4 ? "is-weekend" : ""}" role="columnheader">${day}</div>`)}
         </div>
-        <div class="ce-calendar-body" @wheel.throttle:150="${this.onWheel}">
+        <div class="ce-calendar-body">
           ${forEach(weeks, (week, index) => index, week => h`
             <div class="ce-calendar-week" role="row">
               ${forEach(week, (day) => day.date, (day) => this.renderCell(day))}
@@ -398,22 +395,6 @@ export class Calendar extends AppearanceElem {
 
   nextMonth() {
     this.navigate(formatDate(new Date(this.viewDate.getFullYear(), this.viewDate.getMonth() + 1, 1), "yyyy-MM"));
-  }
-
-  /**
-   * 滚轮切月。模板侧用 .throttle:150 限流，触控板连发也只翻一格；
-   * deltaY 为 0（横向滚轮/横滑）不参与，避免一次横滑跳一个月。
-   * 注意：只有真正切月时才 preventDefault —— wheel-nav=false 或指针在格内
-   * 可滚动区域时，要把滚轮交还给页面/日格，否则会锁死页面滚动。
-   */
-  onWheel(event: WheelEvent) {
-    if ((event.target as Element)?.closest?.(".ce-calendar-day-content.is-scrollable")) return;
-    if (!this.wheelNav || this.disabled || this.readonly) return;
-    const delta = Math.sign(event.deltaY);
-    if (!delta) return;
-    event.preventDefault();
-    if (delta > 0) this.nextMonth();
-    else this.prevMonth();
   }
 
   navigate(month: string) {

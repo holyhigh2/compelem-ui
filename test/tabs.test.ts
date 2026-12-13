@@ -3,7 +3,6 @@ import { Tabs } from '../src/components/nav/tabs/Tabs'
 import { Tab } from '../src/components/nav/tabs/Tab'
 import '../.generated/entries/ce-tabs'
 import '../.generated/entries/ce-tab'
-import '../.generated/entries/ce-nav'
 import '../.generated/entries/ce-icon'
 
 const flush = async (times = 5) => {
@@ -119,7 +118,7 @@ describe('ce-tabs 选中行为', () => {
   it('无页签时键盘导航不抛错', async () => {
     const el = native(`<ce-tabs></ce-tabs>`)
     await flush()
-    const nav = el.shadowRoot!.querySelector('ce-nav')!
+    const nav = el.shadowRoot!.querySelector('.ce-nav')!
     expect(() => nav.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))).not.toThrow()
     await flush()
     expect(el.value).toBeFalsy()

@@ -12,8 +12,12 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  border-radius: var(--ce-round-lg);
+  border-radius: var(--ce-round-modal);
   background: var(--ce-card-bg);
+  /* 面板内边距：默认插槽的内容直接落在面板里，此前没有任何 padding，
+     裸内容会贴到卡片边缘。给默认值后「直接放内容」即为正确用法；
+     需要图片 / 表格 / 分栏贴满时设 --ce-dialog-padding: 0 自行控制。 */
+  padding: var(--ce-dialog-padding, var(--ce-spacing-xl));
   max-height: calc(100vh - 3rem);
   overflow: auto;
   /* 面板内部滚动到边界时不再把滚动传给外层（避免"滚到底接着滚页面"） */
@@ -32,7 +36,7 @@
   // 与常见内容（ce-card，padding 1rem）的头部行对齐，避免关闭钮悬在卡片外沿上方
   top: 0.875rem;
   right: 0.875rem;
-  padding: 0.25rem;
+  padding: var(--ce-space-1);
   border-radius: var(--ce-round-control);
   cursor: pointer;
   font-size: var(--ce-font-xl);
@@ -41,7 +45,7 @@
   // 内容（如 ce-card）会以 light DOM 搬进 surface 且绘制在靠后位置，
   // 关闭钮必须压在其上，否则 hover/点击都被卡片截走
   z-index: 10;
-  transition: color 0.2s, background-color 0.15s;
+  transition: color var(--ce-motion-duration-base) var(--ce-motion-ease-standard), background-color var(--ce-motion-duration-fast) var(--ce-motion-ease-standard);
 
   &:hover {
     color: var(--ce-color-text);
@@ -92,8 +96,8 @@
     opacity: 0;
     background-color: var(--color-overlay);
     transition:
-      opacity 0.2s,
-      color 0.3s;
+      opacity var(--ce-motion-duration-base),
+      color var(--ce-motion-duration-slow);
   }
 
   .ce-overlay-content {
@@ -116,8 +120,8 @@
     // 不给 width 加过渡：宽度由内容布局决定（改数据/自定义行注入都会
     // 改变它），加 0.2s 会把任何内容收敛渲染成肉眼可见的"闪一下"。
     // 浮层的进出场动画用 transform + opacity 足够，宽度应瞬时到位。
-    transition: transform 0.2s cubic-bezier(0.62, 1.36, 0.9, 1.1),
-    opacity 0.2s;
+    transition: transform var(--ce-motion-duration-base) cubic-bezier(0.62, 1.36, 0.9, 1.1),
+    opacity var(--ce-motion-duration-base);
 
     >* {
       pointer-events: all;
@@ -210,7 +214,7 @@
   }
 
   &.ce-overlay-shake {
-    animation-duration: 0.125s;
+    animation-duration: var(--ce-motion-duration-base);
     animation-timing-function: cubic-bezier(0.17, 1.26, 1, 0.96);
     animation-name: ani-shake;
   }

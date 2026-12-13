@@ -102,3 +102,24 @@
 :host(ce-input-tag) .ce-input-tag-display > ce-tag {
   max-width: 100%;
 }
+
+/* ------------------------------------------------------------------
+   ce-select 的多选 chip（tag 插槽）
+   chip 由 ce-select 生成，但渲染在 ce-input-tag 的 shadow 里（它把 chip
+   回调作为 default 插槽交出去），所以样式必须落在这个作用域，写在
+   select/style.scss 里不会命中。
+   × 由插槽里的 ce-tag 自带 closable 渲染（常显），这里只处理排布。
+   ------------------------------------------------------------------ */
+.ce-select-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ce-spacing-xxs);
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+
+  > * {
+    min-width: 0;
+  }
+}
+

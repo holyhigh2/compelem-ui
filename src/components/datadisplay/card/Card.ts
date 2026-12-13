@@ -41,7 +41,9 @@ import style from "./style.scss?tmpl";
  *  prepend header前置内容
  *  append header后置内容
  *  text 卡片正文内容
- *  actions 卡片底部动作条
+ *  actions 卡片底部动作条。**直接放按钮**——宿主 `<footer>` 已提供 `flex` 布局与 8px
+ *         `gap`（对齐 `--ce-card-footer-justify`）。再包一层容器会把槽的唯一子项变成那层
+ *         div，`gap` 落在它和（不存在的）兄弟之间，两个按钮会紧贴。
  *  image 卡片背景图片，取代image属性
  *
  * @author holyhigh2

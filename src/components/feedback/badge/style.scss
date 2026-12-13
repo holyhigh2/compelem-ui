@@ -130,7 +130,7 @@
     border-radius: var(--ce-round-pill);
     font-size: var(--ce-font-xs);
     line-height: 1.45;
-    color: #fff;
+    color: var(--ce-color-on-primary);
     z-index: 1;
 
     &:empty {

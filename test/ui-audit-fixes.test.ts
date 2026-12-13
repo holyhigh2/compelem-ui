@@ -233,14 +233,27 @@ describe('UI 审计修复 - 跨组件留白', () => {
   it('tooltip 纵向内距不小于 3px', () => {
     const css = read('src/components/overlays/tooltip/style.scss')
     const block = css.match(/\.ce-tooltip\s*\{[^}]*\}/)?.[0] ?? ''
-    const m = block.match(/padding:\s*(\d+)px/)
-    expect(Number(m?.[1] ?? 0)).toBeGreaterThanOrEqual(3)
+    const m = block.match(/padding:\s*([^;]+);/)
+    const raw = m?.[1] ?? ''
+    // 内距可能写字面量，也可能走 --ce-space-* 令牌，两者都按实际像素判定。
+    const spacePx: Record<string, number> = {
+      '--ce-space-0-5': 2,
+      '--ce-space-1': 4,
+      '--ce-space-1-5': 6,
+      '--ce-space-2': 8,
+      '--ce-space-2-5': 10,
+      '--ce-space-3': 12,
+    }
+    const literal = Number(raw.match(/(\d+)px/)?.[1] ?? 0)
+    const tokenKey = Object.keys(spacePx).find((k) => raw.includes(k))
+    expect(Math.max(literal, tokenKey ? spacePx[tokenKey] : 0)).toBeGreaterThanOrEqual(3)
   })
 
   it('表格用户芯片高度容得下头像，不再压裁', () => {
     const ts = read('src/components/datadisplay/table/ColumnConfigPane.ts')
     expect(ts).not.toContain('height: 1.6em')
-    expect(ts).toContain('height: 1.4rem')
+    // 1.4rem（22.4px）已并入令牌 space-6（24px），两者都算达标，只拦回退到 1.6em
+    expect(ts).toMatch(/height: (var\(--ce-space-6\)|1\.4rem)/)
   })
 })
 

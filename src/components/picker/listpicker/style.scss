@@ -9,7 +9,7 @@
   box-sizing: border-box;
   min-width: var(--ce-list-picker-min-width, 100px);
   padding-inline: var(--ce-spacing-sm);
-  background: var(--ce-color-bg, #fff);
+  background: var(--ce-color-bg, var(--ce-color-bg));
   display: block;
 
   // 基线行高已在 reset.scss 提到安全值（--ce-lineh-md=1.5），选项标题的拉丁降部
@@ -24,7 +24,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: .5rem;
+  gap: var(--ce-space-2);
   background-color: var(--ce-color-bg);
   padding-block: var(--ce-spacing-sm);
   height: inherit;
@@ -44,7 +44,7 @@
     ce-list-item {
       // 虚拟行 absolute 定位；实际宽度由 inline style 按滚动条状态扣除占位，
       // 此处的 CSS 声明仅作为 inline style 未生效时的兜底。
-      width: calc(100% - var(--ce-list-picker-scroll-size, 0px));
+      width: calc(100% - var(--ce-list-picker-scroll-size, 0));
       position: absolute !important;
       top: 0;
       left: 0;
@@ -70,7 +70,7 @@
         pointer-events: none;
 
         &::selection {
-          // color: #fff;
+          // color: var(--ce-color-bg-rgb);
           background-color: fn.color(--ce-color-warning-rgb);
         }
       }
@@ -102,7 +102,7 @@
       pointer-events: none;
 
       &::selection {
-        // color: #fff;
+        // color: var(--ce-color-bg-rgb);
         background-color: fn.color(--ce-color-warning-rgb);
       }
     }
@@ -148,7 +148,7 @@
   }
 
   >ce-input {
-    margin-bottom: 0.375rem;
+    margin-bottom: var(--ce-space-1-5);
   }
 
   >main {

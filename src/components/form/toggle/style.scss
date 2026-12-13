@@ -3,7 +3,8 @@
 :host {
   display: inline-block;
   --track-height: 1.5rem;
-  --border-color: var(--ce-color-border-active);
+  // 与 ce-checkbox / ce-radio 同一条：悬浮加深一档，不再用 blue-400（2.54:1）
+  --border-color: var(--ce-color-gray-600);
   --color: var(--ce-color-primary);
 }
 
@@ -14,7 +15,10 @@
   cursor: pointer;
 
   .ce-form-toggle-label:not(:empty) {
-    margin-left: 0.5rem;
+    margin-left: var(--ce-space-2);
+    // 文案必须整体成行：宿主是 inline-block + shrink-to-fit，标签被 flex 压窄时
+    // 中文会逐字换行（"开关" 竖排成两行），比省略更难读。
+    white-space: nowrap;
   }
 
   &.is-disabled {
@@ -24,7 +28,7 @@
       background-color: var(--ce-color-border-secondary);
 
       ~.ce-form-toggle-thumb {
-        box-shadow: rgba(0, 0, 0, 0.1) 0px 0px 3px;
+        box-shadow: rgba(0, 0, 0, 0.1) 0 0 3px;
       }
     }
 
@@ -78,23 +82,23 @@
     display: flex;
     position: relative;
     box-sizing: border-box;
-    min-width: 2.75rem;
+    min-width: 2.75rem; // spacing-allow 44px 触屏最小命中区
     height: 0.875rem;
     width: 100%;
     background-color: fn.color(--ce-color-border-secondary-rgb, 0.5);
     border-radius: var(--round-size, var(--ce-round-pill)) !important;
     border: 1px solid rgb(var(--ce-color-placeholder-rgb) / 0.5);
-    padding: 0 0.4rem;
+    padding: 0 var(--ce-space-1-5);
     user-select: none;
     pointer-events: none;
     align-items: center;
 
-    transition: all 0.2s ease;
+    transition: all var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
 
     ::slotted(*),
     .is-active,
     .is-inactive {
-      color: #fff;
+      color: var(--ce-color-on-primary);
       // font-size: var(--ce-font-sm-em);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -133,14 +137,14 @@
     top: -0.175rem;
     width: 1.25rem;
     height: 1.25rem;
-    background-color: var(--ce-color-bg, #fff);
+    background-color: var(--ce-color-bg, var(--ce-color-bg));
     border-radius: var(--round-size, var(--ce-round-pill));
-    transition: all 0.2s ease-out;
+    transition: all var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
     box-shadow:
-      rgb(255, 255, 255) 0px 0px 0px 0px,
-      rgba(0, 0, 0, 0.05) 0px 0px 0px 1px,
-      rgba(0, 0, 0, 0.1) 0px 1px 3px 2px,
-      rgba(0, 0, 0, 0.1) 0px 1px 2px 2px;
+      rgb(255, 255, 255) 0 0 0 0,
+      rgba(0, 0, 0, 0.05) 0 0 0 1px,
+      rgba(0, 0, 0, 0.1) 0 1px 3px 2px,
+      rgba(0, 0, 0, 0.1) 0 1px 2px 2px;
   }
 
   &:not(&.is-disabled) {
@@ -170,10 +174,10 @@
       width: calc(var(--track-height) * 0.5);
       height: calc(var(--track-height) * 0.5);
       box-shadow:
-        rgb(255, 255, 255) 0px 0px 0px 0px,
-        rgba(0, 0, 0, 0.05) 0px 0px 0px 1px,
-        rgba(0, 0, 0, 0.1) 0px 1px 3px 0px,
-        rgba(0, 0, 0, 0.1) 0px 1px 2px -1px;
+        rgb(255, 255, 255) 0 0 0 0,
+        rgba(0, 0, 0, 0.05) 0 0 0 1px,
+        rgba(0, 0, 0, 0.1) 0 1px 3px 0,
+        rgba(0, 0, 0, 0.1) 0 1px 2px -1px;
     }
 
     input:checked~.ce-form-toggle-track {

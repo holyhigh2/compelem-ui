@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import '../.generated/entries/ce-navbar'
 import '../.generated/entries/ce-menu'
+import '../.generated/entries/ce-menu-item'
 import '../.generated/entries/ce-icon'
 
 const flush = async (times = 6) => {
@@ -116,5 +117,45 @@ describe('ce-navbar 复用 ce-menu', () => {
     item(menuOf(el), 'parent').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
     await flush()
     expect(item(menuOf(el), 'child')).not.toBeNull()
+  })
+})
+
+describe('ce-navbar 插槽写法', () => {
+  it('light DOM 的 ce-menu-item 树直接作为导航项，优先于 items', async () => {
+    const el = document.createElement('ce-navbar') as any
+    el.setAttribute('emit-native', '')
+    el.setAttribute('active-key', 'product')
+    el.items = [{ key: 'data', text: '数据项' }]
+    el.innerHTML = `
+      <span slot="brand">品牌</span>
+      <ce-menu-item text="首页" key="home"></ce-menu-item>
+      <ce-menu-item text="产品" key="product">
+        <ce-menu>
+          <ce-menu-item text="云主机" key="ecs"></ce-menu-item>
+        </ce-menu>
+      </ce-menu-item>
+    `
+    document.body.append(el)
+    await flush()
+
+    const menu = menuOf(el)
+    expect(el.slotItems).toHaveLength(2)
+    expect(menu.renderRoot.querySelector('li[data-key="data"]')).toBeNull()
+    expect(item(menu, 'home')).not.toBeNull()
+    expect(item(menu, 'product').classList.contains('is-selected')).toBe(true)
+
+    menu._expandChildren(item(menu, 'product'))
+    await flush()
+    expect(item(menu, 'ecs')).not.toBeNull()
+  })
+
+  it('submenu-trigger 透传给内部菜单', async () => {
+    const el = mount({
+      items: [{ key: 'parent', text: '父项', children: [{ key: 'child', text: '子项' }] }],
+      submenuTrigger: 'hover'
+    })
+    await flush()
+
+    expect(menuOf(el).submenuTrigger).toBe('hover')
   })
 })

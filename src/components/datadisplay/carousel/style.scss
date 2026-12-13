@@ -22,7 +22,7 @@
 .ce-carousel__track {
   display: flex;
   width: 100%;
-  transition: transform .3s ease-out;
+  transition: transform var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
 }
 
 /* 拖拽跟手期间不能有过渡，否则位移会被缓动滞后 */
@@ -52,7 +52,7 @@
   grid-area: 1 / 1;
   opacity: 0;
   visibility: hidden;
-  transition: opacity .3s ease-out;
+  transition: opacity var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
 }
 
 .ce-carousel.is-fade .ce-carousel__slide.is-active {

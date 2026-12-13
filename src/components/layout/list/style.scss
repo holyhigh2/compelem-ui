@@ -1,7 +1,7 @@
 @use "../../../css/mixins";
 @use "../../../css/utils";
 
-$_lt: var(--ce-list-transition-duration, 0.3s) var(--ce-list-transition-timing-function, ease);
+$_lt: var(--ce-list-transition-duration, var(--ce-motion-duration-slow)) var(--ce-list-transition-timing-function, var(--ce-motion-ease-standard));
 
 :host {
   --color: var(--ce-color-text);

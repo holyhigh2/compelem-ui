@@ -5,7 +5,7 @@
 
 .ce-picker {
   position: relative;
-  min-width: 12rem;
+  min-width: calc(var(--ce-space-16) * 3);
 
   ce-input-tag {
     width: 100%;

@@ -8,7 +8,7 @@
   display: block;
   --list-collapsed-width: 56px;
   --list-item-height: 32px;
-  transition: width 0.3s;
+  transition: width var(--ce-motion-duration-slow);
   position: relative;
 }
 :host(ce-list) {
@@ -29,7 +29,7 @@
   ce-list-item {
     width: 100%;
     position: absolute !important;
-    transition: transform 0.2s;
+    transition: transform var(--ce-motion-duration-base);
   }
 
   // 摇杆式滚动条
@@ -56,7 +56,7 @@
       opacity: 0.4;
       cursor: grab;
       pointer-events: auto;
-      transition: opacity 0.2s, background 0.2s;
+      transition: opacity var(--ce-motion-duration-base), background var(--ce-motion-duration-base);
       position: absolute;
       top: 50%;
       transform: translateY(-50%);

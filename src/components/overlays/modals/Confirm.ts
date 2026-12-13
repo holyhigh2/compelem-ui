@@ -32,7 +32,7 @@ export class Confirm extends Modal {
         ${model(this.visible, 'visible')}
       >
         <ce-card title="${this._title}" style="width:100%;box-sizing:border-box;--ce-card-header-size:var(--ce-font-xl)">
-          ${ifTrue(!!this.message, () => h`<div style="padding-block: 1rem;">${this.message}</div>`)}
+          ${ifTrue(!!this.message, () => h`<div style="padding-block: var(--ce-space-4);">${this.message}</div>`)}
           <slot></slot>
           <ce-button slot="actions" appearance="pale" @click="${this.onConfirmClick}">${(this.confirmBtnText)}</ce-button>
           <ce-button slot="actions" color="text" appearance="subtle" @click="${this.onCancelClick}">${(this.cancelBtnText)}</ce-button>

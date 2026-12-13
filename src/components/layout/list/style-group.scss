@@ -19,7 +19,7 @@
 }
 .ce-list-group {
   position: relative;
-  transition: all 0.3s;
+  transition: all var(--ce-motion-duration-slow);
   > ce-list-item {
     cursor: pointer;
     ce-icon.ce-list-caret {
@@ -27,7 +27,7 @@
       height: 1rem;
 
       transform: rotateZ(-90deg) !important;
-      transition: transform 0.3s;
+      transition: transform var(--ce-motion-duration-slow);
     }
   }
   .ce-list-children,
@@ -36,13 +36,13 @@
     display: grid;
     grid-template-rows: 0fr;
     overflow: hidden;
-    transition: grid-template-rows 0.3s ease;
+    transition: grid-template-rows var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
   }
   // 组内列表项由默认 slot 承载，间距取自 ce-list 的 --ce-list-item-gap；
   // 折叠态归零，避免 0fr 轨道还留一条间隔
   .ce-list-children > slot {
     row-gap: 0;
-    transition: row-gap 0.3s ease;
+    transition: row-gap var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
   }
   &.is-expanded {
     ce-icon.ce-list-caret {

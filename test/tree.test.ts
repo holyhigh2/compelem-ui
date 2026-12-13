@@ -104,6 +104,36 @@ describe('ce-tree 受控选择与勾选协调', () => {
     expect(tree.getCheckedKeys(false)).toEqual([])
   })
 
+  it('UI 取消一个叶子只影响自身：同分支兄弟保持勾选、祖先转半选', async () => {
+    const tree = mount()
+    const data = [{
+      id: 'p', label: '数据统计', children: [
+        { id: 'a', label: '访问统计' },
+        { id: 'b', label: '销售报表' },
+      ]
+    }]
+    tree.updateProps({ data, showCheck: true, checkType: CheckType.Cascade, checkedKeys: [] })
+    await settle(tree)
+    tree.toggleCheckNode('p', true)
+    expect(tree.getCheckedKeys(false)).toEqual(['p', 'a', 'b'])
+
+    // UI 路径（onCheck）：取消一个叶子不能把整包里已勾选的键一起取消
+    checkbox(tree, 'b').shadowRoot.querySelector('input').click()
+    await settle(tree)
+    expect(checkbox(tree, 'b').isChecked()).toBe(false)
+    expect(checkbox(tree, 'a').isChecked()).toBe(true)
+    expect(tree.getCheckedKeys(false)).toEqual(['a'])
+    expect(tree.getCheckedKeys(true)).toEqual(['p', 'a'])
+    expect(checkbox(tree, 'p').__indeterminate).toBe(true)
+
+    // 取消后再勾回：祖先重新变全选
+    checkbox(tree, 'b').shadowRoot.querySelector('input').click()
+    await settle(tree)
+    expect(tree.getCheckedKeys(false)).toEqual(['p', 'a', 'b'])
+    expect(checkbox(tree, 'p').isChecked()).toBe(true)
+    expect(checkbox(tree, 'p').__indeterminate).toBe(false)
+  })
+
   it('Leaf 只允许叶子，Independent 只更新自身', async () => {
     const tree = mount()
     tree.updateProps({ data: DATA, showCheck: true, checkType: CheckType.Leaf, checkedKeys: [] })

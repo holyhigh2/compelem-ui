@@ -242,7 +242,7 @@ export const AVAILABLE_ROW_TAG = 'available'
   TableEvents.ConfigChange, TableEvents.AlignChange,
   'contextmenuselect', 'contextmenu', TableEvents.Detailclick, TableEvents.CellsChange,
   TableEvents.SortChange, TableEvents.GroupChange, TableEvents.SetFilterList,
-  TableEvents.FillColorChange, FieldContainerEvents.Sort, 'viewchange')
+  TableEvents.FillColorChange, FieldContainerEvents.Sort, 'viewchange', 'update:rowHeight')
 @tag('ce-table')
 export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensionSpan(TableExtensionConfig(TableExtensionStats(TableExtensionCellNote(TableExtensionOperation(FieldContainer(TreeStructured(Virtualized(AppearanceElem)))))))))) {
   minWidth = 80
@@ -819,7 +819,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       "is-striped": this.striped,
       "is-grouping": this.grouping
     })}>
-        <ce-scroller style="height:100%" size="${this.scrollerSize}" .scrollable="${!this.externalScroll}" @scrollchange="${this.onScrollChange}" @scroll="${this.onScroll}" @scrollend="${this.onScrollEnd}" wheel-step="80" .s-width="${this.vScrollWidth}">
+        <ce-scroller style="height: 100%" size="${this.scrollerSize}" .scrollable="${!this.externalScroll}" @scrollchange="${this.onScrollChange}" @scroll="${this.onScroll}" @scrollend="${this.onScrollEnd}" wheel-step="80" .s-width="${this.vScrollWidth}">
           <div class="ce-table-body-container" ${classes({
       ['row-height-type-' + this.__rowHeightType]: true
     })} @scroll="${this.fixScrollLeft}}" virtualized @click="${this.onClickBody}" @dblclick="${this.onDblClickBody}" @pointerdown="${this.onBodyPointerDown}" @mousedown="${this.onMouseDown}" @mutate.child.debounce:100="${this.onListReady}" @mouseenter.capture="${this.onMouseEnterNoteContainer}" @mouseleave.capture="${this.onMouseLeaveNoteContainer}">
@@ -904,7 +904,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
             <slot name="overlay"></slot>
           </div>
           <ce-overlay contained id="msgoverlay" placement="bottom-end" close-on-click>
-            <ce-message shadowed style="pointer-events: none;width: 300px;z-index: 1;" type="warning" .descr="${this.msgDescr}" html></ce-message>
+            <ce-message shadowed style="pointer-events: none;width: calc(var(--ce-space-16) * 4.6875);z-index: 1;" type="warning" .descr="${this.msgDescr}" html></ce-message>
           </ce-overlay>
         </ce-scroller>
         <ce-empty class="is-empty" title="暂无数据"></ce-empty>
@@ -3335,6 +3335,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       rs = rIndex + 1
     } else {
       rs = get<string>(rowData, colProp, '');
+      // 0 值留空与 _getCellValue 同口径（必须在格式化前判断）
+      if (colEl?.hideZero && isNumeric(rs) && Number(rs) === 0) return colEl.emptyText ?? ''
       if (colEl?.pattern) {
         switch (colEl.dataType) {
           case DataType.Number:
@@ -3407,7 +3409,12 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     let isHtml = false
     let html = this._getValue(rowIndex, prop, v => { isHtml = v })!
 
-    if (col.pattern) {
+    // 0 值留空：必须在 pattern 格式化**之前**判断 —— 格式化后 0 会变成 "0.00"，
+    // 再按数值判断就认不出来了。只对非 HTML（自定义单元格 slot）生效，
+    // 避免把 slot 返回的标记串当成数值。
+    if (col.hideZero && !isHtml && isNumeric(html) && Number(html) === 0) {
+      html = col.emptyText ?? ''
+    } else if (col.pattern) {
       switch (col.dataType) {
         case DataType.Number:
           // 同 __getRenderValue：非数字保留原文（表头行文字不该被吞成空）

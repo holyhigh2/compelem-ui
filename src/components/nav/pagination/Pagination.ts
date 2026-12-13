@@ -41,7 +41,7 @@ import style from "./pagination.scss?tmpl";
  *
  * @author holyhigh2
  */
-@emits('change')
+@emits('change', 'update:value')
 @tag("ce-pagination")
 export class Pagination extends AppearanceElem {
   //////////////////////////////////// props

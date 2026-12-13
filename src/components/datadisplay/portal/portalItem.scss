@@ -11,11 +11,11 @@
   background: var(--ce-portal-widget-bg, var(--ce-color-bg));
   border: var(--ce-portal-widget-border, 1px solid var(--ce-color-border-secondary));
   border-radius: var(--ce-role-radius, var(--ce-round-panel));
-  transition: box-shadow 0.15s, border-color 0.15s;
+  transition: box-shadow var(--ce-motion-duration-base), border-color var(--ce-motion-duration-base);
 }
 
 :host(.is-resizing) {
-  border-color: var(--ce-color-primary, #2f9bff);
+  border-color: var(--ce-color-primary, var(--ce-color-primary));
   box-shadow: 0 0 0 2px rgba(47, 155, 255, 0.16);
 }
 
@@ -23,11 +23,11 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ce-space-1-5);
   // 同视图态：30px 是下限，宿主注入的头部内容更高时让 bar 自己长
   height: auto;
-  min-height: 30px;
-  padding: 0 8px;
+  min-height: var(--ce-space-8);
+  padding: 0 var(--ce-space-2);
   background-color: rgb(var(--ce-color-text-rgb) / 0.04);
   border-bottom: 1px solid rgb(var(--ce-color-border-rgb) / 0.75);
   cursor: move;
@@ -42,7 +42,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ce-space-1-5);
   min-width: 0;
   cursor: default;
 }
@@ -51,7 +51,7 @@
   width: 8px;
   height: 12px;
   flex: none;
-  background-image: radial-gradient(#b6bfcc 1.1px, transparent 1.2px);
+  background-image: radial-gradient(var(--ce-color-gray-300) 1.1px, transparent 1.2px);
   background-size: 4px 4px;
   background-repeat: repeat;
 }
@@ -80,7 +80,7 @@
 // 不可用标记（无权限 / 已下线）：位置在标题与操作按钮之间，不抢标题宽度
 .ce-portal-item-badge {
   flex: none;
-  padding: 0 6px;
+  padding: 0 var(--ce-space-1-5);
   font-size: 11px; // font-allow 徽标文字，装饰性（契约第 3 条）
   line-height: 16px;
   border-radius: var(--ce-round-sm);
@@ -98,7 +98,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 12px;
+  padding: var(--ce-space-3);
   box-sizing: border-box;
   // 编辑态内容不可交互（避免抢走拖拽/缩放手势）
   pointer-events: none;
@@ -112,13 +112,13 @@
   width: 16px;
   height: 16px;
   cursor: nwse-resize;
-  background-image: linear-gradient(135deg, transparent 52%, #c8d0dc 52%, #c8d0dc 62%, transparent 62%);
+  background-image: linear-gradient(135deg, transparent 52%, var(--ce-color-gray-300) 52%, var(--ce-color-gray-300) 62%, transparent 62%);
   opacity: 0.75;
 }
 
 // 不可用占位：与 portalWidget.scss 中的同名规则保持一致（两个组件各在自己的 shadow 里）
 .ce-portal-item-widget.is-denied {
-  padding: 8px;
+  padding: var(--ce-space-2);
   pointer-events: none;
 }
 
@@ -130,16 +130,16 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 16px;
+  gap: var(--ce-space-2);
+  padding: var(--ce-space-4);
   box-sizing: border-box;
-  color: var(--ce-color-text-desc, #98a2b3);
+  color: var(--ce-color-text-desc, var(--ce-color-gray-400));
 
   &::before {
     content: '';
     position: absolute;
     inset: 8px;
-    border: 1px dashed var(--ce-color-border-tertiary, #e4e7ec);
+    border: 1px dashed var(--ce-color-border-tertiary, var(--ce-color-gray-200));
     border-radius: max(0px, calc(var(--ce-role-radius, var(--ce-round-panel)) - 8px));
     pointer-events: none;
   }

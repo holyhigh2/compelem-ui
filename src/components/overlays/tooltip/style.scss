@@ -34,10 +34,10 @@
   // 纵向内距 4px：12px 字号 + 1.5 行盒下盒内边距原本只有 2px（0.167em），
   // 短提示（"删除""停用"）贴圆角边缘的观感偏紧。取 4px 与 Element 的
   // 5px 内距同档，横向保持 10px。
-  padding: 4px 10px;
-  border-radius: var(--ce-round-sm);
+  padding: var(--ce-space-1) var(--ce-space-2-5);
+  border-radius: var(--ce-round-tip);
   opacity: 0;
-  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+  transition: opacity var(--ce-motion-duration-base) var(--ce-motion-ease-standard), transform var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
   z-index: var(--ce-z-index-tooltip, 9960);
 
   &.ce-tooltip-interactive {
@@ -190,3 +190,4 @@
     display: contents;
   }
 }
+

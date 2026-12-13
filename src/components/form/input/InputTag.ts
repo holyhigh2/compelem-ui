@@ -28,7 +28,7 @@ import { inputStyleSheet } from "./styleSheets";
  *  input({value}) 原生输入文本变化时触发（供 filterable 外层控件复用树搜索）
  *  keydown({value,event}) 原生键盘事件转发（供外层选择器处理开合/导航）
  *  focus({value}) / blur({value}) 原生焦点事件转发
- *  close({value}) 关闭某个tag时触发
+ *  close({value,index}) 关闭某个tag时触发，index 为该 tag 在内部值数组中的位置
  *  clear 清除所有tag时触发
  *
  * @author holyhigh2
@@ -186,6 +186,8 @@ export class InputTag extends BaseInput {
   onClose(ev: string | Record<string, any>) {
     if (this.disabled || this.readonly) return
     let v = isString(ev) ? ev : (ev.value ?? ev.detail?.value ?? ev.target?.getAttribute('content'))
+    // 同名标签会重复（例如两位同名同事），indexOf 只能定位到第一个；把实际位置一并抛给外层
+    const index = this.__innerValue.indexOf(v)
     this.__innerValue = this.__innerValue.filter(iv => iv != v)
     this.__checkMax()
 
@@ -193,6 +195,6 @@ export class InputTag extends BaseInput {
 
     this.emit('update:value', { value: this.__innerValue })
 
-    this.emit('close', { value: v })
+    this.emit('close', { value: v, index })
   }
 }

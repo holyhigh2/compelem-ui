@@ -7,6 +7,7 @@ import { filterPickerRows, toPickerRows } from "../../picker/picker-panel/rows";
 import { computePopupRect } from "../../picker/picker-panel/position";
 import { InputTag } from "../input/InputTag";
 import { nodesToHTML } from "../../../utils/utils";
+import { activateLayer, deactivateLayer } from "../../overlays/overlay/layerHost";
 import panelStyle from "../../picker/picker-panel/panel.scss?tmpl";
 import formStyle from "../style.scss?tmpl";
 import style from "./style.scss?tmpl";
@@ -48,8 +49,10 @@ let seq = 0
  *  close() 选择框关闭时触发
  * @slots
  *  default 内部可使用option标签自定义内容样式
- *  option 列表选项插槽
- *  tag 当tags为true时，选中项插槽
+ *  option(data) 列表选项插槽，data 为原始数据项（含 value/label/disabled 及 data 里的自定义字段，如 avatar）
+ *  tag(data) 当tags为true时，选中项插槽，data 同上，按选中位置取对应项（同名项不会串号）；
+ *            插槽只定义外观，移除按钮由组件渲染并在悬浮时显形，不要在插槽里再加 closable 标签
+ *  append 输入框右侧附加内容，与下拉箭头并排（放放大镜、加载图标等）
  *
  * @author holyhigh2
  */
@@ -64,6 +67,9 @@ export class Select extends ControlBox {
 
   @query('.ce-picker-panel__viewport')
   viewportEl: HTMLElement
+
+  /** 同 tick 内防止「转发 + 冒泡」把一次 × 当成两次删除 */
+  private __tagClosing = false
 
   //////////////////////////////////// props
   @prop({ type: [Array, Object] }) data: Array<Record<string, any>> | Record<string, Array<Record<string, any>>> = [];
@@ -83,7 +89,7 @@ export class Select extends ControlBox {
   /**
    * 弹出面板宽度。数值按 px，字符串可带单位（如 '20rem'）。
    * 不设置时按内容自适应：clamp(内容宽度, minWidth, maxWidth)。
-   * 选择框自身的宽度请在 ce-select 上设置样式（如 style="width:320px"），
+   * 选择框自身的宽度请在 ce-select 上设置样式（如 style="width: calc(var(--ce-space-16) * 5)"），
    * 面板宽度只由本属性 / minWidth / maxWidth 决定，不与选择框宽度对齐。
    */
   @prop({ type: [Number, String] }) panelWidth: number | string = '';
@@ -112,6 +118,9 @@ export class Select extends ControlBox {
     idPrefix: `ce-select-${++seq}`,
     requestUpdate: () => this.forceUpdate(),
   })
+
+  /** 已进入 top-layer 的面板节点；关闭/卸载时必须先退出再拆模板 */
+  private panelLayerEl: HTMLElement | null = null
 
   @csscope(Csscope.INNER)
   static get css() {
@@ -250,6 +259,7 @@ export class Select extends ControlBox {
 
   //////////////////////////////////// lifecycles
   mounted(): void {
+    this.shadowRoot?.addEventListener("click", this.__onChipClose)
     setTimeout(() => {
       this.calcInitValue()
     }, 0);
@@ -267,6 +277,8 @@ export class Select extends ControlBox {
   }
 
   disconnectedCallback(): void {
+    this.shadowRoot?.removeEventListener("click", this.__onChipClose)
+    this.deactivatePanelLayer();
     super.disconnectedCallback();
     this.unbindPanel();
   }
@@ -402,13 +414,14 @@ export class Select extends ControlBox {
         >
           ${slot((v, i, onClose) => h`${ifElse(
             !!this.slotHooks.tag && this.tags,
-            () => h`${html(this.customTagHTML(v))}`,
+            () => h`${html(this.customTagHTML(v, i))}`,
             () => h`${ifElse(
               !!this.tags,
               () => h`<ce-tag style="--ce-tag-h:1.5em" closable @close="${onClose}">${v}</ce-tag>`,
               () => h`${v}`
             )}`
           )}`)}
+          <slot name="append" slot="append"></slot>
           ${ifElse(this.loading, () => h`
             <ce-progress-circular
               slot="append"
@@ -456,7 +469,7 @@ export class Select extends ControlBox {
             `)}
             ${ifTrue(this.panel.rows.length > 0, () => h`
               <div class="ce-picker-panel__viewport" @scroll="${this.onPanelScroll}">
-                <div class="ce-picker-panel__spacer" style="height:${this.panel.contentHeight}px">
+                <div class="ce-picker-panel__spacer" style="height: ${this.panel.contentHeight}px">
                   <div class="ce-picker-panel__window" style="top:${this.panel.padTop}px">
                     ${forEach(this.panelRows, (r: any) => r.key, (r: any) => h`
                       ${ifElse(!!r.group, () => h`
@@ -509,13 +522,52 @@ export class Select extends ControlBox {
   customOptionHTML(data: any): string {
     const fn = this.slotHooks.option
     if (!fn) return ""
-    return nodesToHTML(this.getSubViewNodes(fn, data))
+    return nodesToHTML(this.getSubViewNodes(fn, this.optionView(data)))
   }
 
-  customTagHTML(v: any): string {
+  /**
+   * 把归一化后的选项还原成「原始项 + 标准字段」。
+   * `data` 里的 avatar、dept 等业务字段被 toPickerRows 剥掉了，插槽里只能拿 value/label
+   * 的话就得让使用者自己再按 value 反查一遍，很别扭；这里补回原始项。
+   */
+  optionView(option: PickerOption): Record<string, any> {
+    if (option?.raw) return { ...option.raw, value: option.value, label: option.label, disabled: !!option.disabled }
+    return { ...(option ?? {}) }
+  }
+
+  /**
+   * chip 插槽的数据：按**位置**取对应 value 再找选项，而不是按 label 匹配。
+   * 同名同姓时 label 不唯一，按 label 找会把两个人的头像/部门串号。
+   *
+   * 外面只包一层 `.ce-select-chip`（带 data-index 供定位），× 交给插槽里的
+   * ce-tag 自己的 closable —— 由 tag 渲染、常显，close 事件经 ce-input-tag
+   * 转发回 onTagClose，不需要组件额外代绘按钮。
+   */
+  customTagHTML(v: any, index: number): string {
     const fn = this.slotHooks.tag
     if (!fn) return ""
-    return nodesToHTML(this.getSubViewNodes(fn, find(this.sourceRows as any, (r: any) => r.type === 'option' && r.option.label == v)?.option ?? {}))
+    const values: any[] = isArray(this.value) ? this.value : (isBlank(this.value) ? [] : [this.value])
+    const value = index < values.length ? values[index] : v
+    const row: any = find(this.sourceRows as any, (r: any) => r.type === 'option' && String(r.option.value) === String(value))
+    const data = row?.option ? this.optionView(row.option) : { value, label: v }
+    const inner = nodesToHTML(this.getSubViewNodes(fn, data))
+    return `<span class="ce-select-chip" data-index="${index}">${inner}</span>`
+  }
+
+  /**
+   * 插槽里的 × 由 ce-tag 自己的 closable 渲染（常显），但 chip 是字符串序列化注入的，
+   * tag 节点上没有任何 close 监听，自定义 close 事件到不了这里 —— 所以在 shadowRoot
+   * 上做一次 click 委托：命中 `.ce-tag-close` 后取所在 chip 的 data-index 精确删除。
+   * 用位置而不是 label，两位「张启明」也不会删错人。
+   */
+  private __onChipClose = (event: Event) => {
+    const path: any[] = (event as any).composedPath?.() ?? []
+    const btn = path.find((n) => n?.nodeType === 1 && (n as Element).classList?.contains("ce-tag-close"))
+    if (!btn) return
+    event.stopPropagation()
+    const chip = path.find((n) => n?.nodeType === 1 && (n as Element).classList?.contains("ce-select-chip")) as HTMLElement | undefined
+    const index = Number(chip?.dataset?.index ?? -1)
+    if (index >= 0) this.onTagClose({ index })
   }
 
   //////////////////////////////////// panel
@@ -654,6 +706,7 @@ export class Select extends ControlBox {
     this.focusInitialRow()
     this.placePanel()
     this.opened = true
+    this.nextTick(() => this.activatePanelLayer())
     document.addEventListener('pointerdown', this.onDocPointerDown, true)
     if (this.follow) {
       window.addEventListener('scroll', this.onViewportChange, true)
@@ -675,8 +728,28 @@ export class Select extends ControlBox {
     this.panel.activeIndex = idx >= 0 ? idx : 0
   }
 
+  /**
+   * 面板留在宿主 shadow 树里保证 ARIA 同树，但祖先的 z-index 层叠上下文仍会盖住它。
+   * 用 Popover API 把它提升为 top-layer：DOM 位置不变，交互/更新点不变，只改绘制层级。
+   * 不支持 Popover 的浏览器沿用原 fixed + z-index 行为。
+   */
+  private activatePanelLayer(): void {
+    if (!this.opened) return
+    const el = this.shadowRoot?.querySelector<HTMLElement>('.ce-select-panel')
+    if (!el) return
+    this.panelLayerEl = el
+    activateLayer(el)
+  }
+
+  private deactivatePanelLayer(): void {
+    const el = this.panelLayerEl ?? this.shadowRoot?.querySelector<HTMLElement>('.ce-select-panel')
+    if (el) deactivateLayer(el)
+    this.panelLayerEl = null
+  }
+
   closePanel(): void {
     if (!this.opened) return
+    this.deactivatePanelLayer()
     this.opened = false
     this.filterValue = ''
     this.unbindPanel()
@@ -706,6 +779,9 @@ export class Select extends ControlBox {
   onMouseDown(e: Event) {
     // 禁用/加载中态:屏蔽点击展开下拉
     if (this.disabled || this.loading) return;
+    // chip 上的 × 只负责删除标签，不要顺带把下拉展开
+    const path: any[] = (e as any).composedPath?.() ?? []
+    if (path.some((n: any) => n?.nodeType === 1 && (n as Element).classList?.contains("ce-tag-close"))) return
     // 只响应左键：右键（button=2）紧接着会弹浏览器上下文菜单，此时还把下拉打开
     // 会出现"右键菜单和下拉面板同时出现"的错乱；中键同理。触摸/笔事件 button 为 0。
     if ((e as MouseEvent).button !== 0) return;
@@ -735,17 +811,42 @@ export class Select extends ControlBox {
   /**
    * 多选+tags 时，点击输入框内 tag 的 × 关闭标签。
    * 同步移除对应的 label 与 value，避免折叠态与面板勾选态不一致。
+   *
+   * 定位顺序：payload 里的 index → 事件源所在 chip 的兄弟序号 → label 兜底。
+   * 之所以不直接用 label：同名同姓的两个人 label 完全一样，按 label 删必然删错人。
    */
-  onTagClose(obj: Record<string, any> | string) {
+  onTagClose(obj: Record<string, any> | string, event?: Event) {
     if (this.disabled || this.loading) return;
-    const closedLabel = isString(obj) ? obj : (obj as any)?.value as string;
-    if (isBlank(closedLabel)) return;
+    // ce-tag 的 close 会同时被 ce-input-tag 转发一次、再冒泡一次，同 tick 内只处理第一次
+    if (this.__tagClosing) return;
+    this.__tagClosing = true;
+    queueMicrotask(() => { this.__tagClosing = false; });
+
     const labels: string[] = isArray(this.selectLabel)
       ? [...this.selectLabel]
       : (isBlank(this.selectLabel) ? [] : [toString(this.selectLabel)]);
-    const idx = labels.indexOf(closedLabel)
-    if (idx < 0) return
-    const values: any[] = isArray(this.value) ? [...this.value] : (isBlank(this.value) ? [] : [this.value])
+    const values: any[] = isArray(this.value) ? [...this.value] : (isBlank(this.value) ? [] : [this.value]);
+
+    let idx = -1;
+    if (obj && !isString(obj) && typeof (obj as any).index === "number") {
+      idx = (obj as any).index as number;
+    }
+    if (idx < 0 && event) {
+      const path: any[] = (event as any).composedPath?.() ?? [];
+      const chip = path.find((n) => n?.nodeType === 1 && (n as Element).tagName === "CE-TAG" && (n as Element).hasAttribute("closable"));
+      const parent = (chip as Element | undefined)?.parentElement;
+      if (parent) {
+        const chips = Array.from(parent.children).filter((el) => el.tagName === "CE-TAG" && el.hasAttribute("closable"));
+        idx = chips.indexOf(chip as Element);
+      }
+    }
+    if (idx < 0) {
+      const closedLabel = isString(obj) ? obj : (obj as any)?.value;
+      if (isBlank(closedLabel)) return;
+      idx = labels.indexOf(toString(closedLabel));
+    }
+    if (idx < 0 || idx >= labels.length) return;
+
     const nextLabels = labels.filter((_, i) => i !== idx)
     const nextValues = values.filter((_, i) => i !== idx)
     this.selectLabel = nextLabels

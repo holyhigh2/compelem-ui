@@ -82,7 +82,7 @@
 
   .ce-table-head {
     overflow: hidden;
-    transition: box-shadow 0.3s;
+    transition: box-shadow var(--ce-motion-duration-slow);
     z-index: 2;
     display: none;
 
@@ -125,7 +125,7 @@
   .ce-table-foot {
     overflow: hidden;
     display: none;
-    transition: box-shadow 0.3s;
+    transition: box-shadow var(--ce-motion-duration-slow);
     z-index: 2;
     color: var(--ce-color-text);
     border-top: thin solid var(--table-color-border);
@@ -207,7 +207,7 @@
     }
 
     .ce-table-cell:not([column="__scroller"]) {
-      min-width: 40px;
+      min-width: var(--ce-space-10);
     }
 
     .ce-table-cell[column="__scroller"] {
@@ -277,7 +277,7 @@
 
     .ce-table-column-fixed {
       height: var(--table-row-height);
-      top: 0px;
+      top: 0;
     }
   }
 
@@ -320,7 +320,7 @@
 
     .ce-table-foot .ce-table-column-fixed {
       height: var(--table-footer-height);
-      bottom: 0px;
+      bottom: 0;
     }
   }
 
@@ -408,14 +408,14 @@
 @keyframes gradient {
   0% {
     background: linear-gradient(to bottom,
-        #fff,
+        var(--ce-color-bg),
         rgba(var(--ce-color-primary-rgb) / 0.1));
   }
 
   50% {
     background: linear-gradient(to bottom,
         rgba(var(--ce-color-primary-rgb) / 0.1),
-        #fff,
+        var(--ce-color-bg),
         rgba(var(--ce-color-primary-rgb) / 0.1));
   }
 
@@ -488,11 +488,11 @@
       content: "";
       pointer-events: none;
       position: absolute;
-      right: 0px;
-      top: 0px;
+      right: 0;
+      top: 0;
       width: 0;
       height: 0;
-      border: 4px solid #eec419;
+      border: 4px solid var(--ce-color-yellow-400);
       border-left-color: transparent;
       border-bottom-color: transparent;
     }
@@ -529,7 +529,7 @@
       align-items: center;
 
       &:not(:empty) {
-        // margin-top: .25rem;
+        // margin-top: var(--ce-space-1);
 
         +[name="tags"],
         +[name="users"],
@@ -701,11 +701,11 @@
 // data-level / is-expanded，门控外必须保持无过渡，否则每次回收都会播放动画。
 :host([data-tree-anim]) {
   .ce-table-cell .ce-table-caret {
-    transition: padding-left var(--ce-table-tree-duration, var(--ce-list-transition-duration, .3s)) var(--ce-table-tree-easing, var(--ce-list-transition-timing-function, ease));
+    transition: padding-left var(--ce-table-tree-duration, var(--ce-list-transition-duration, var(--ce-motion-duration-slow))) var(--ce-table-tree-easing, var(--ce-list-transition-timing-function, var(--ce-motion-ease-standard)));
   }
 
   .ce-table-cell .ce-table-caret ce-icon {
-    transition: transform var(--ce-table-tree-duration, var(--ce-list-transition-duration, .3s)) var(--ce-table-tree-easing, var(--ce-list-transition-timing-function, ease));
+    transition: transform var(--ce-table-tree-duration, var(--ce-list-transition-duration, var(--ce-motion-duration-slow))) var(--ce-table-tree-easing, var(--ce-list-transition-timing-function, var(--ce-motion-ease-standard)));
   }
 }
 

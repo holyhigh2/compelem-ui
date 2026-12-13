@@ -117,6 +117,8 @@ export class Rate extends CompElem implements IColorable, IActivatable, IClearab
       this.emit('change', { value: 0 })
       return
     }
+    // 重复点同一颗星不是变更，不发 change
+    if (this.value === nn) return
     this.value = nn
     this.emit('change', { value: nn })
   }

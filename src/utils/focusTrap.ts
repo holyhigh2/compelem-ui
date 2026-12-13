@@ -1,3 +1,5 @@
+import { eventOrigin } from "compelem";
+
 const FOCUSABLE = 'a[href],area[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),iframe,[contenteditable]:not([contenteditable="false"]),[tabindex]:not([tabindex="-1"])'
 
 /**
@@ -42,7 +44,8 @@ export function trapFocus(root: HTMLElement): () => void {
       root.focus?.({ preventScroll: true })
       return
     }
-    const active = (e.composedPath?.() ?? []).find(n => n instanceof HTMLElement) as HTMLElement | undefined
+    const origin = eventOrigin(e)
+    const active = origin instanceof HTMLElement ? origin : undefined
     const index = active ? items.indexOf(active) : -1
     if (e.shiftKey && index <= 0) {
       e.preventDefault()

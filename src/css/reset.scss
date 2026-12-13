@@ -13,8 +13,11 @@
   }
 }
 
-:host,
-html {
+// 只管宿主：本文件随组件进 shadow 根，`html` 在里面永远匹配不到任何元素，
+// 早先写成 `:host, html` 是死选择器，会让人误以为库在管页面级字体。
+// 页面正文排版由应用负责（Shoelace 等 Web Components 库同样只给 :host）；
+// 需要统一字体的应用覆盖 `--ce-font-family` 或在 body 上自行声明即可。
+:host {
   line-height: var(--ce-lineh-md, 1.5);
   // 字体族统一由 --ce-font-family 提供（应用可整体覆盖），未定义时回退系统无衬线栈；
   // 不指定时拉丁字形会回退 UA 衬线体，与 CJK 混排断层明显。
@@ -58,4 +61,16 @@ button,
 input[type="button"] {
   cursor: pointer;
   outline: none;
+}
+/* 动效降级：库内所有 transition / animation 统一降到 0.01ms。
+   放在 reset 里而不是逐组件写：逐组件覆盖率只有 5 个文件，漏一个就不满足 WCAG 2.3.3。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important; /* motion-allow 降级值，不是节奏令牌 */
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; /* motion-allow 降级值，不是节奏令牌 */
+    scroll-behavior: auto !important;
+  }
 }

@@ -3,6 +3,12 @@
 //
 // 定位默认 fixed + 内联 style（见 position.ts）：面板留在宿主 shadow 树里保证 ARIA 同树，
 // 又不会被 overflow: hidden 的祖先裁掉。宿主在模板里写 position/left/top/width/max-height。
+// 打开时面板进入 top-layer（popover=manual），需覆盖 UA 给 [popover] 的居中/描边/底色。
+.ce-picker-panel[popover] {
+  inset: auto;
+  margin: 0;
+}
+
 .ce-picker-panel {
   display: flex;
   flex-direction: column;
@@ -16,7 +22,9 @@
   background: var(--ce-color-bg);
   box-shadow: var(--ce-shadow-sm);
   color: var(--ce-color-text);
-  font-size: var(--ce-font-md);
+  // 面板是字段值的候选视图，字号必须跟宿主控件的 size 走（sm=14 / md=16 / lg=18）；
+  // 写死 --ce-font-md 会让 sm 控件出现「触发器 14 / 选项 16」的错位。
+  font-size: var(--ce-control-font-size, var(--ce-font-md));
   line-height: var(--ce-lineh-md);
   overflow: hidden;
 }
@@ -50,7 +58,9 @@
   // 不用 text-disabled（gray-400）：那是禁用项的语义色，且组头与禁用项同时出现时
   // 会同色混淆；gray-500 落在两者之间，浅底 4.6:1、深底 3.4:1 都还能读。
   color: rgb(var(--ce-color-gray-500-rgb));
-  font-size: var(--ce-font-nav);
+  font-size: var(--ce-text-overline-size);
+  font-weight: var(--ce-text-overline-weight);
+  letter-spacing: var(--ce-text-overline-tracking);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

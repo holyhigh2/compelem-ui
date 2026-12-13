@@ -73,7 +73,7 @@ export class InputDate extends ControlBox implements IInputRange {
   @query('ce-input')
   input: Input;
 
-  __lastValue: string
+  __lastValue = ''
   //////////////////////////////////// props
   @prop type = 'date';
   @prop({ type: String }) min: string;
@@ -115,6 +115,7 @@ export class InputDate extends ControlBox implements IInputRange {
     // week 的值是 yyyy-Www，myfx 解析不了，直接原样显示；回填 selectedDate 让面板定位到该周
     if (this.type === DateInputType.Week) {
       this.__innerValue = v
+      this.__lastValue = v
       const weekDate = weekToDate(v)
       if (weekDate) this.selectedDate = weekDate
       return
@@ -125,6 +126,8 @@ export class InputDate extends ControlBox implements IInputRange {
       ? this.pattern + ' ' + (this.hideSeconds ? 'HH:mm' : 'HH:mm:ss')
       : this.typePattern
     this.__innerValue = formatDate(v, fmt)
+    // 外部值就是"已提交值"：失焦 / 重复选同一天时据此判断是否真的有变化
+    this.__lastValue = this.__innerValue
 
     if (this.type === DateInputType.DateTime) {
       this.selectedTime = formatDate(v, (this.hideSeconds ? 'HH:mm' : 'HH:mm:ss'))
@@ -216,7 +219,7 @@ export class InputDate extends ControlBox implements IInputRange {
         <div>
           ${ifTrue(this.firstPopup, () => h`
           <ce-card class="ce-input-time-card" style="padding: var(--ce-spacing-sm);" ref="${this.datePane}" >
-              <div style="display: flex;position: relative;column-gap: 1rem;height: 100%;">
+              <div style="display: flex;position: relative;column-gap: var(--ce-space-4);height: 100%;">
                 <ce-date-picker @change="${this.onChange}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" type="${this.type}" month-unit="月" ${model(this.selectedDate)}>
                   ${ifTrue(this.type === 'datetime', () => h`
                     <ce-input-time slot="header" hide-seconds="${this.hideSeconds}" ${model(this.selectedTime)}></ce-input-time>  
@@ -225,7 +228,7 @@ export class InputDate extends ControlBox implements IInputRange {
               </div>
               ${ifTrue(this.type == DateInputType.DateTime, () => h`
                 <ce-divider></ce-divider>
-                <footer slot="actions" style="padding-top:.25rem;gap: 1rem;display: flex;justify-content: flex-end;align-items: center;">
+                <footer slot="actions" style="padding-top: var(--ce-space-1);gap: var(--ce-space-4);display: flex;justify-content: flex-end;align-items: center;">
                   <ce-button appearance="subtle" @click="${this.selectNow}">此刻</ce-button>
                   <ce-button appearance="outlined" color="info" @click="${this.closePanel}">确定</ce-button>
                 </footer>
@@ -327,13 +330,20 @@ export class InputDate extends ControlBox implements IInputRange {
     if (isBlank(this.selectedDate)) {
       this.selectedDate = formatDate(new Date(), 'yyyy-MM-dd')
     }
+    let next: string
     if (this.type === DateInputType.DateTime) {
-      this.__innerValue = formatDate(this.selectedDate + ' ' + this.selectedTime, this.pattern + ' ' + this.timePattern)
+      next = formatDate(this.selectedDate + ' ' + this.selectedTime, this.pattern + ' ' + this.timePattern)
     } else if (this.type === DateInputType.Week) {
-      this.__innerValue = dateToWeek(this.selectedDate)
+      next = dateToWeek(this.selectedDate)
     } else {
-      this.__innerValue = formatDate(this.selectedDate, this.typePattern)
+      next = formatDate(this.selectedDate, this.typePattern)
     }
+    // 值没变就不发 change（例如重选当前日期、打开面板后又关掉）——
+    // change 的语义是"用户提交了新值"，上游据此重跑取数/校验，空事件不该触发。
+    const changed = next !== this.__lastValue
+    this.__innerValue = next
+    this.__lastValue = next
+    if (!changed) return
 
     this.emit('change', { value: this.__innerValue })
     this.emit('update:value', { value: this.__innerValue })
@@ -356,7 +366,10 @@ export class InputDate extends ControlBox implements IInputRange {
     })
   }
   onClear() {
-    this.__innerValue = '';
+    // 已经是空值就不再发 change / clear，保持"clear 只在真的清掉内容时触发"
+    if (this.__lastValue === '' && !this.value) return
+    this.__innerValue = ''
+    this.__lastValue = ''
     // 清空是值变更：只清 __innerValue 会让 value 仍停在旧日期，
     // 绑定 value 的宿主（表单、范围组件）下次渲染就把日期写回来
     this.updateProps({ value: '' })
@@ -364,8 +377,12 @@ export class InputDate extends ControlBox implements IInputRange {
     this.emit('clear', { value: '' })
   }
   onBlur(obj: Record<string, any>) {
-    let value = obj.value
+    const value = String(obj?.value ?? '')
+    // 失焦不是提交：输入框里的值和已提交值一致（点进来又点出去、只开了下日历）
+    // 就不应该发 change —— 否则监听方（预览筛选条等）会白白重跑一次。
+    if (value === this.__lastValue) return
     this.__innerValue = value
+    this.__lastValue = value
     this.emit('change', { value })
     this.emit('update:value', { value })
   }

@@ -1,21 +1,21 @@
 @use "../../../css/functions" as fn;
 
 :host {
-  --table-head-cell-color: var(--ce-color-text-header, #333);
-  --table-head-cell-background: var(--ce-color-info-light, #f7fbff);
-  --table-head-cell-border-bottom: 1px solid var(--ce-color-border-secondary, #dedede);
-  --table-head-cell-border-right: 1px solid var(--ce-color-border-secondary, #dedede);
+  --table-head-cell-color: var(--ce-color-text-header, var(--ce-color-gray-800));
+  --table-head-cell-background: var(--ce-color-info-light, var(--ce-color-gray-50));
+  --table-head-cell-border-bottom: 1px solid var(--ce-color-border-secondary, var(--ce-color-gray-300));
+  --table-head-cell-border-right: 1px solid var(--ce-color-border-secondary, var(--ce-color-gray-300));
 
-  --table-body-cell-background: var(--ce-color-bg, #fff);
-  --table-body-cell-border-bottom: 1px solid var(--ce-color-border-secondary, #dedede);
-  --table-body-cell-border-right: 1px solid var(--ce-color-border-secondary, #dedede);
+  --table-body-cell-background: var(--ce-color-bg, var(--ce-color-bg));
+  --table-body-cell-border-bottom: 1px solid var(--ce-color-border-secondary, var(--ce-color-gray-300));
+  --table-body-cell-border-right: 1px solid var(--ce-color-border-secondary, var(--ce-color-gray-300));
   --table-body-cell-padding: 12px;
   --table-resize-handle-color: ;
-  --table-color-active: #00a7f4;
-  --table-color-selector: #227447;
-  --table-color-selector-sn-bg: #bfbfbf55;
-  --table-color-selector-sn: #85c2a1;
-  --table-color-selector-copy: #3bd07e;
+  --table-color-active: var(--ce-color-sky-500);
+  --table-color-selector: var(--ce-color-green-700);
+  --table-color-selector-sn-bg: rgb(var(--ce-color-gray-400-rgb) / 0.33);
+  --table-color-selector-sn: var(--ce-color-green-300);
+  --table-color-selector-copy: var(--ce-color-green-400);
 
   display: flex;
   flex-direction: column;
@@ -90,14 +90,14 @@ header[role="rowgroup"] {
       bottom: 20%;
       border-left: 4px solid transparent;
       border-top: 4px solid transparent;
-      border-right: 4px solid #777;
-      border-bottom: 4px solid #777;
+      border-right: 4px solid var(--ce-color-gray-500);
+      border-bottom: 4px solid var(--ce-color-gray-500);
       border-radius: var(--ce-round-field);
     }
 
     &:hover .ce-table-triangle {
-      border-right-color: #fff;
-      border-bottom-color: #fff;
+      border-right-color: var(--ce-color-bg);
+      border-bottom-color: var(--ce-color-bg);
     }
   }
 
@@ -107,8 +107,8 @@ header[role="rowgroup"] {
     display: none;
 
     &:hover::after {
-      border-right-color: #fff;
-      border-bottom-color: #fff;
+      border-right-color: var(--ce-color-bg);
+      border-bottom-color: var(--ce-color-bg);
     }
 
     &::before {
@@ -127,8 +127,8 @@ header[role="rowgroup"] {
       bottom: 0.25rem;
       border-left: 4px solid transparent;
       border-top: 4px solid transparent;
-      border-right: 4px solid #777;
-      border-bottom: 4px solid #777;
+      border-right: 4px solid var(--ce-color-gray-500);
+      border-bottom: 4px solid var(--ce-color-gray-500);
       border-radius: var(--ce-round-field);
       z-index: 1;
     }
@@ -190,8 +190,8 @@ header[role="rowgroup"] {
         background-color: var(--table-color-selector);
         right: 0;
         bottom: 0;
-        // border-top: 1px solid #fff;
-        // border-left: 1px solid #fff;
+        // border-top: 1px solid var(--ce-color-bg-rgb);
+        // border-left: 1px solid var(--ce-color-bg-rgb);
         cursor: crosshair;
         z-index: 1;
       }
@@ -214,8 +214,8 @@ header[role="rowgroup"] {
     width: 16px;
     height: 16px;
     cursor: pointer;
-    background-color: var(--ce-color-bg, #fff);
-    border: 1px solid #999;
+    background-color: var(--ce-color-bg, var(--ce-color-bg));
+    border: 1px solid var(--ce-color-gray-400);
     border-radius: var(--ce-round-field);
     text-align: center;
     z-index: 1;
@@ -287,7 +287,7 @@ header[role="rowgroup"] {
       position: absolute;
       width: 200%;
       height: 2px;
-      top: 0px;
+      top: 0;
       // transform: translateX(-100%);
       z-index: 3;
       background: -webkit-repeating-linear-gradient(0deg,
@@ -336,7 +336,7 @@ header[role="rowgroup"] {
       position: absolute;
       height: 200%;
       width: 2px;
-      left: 0px;
+      left: 0;
       z-index: 3;
       background: -webkit-repeating-linear-gradient(90deg,
           var(--table-color-selector-copy) 0,
@@ -348,9 +348,12 @@ header[role="rowgroup"] {
 
   .ce-table-cell-input__text {
     position: absolute;
+    // 编辑框是原生 textarea，不继承字体；不声明家族/字号会回落到 UA 的 Arial 13.33px
+    font-family: inherit;
+    font-size: inherit;
     // 编辑框高于单元格（内容撑开）时会悬在下一行上，必须有明确的框体视觉，
     // 与 clickView 全量展示框一致：白底 + 主题色边框。
-    background: var(--ce-color-bg, #fff);
+    background: var(--ce-color-bg, var(--ce-color-bg));
     border: 2px solid var(--ce-color-primary);
     box-sizing: border-box;
     // 置顶：必须压过编辑态下展开溢出的单元格内容层。
@@ -384,7 +387,7 @@ header[role="rowgroup"] {
   &.is-show-column-indicator {
     .ce-table-head ce-column[all]:before,
     ::slotted(ce-column):before {
-      min-height: 20px;
+      min-height: var(--ce-space-5);
       content: attr(data-col-sn);
       cursor: cell;
       z-index: 1;

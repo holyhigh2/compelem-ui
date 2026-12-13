@@ -19,7 +19,7 @@
   &[space="loose"] {
     padding-top: var(--ce-spacing-md);
     padding-bottom: var(--ce-spacing-md);
-    min-height: calc(var(--list-item-height) + 8px);
+    min-height: calc(var(--list-item-height) + var(--ce-space-2));
   }
   &[space="default"] {
     padding-top: var(--ce-spacing-sm);
@@ -27,6 +27,6 @@
     min-height: var(--list-item-height);
   }
   &[space="compact"] {
-    min-height: calc(var(--list-item-height) - 8px);
+    min-height: calc(var(--list-item-height) - var(--ce-space-2));
   }
 }

@@ -4,7 +4,7 @@
   border-radius: var(--ce-round-control);
   transform-origin: 50% 50%;
   transform: scale(1.1) !important;
-  transition: transform 0.15s ease-out, color 0.2s;
+  transition: transform var(--ce-motion-duration-base) var(--ce-motion-ease-standard), color var(--ce-motion-duration-base);
 
   &:hover {
     transform: scale(1.3) !important;

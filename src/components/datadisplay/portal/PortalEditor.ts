@@ -605,7 +605,7 @@ export class PortalEditor extends ParentPortal {
       'top:0',
       'z-index:2147483000',
       'pointer-events:none',
-      'padding:5px 10px',
+      'padding:var(--ce-space-1-5) var(--ce-space-2-5)',
       'border-radius:var(--ce-round-panel)',
       'background:var(--ce-color-bg)',
       'border:1px solid #d0d5dd',

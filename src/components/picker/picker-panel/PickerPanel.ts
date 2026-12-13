@@ -8,6 +8,8 @@ export interface PickerOption {
   value: any;
   label: string;
   disabled?: boolean;
+  /** 归一化前的原始数据项，保留 avatar 等业务字段；由 toPickerRows 填充 */
+  raw?: Record<string, any>;
 }
 
 /**

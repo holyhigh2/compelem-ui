@@ -1,4 +1,4 @@
-import { classes, csscope, Csscope, h, html, ifTrue, prop, tag, Template } from "compelem";
+import { classes, csscope, Csscope, h, html, ifTrue, prop, tag, watch, Template } from "compelem";
 import { closest, isBlank, isEmpty, isString } from "myfx";
 import { APPEARANCE_LAYER, AppearanceElem, AppearanceSpace } from "../../../base/Appearance";
 
@@ -45,6 +45,9 @@ const TWO_LINE_SPACING: Record<string, [string, string]> = {
  *  target {string} 跳转方式，默认 `_blank`（新窗口打开）
  *  value {string} 当ce-list开启selectable后，列表项选中时的值
  *  link {boolean} 是否连接，会开启悬浮效果，默认false
+ *  hoverable {boolean} 悬浮底色开关。`value` / `link` / `href` 任一存在时**自动开启**
+ *        （此前只有显式写 `hoverable` 才有底色，`link` 文档承诺的悬浮态并未落地）；
+ *        作者显式写过的属性优先，`hoverable="false"` 可关掉。
  *  collapsed {boolean} 是否折叠，折叠后仅显示列表项图标且鼠标悬浮后会显示title，默认false
  *  disabled {boolean} 是否禁用，禁用后不可点击，默认false
  *  selectable {boolean} 是否可选择，禁用后点击不会切换激活状态
@@ -129,11 +132,65 @@ export class ListItem extends AppearanceElem implements IActivatable {
     }
   }
   /////////////////////////////////// watches
+  /**
+   * 可交互即带悬浮底色。
+   *
+   * 底色由 `appearance.scss` 的 `[appearance="pale"][hoverable]:hover::part(__overlay)`
+   * 提供，判据是**属性存在性**，所以这里必须落到宿主属性上，不能只改内部字段。
+   *
+   * 为什么不在 `ce-list._syncItem()` 里统一下发：派生依据是本项自己的 props
+   * （value / link / href），`mounted` 与逐 prop 的 watch 已覆盖「子项晚于列表升级」
+   * 的顺序；在列表侧再写一遍就有两份真值，谁最后写谁赢。
+   */
+  #autoHoverable: 'author' | 'auto' | null = null
+  #syncHoverable(): void {
+    const attr = this.getAttribute('hoverable')
+    // 布尔属性只看存在性：`hoverable="false"` 属性还在，[hoverable] 依旧命中，
+    // 表现为「写了 false 却还有底色」。这里把属性摘掉，prop 侧本就是 false。
+    if (attr === 'false') {
+      this.removeAttribute('hoverable')
+      this.#autoHoverable = 'author'
+      return
+    }
+    // 作者写过就听作者的（含无交互语义也想要底色的场景）
+    if (this.#autoHoverable === 'author') return
+    const want = !!this.value || this.link || !!this.href
+    if (want) {
+      if (attr === null) {
+        // 先落标记再改属性：属性变化触发的 watch 是批量跑在后面的，
+        // 那时 `#autoHoverable` 必须已经是 'auto'，否则会被当成作者意图。
+        this.#autoHoverable = 'auto'
+        this.toggleAttribute('hoverable', true)
+      }
+      return
+    }
+    if (this.#autoHoverable === 'auto' && attr !== null) {
+      this.toggleAttribute('hoverable', false)
+      this.#autoHoverable = null
+    }
+  }
+  @watch(['link', 'value', 'href'], { immediate: true })
+  watchInteractive(): void {
+    this.#syncHoverable()
+  }
+  /** 运行期改 `hoverable`（含写回 `"false"`）也走同一条归一化 */
+  @watch('hoverable')
+  watchHoverable(): void {
+    const attr = this.getAttribute('hoverable')
+    // 只在「本组件没在自动接管」时把属性视为作者显式意图
+    if (this.#autoHoverable === null && attr !== null && attr !== 'false') this.#autoHoverable = 'author'
+    this.#syncHoverable()
+  }
   //////////////////////////////////// lifecycles
   constructor() {
     super()
+    // 构造期快照：框架 init 会把 `hoverable="false"` 按布尔 prop 归一化掉属性，
+    // 之后再读属性就分不清「作者写了 false」和「根本没写」。
+    if (this.hasAttribute('hoverable')) this.#autoHoverable = 'author'
   }
   mounted(): void {
+    // 首帧属性可能晚于 setup 生效：挂载后再对齐一次悬浮底色
+    this.#syncHoverable()
     this.parentList = closest<List>(this, node => node instanceof List, 'parentComponent')!
     // 子项可能晚于列表的 slotChange/mounted 才被升级，反过来向父列表拉一次状态
     this.parentList?._syncItem(this)

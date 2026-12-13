@@ -87,7 +87,7 @@ export class AvatarGroup extends CompElem {
   private ensureBadge(): HTMLElement {
     if (!this._badge) {
       this._badge = new Avatar()
-      this._badge.setAttribute('color', 'var(--ce-color-text-desc-rgb)')
+      this._badge.setAttribute('color', 'var(--ce-color-text-desc)')
       this._badge.className = 'ce-avatar-group-badge'
       this._badge.textContent = '+0'
     }

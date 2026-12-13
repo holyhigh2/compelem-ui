@@ -59,6 +59,9 @@
   // 页码按钮等宽
   ce-button.ce-pagination-pager {
     min-width: 2.25em;
+    // 按钮宿主是 border-box（描边外观要算边框），min-width 已是含内距的总宽，
+    // 若再叠加 1em 左右内距，数字会被 overflow:hidden 裁掉；页码靠 justify 居中即可。
+    padding-inline: 0;
     justify-content: center;
   }
 

@@ -1,4 +1,4 @@
-import { classes, CompElem, computed, css, csscope, Csscope, h, ifTrue, prop, query, state, tag, Template, watch } from "compelem";
+import { classes, CompElem, computed, css, csscope, Csscope, emits, h, ifTrue, prop, query, state, tag, Template, watch } from "compelem";
 import { closest, get, isArray, isEmpty, isNil } from "myfx";
 import { Form } from "./Form";
 import { FormControl } from "./FormControl";
@@ -15,6 +15,7 @@ import style from "./style.scss?tmpl";
  *  label 表单项title
  * @author holyhigh2
  */
+@emits('update:required')
 @tag("ce-form-item")
 export class FormItem extends CompElem {
   //////////////////////////////////// props
@@ -43,7 +44,7 @@ export class FormItem extends CompElem {
   static get css() {
     return [style, css`
       :host{
-        margin-bottom: 1.125rem;
+        margin-bottom: var(--ce-space-4);
         vertical-align: top;
         display: block;
       }

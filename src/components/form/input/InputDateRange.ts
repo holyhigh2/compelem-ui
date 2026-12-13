@@ -39,7 +39,7 @@ enum DateInputType {
  *
  * @author holyhigh2
  */
-@emits('change', 'clear')
+@emits('change', 'clear', 'update:value')
 @tag("ce-input-date-range")
 export class InputDateRange extends RangeInput {
   __lastValue: string
@@ -182,17 +182,17 @@ export class InputDateRange extends RangeInput {
       <ce-overlay surface placement="bottom-end" auto-active close-on-click opacity="0.25" class="ce-input-date-panel" trigger=".ce-range-input" trigger-mode="click" @close="${this.onClose}" @beforeopen="${this.onBeforeopen}" >
        ${ifTrue(this.firstPopup, () => h`  
         <ce-card class="ce-input-time-card" style="padding: var(--ce-spacing-sm);" ref="${this.datePane}" >
-          <div style="display: flex;column-gap: .5rem;height:22em;">
-            <div style="display: flex;position: relative;column-gap: .5rem;">
+          <div style="display: flex;column-gap: var(--ce-space-2);height:22em;">
+            <div style="display: flex;position: relative;column-gap: var(--ce-space-2);">
               <ce-date-picker ?showTime="${this.type === DateInputType.DateTime}" ref="${this.calendarStart}" @change="${this.changeStartValue}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" month-unit="月" ${model(this.selectedDateStart)}></ce-date-picker>
             </div>
             <ce-divider vertical></ce-divider>
-            <div style="display: flex;position: relative;column-gap: .5rem;">
+            <div style="display: flex;position: relative;column-gap: var(--ce-space-2);">
               <ce-date-picker ?showTime="${this.type === DateInputType.DateTime}" ref="${this.calendarEnd}" @change="${this.changeEndValue}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" month-unit="月" ${model(this.selectedDateEnd)}></ce-date-picker>
             </div>
           </div>
           <ce-divider></ce-divider>
-          <footer slot="actions" style="padding-block: .5rem;gap: 1rem;display: flex;">
+          <footer slot="actions" style="padding-block: var(--ce-space-2);gap: var(--ce-space-4);display: flex;">
             <ce-link size="sm" @click="${this.selectToday}">今天</ce-link>
             <ce-link size="sm" @click="${this.selectLastWeek}">过去一周</ce-link>
             <ce-link size="sm" @click="${this.selectLastMonth}">过去一月</ce-link>

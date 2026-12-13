@@ -10,7 +10,7 @@
 }
 
 .ce-popconfirm__body {
-  padding: 1rem 1rem 0.75rem;
+  padding: var(--ce-space-4) var(--ce-space-4) var(--ce-space-3);
 }
 
 .ce-popconfirm__title {
@@ -19,7 +19,7 @@
 }
 
 .ce-popconfirm__description {
-  margin-top: 0.25rem;
+  margin-top: var(--ce-space-1);
   color: var(--ce-color-text-secondary);
   line-height: 1.6;
   white-space: pre-wrap;
@@ -28,6 +28,6 @@
 .ce-popconfirm__actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0 1rem 1rem;
+  gap: var(--ce-space-2);
+  padding: 0 var(--ce-space-4) var(--ce-space-4);
 }

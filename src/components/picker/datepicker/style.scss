@@ -115,7 +115,7 @@
       border-radius: 50%;
       align-items: center;
       justify-content: center;
-      transition: all 0.3s;
+      transition: all var(--ce-motion-duration-slow);
     }
   }
 
@@ -126,7 +126,7 @@
     display: grid;
     align-items: center;
     overflow: hidden;
-    transition: transform 0.3s;
+    transition: transform var(--ce-motion-duration-slow);
     // 不透明表面背景：滚轮轮播时离场/入场两月面板互相遮挡，避免日期穿透重叠
     background: var(--ce-card-bg);
 

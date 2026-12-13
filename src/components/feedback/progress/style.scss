@@ -31,13 +31,16 @@
 
 :host {
   --progress-tip-gap: var(--ce-spacing-md);
+  // 分段之间的缝隙与极小段的保底可见宽度（默认 2px，跟随根字号缩放）
+  --progress-segment-gap: var(--ce-spacing-xxs);
+  --progress-segment-min: var(--ce-spacing-xxs);
   color: var(--color);
 }
 
 
 .ce-progress-circular {
   position: relative;
-  transition: 0.5s;
+  transition: var(--ce-motion-duration-slow);
   transform-origin: center center;
   display: flex;
   align-items: center;
@@ -47,19 +50,25 @@
     top: 0;
     left: 0;
     transform-origin: center;
-    transition: all 0.2s ease;
+    transition: all var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
   }
 
   .ce-progress-track {
     stroke: fn.color(--ce-color-border-rgb, 0.6);
-    transition: all 0.3s ease;
+    transition: all var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
   }
 
   .ce-progress-thumb {
     stroke: currentColor;
-    transform: rotateZ(-90deg);
-    transform-origin: center;
-    transition: all 0.3s ease;
+    // 起始旋转走 SVG 的 transform 属性（rotate(a cx cy)）；这里不能再设 transform-origin，
+    // 否则 CSS 的基点会叠加到属性自带的原点上，弧段会整体错位
+    transition: all var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
+  }
+
+  // 分段圆环的命名空间包装层：必须放开裁剪，否则视口收缩到负坐标后，
+  // UA 的 `svg:not(:root) { overflow: hidden }` 会把弧段裁掉大半
+  .ce-progress-segment {
+    overflow: visible;
   }
 
   .ce-progress-content {
@@ -75,12 +84,17 @@
   &.ce-progress-indeterminate {
     >svg {
       transform: rotate(-90deg);
-      animation: progress-circular-rotate 1.5s linear infinite;
+      animation: progress-circular-rotate 1.5s linear infinite; // motion-allow 循环动画周期，不套交互三档
     }
 
     .ce-progress-thumb {
-      animation: progress-circular-dash 1.5s ease-in-out infinite alternate,
-        progress-circular-rotate 1.5s linear infinite;
+      // 这一支的属性 transform 是空的，旋转完全交给 keyframes；而 keyframes 只有 100%
+      // 一帧，0% 隐式取元素自身的值。必须把 -90 写在基础样式里，否则每轮从 0 跳回 270
+      // 会露出 90 度的空隙（看起来就是动画跳帧）
+      transform: rotate(-90deg);
+      transform-origin: center;
+      animation: progress-circular-dash 1.5s ease-in-out infinite alternate, // motion-allow 循环动画周期
+        progress-circular-rotate 1.5s linear infinite; // motion-allow 循环动画周期
     }
   }
 }
@@ -96,7 +110,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  transition: all 0.3s ease;
+  transition: all var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
   gap: var(--progress-tip-gap);
 
   .ce-progress-bar {
@@ -111,7 +125,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    transition: all 0.2s ease;
+    transition: all var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
 
     @include track-background;
   }
@@ -119,16 +133,26 @@
   .ce-progress-thumb {
     background-color: currentColor;
     height: 100%;
-    transition: all 0.3s ease;
+    transition: all var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
 
     &.is-striped {
       @include striped-thumb;
+    }
+
+    // 分段：绝对定位按归一化后的区间铺开，段间缝隙由 padding + content-box 裁切让出，
+    // 这样缝隙露出的是轨道底色而不是画死的白线，主题切换时不用二次调色
+    &.is-segment {
+      position: absolute;
+      top: 0;
+      box-sizing: border-box;
+      min-width: var(--progress-segment-min);
+      transition: inset-inline-start var(--ce-motion-duration-slow) var(--ce-motion-ease-standard), width var(--ce-motion-duration-slow) var(--ce-motion-ease-standard), background-color var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
     }
   }
 
   &.is-active {
     .ce-progress-thumb {
-      animation: progress-linear-striped 1s infinite linear;
+      animation: progress-linear-striped 1s infinite linear; // motion-allow 循环动画周期
     }
   }
 
@@ -139,14 +163,14 @@
       animation-name: progress-linear-dash;
       animation-iteration-count: infinite;
       animation-timing-function: linear;
-      animation-duration: 1.5s;
+      animation-duration: 1.5s; // motion-allow 循环动画周期
       animation-direction: var(--pl-thumb-alternate);
 
       &.is-striped {
         @include striped-thumb;
       }
 
-      // animation: progress-linear-dash 1.2s linear infinite;
+      // animation: progress-linear-dash var(--ce-motion-duration-slow) linear infinite;
     }
   }
 
@@ -158,7 +182,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    color: var(--ce-color-on-primary, #fff);
+    color: var(--ce-color-on-primary, var(--ce-color-bg));
     padding-inline: var(--ce-spacing-md);
 
     &.ce-progress-align-center {
@@ -195,7 +219,7 @@
 @keyframes progress-circular-dash {
   0% {
     stroke-dasharray: 1, var(--pc-stroke-dasharray-0);
-    stroke-dashoffset: 0px;
+    stroke-dashoffset: 0;
   }
 
   100% {

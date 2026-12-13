@@ -4,8 +4,8 @@ import { isBlank, isEmpty } from "myfx";
 import { APPEARANCE_LAYER } from "../../base/Appearance";
 import { AriaElem } from "../../base/AriaElem";
 import { ripples } from "../../directives/ripples/Ripples";
-import { IActivatable } from "../../interfaces/IActivatable";
 import type { IconFactory } from "../../icons/registry";
+import { IActivatable } from "../../interfaces/IActivatable";
 import style from "./btn.scss?tmpl";
 /**
  * 按钮
@@ -92,16 +92,6 @@ export class Button extends AriaElem implements IActivatable {
     }
   }
   //////////////////////////////////// lifecycles
-  /**
-   * loader 的 `<slot name="loader">` 必须**常驻**（默认进度环改为 ifTrue 条件支）：
-   * 框架的 slots 分组门禁只统计 shadow 内已存在对应 `<slot>` 元素的插槽名
-   * （`CompElem.#updateSlotsAry`：`slotKeys.includes(sName)` 才归类）。条件渲染的
-   * `<slot name="loader">` 在首渲染（slots 为空、走默认进度环支）时不存在 ⇒
-   * 'loader' 永不进 slotKeys ⇒ 运行时后插自定义 loader 内容不触发 slotchange、
-   * slots.loader 永为空 ⇒ ifElse 永真，自定义 loader 100% 不生效（死锁）。
-   * 常驻后：无内容时分发零节点 + ifTrue 渲染默认进度环；有内容时
-   * slotchange → slots.loader 非空 → 默认支移除，分发自定义内容。
-   */
   render(): Template {
     return h`
       <button
@@ -128,7 +118,6 @@ export class Button extends AriaElem implements IActivatable {
         <span part="text" class="ce-button-text" ${show(!isEmpty(this.slots.default))}>
           <slot></slot>
         </span>
-        
         ${ifTrue(!isBlank(this.appendIcon), () => h`
           <ce-icon
             .svg="${this.appendIcon}"

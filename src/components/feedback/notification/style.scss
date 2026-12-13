@@ -10,10 +10,10 @@
 
 .ce-notification {
   position: relative;
-  padding: 1rem;
-  background-color: var(--ce-color-bg, #fff);
-  transition: opacity 0.4s ease-in-out, box-shadow 0.3s,
-    padding 0.3s ease-in-out;
+  padding: var(--ce-space-4);
+  background-color: var(--ce-color-bg, var(--ce-color-bg));
+  transition: opacity var(--ce-motion-duration-slow) var(--ce-motion-ease-emphasized), box-shadow var(--ce-motion-duration-slow),
+    padding var(--ce-motion-duration-slow) var(--ce-motion-ease-emphasized);
 
   .ce-notification-main {
     display: flex;
@@ -27,14 +27,14 @@
     padding-bottom: 0;
     grid-template-rows: 0fr;
     overflow: hidden;
-    transition: opacity 0.4s ease-in-out, grid-template-rows 0.3s ease-in-out,
-      box-shadow 0.3s, padding 0.3s ease-in-out;
+    transition: opacity var(--ce-motion-duration-slow) var(--ce-motion-ease-emphasized), grid-template-rows var(--ce-motion-duration-slow) var(--ce-motion-ease-emphasized),
+      box-shadow var(--ce-motion-duration-slow), padding var(--ce-motion-duration-slow) var(--ce-motion-ease-emphasized);
 
     &.ce-notification-show {
       grid-template-rows: 1fr;
       opacity: 1;
-      padding-top: 0.6rem;
-      padding-bottom: 0.6rem;
+      padding-top: var(--ce-space-2-5);
+      padding-bottom: var(--ce-space-2-5);
     }
   }
 
@@ -68,7 +68,7 @@
       width: 1.25rem;
       height: 1.25rem;
       background-size: contain;
-      margin-right: 0.5rem;
+      margin-right: var(--ce-space-2);
     }
   }
 
@@ -85,7 +85,7 @@
     font-size: var(--ce-font-sm);
     line-height: 1.25rem;
     margin: 0;
-    margin-top: 0.25rem;
+    margin-top: var(--ce-space-1);
     color: fn.color(--ce-color-text-secondary-rgb);
     word-break: break-all;
   }
@@ -99,7 +99,7 @@
     position: absolute;
     right: 0.3rem;
     top: 0.5rem;
-    color: #666;
+    color: var(--ce-color-text-secondary);
     cursor: pointer;
     background: transparent;
     border: none;

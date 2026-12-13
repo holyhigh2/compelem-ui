@@ -15,7 +15,7 @@ export class Aside extends CompElem<null> {
       ce-aside{
         display: flex;
         flex-shrink:0;
-        min-width: 1rem;
+        min-width: var(--ce-space-4);
         text-align: center;
         flex-direction: column;
         transition: width var(--ce-aside-transition-duration, 0s) var(--ce-aside-transition-timing-function, ease);

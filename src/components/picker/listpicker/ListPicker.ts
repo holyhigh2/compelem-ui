@@ -269,7 +269,7 @@ export class ListPicker extends Virtualized(AppearanceElem) {
         </ce-scroller>
       `, () => h`
         ${forEach((this.filteredData), (gd, k) => k, (gd, k) => h`
-          <ce-panel title="${k}" shadow="never" style="--padding:0.5rem">
+          <ce-panel title="${k}" shadow="never" style="--padding: var(--ce-space-2)">
             <ce-list .size="${this.size}" space="compact" max-rows="${this.maxRows}" selectable gap=".1rem" appearance="text">
             ${forEach(gd, li => li.key ?? li.label, (li) => h`
               <ce-list-item active-color="${this.activeColor}" class="ce-list-picker-select-item" appearance="text" .value="${li.value}"

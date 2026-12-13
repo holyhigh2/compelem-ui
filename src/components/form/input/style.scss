@@ -11,16 +11,16 @@
 .ce-input-floating-icon {
   .ce-input-floating {
     border-radius: inherit;
-    // padding: 0.25rem;
+    // padding: var(--ce-space-1);
     display: none;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.3s ease-out;
+    transition: opacity var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
 
     ce-icon {
       // transform-origin: 50% 50%;
       transform: scale(0.3) !important;
-      transition: all 0.2s ease;
+      transition: all var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
       visibility: hidden;
       // display: none;
       display: flex;
@@ -61,7 +61,7 @@
         font-weight: bolder;
         // color: fn.color(--ce-color-error-rgb) !important;
         border-radius: var(--ce-round-circle);
-        // margin: 0.25rem;
+        // margin: var(--ce-space-1);
         cursor: pointer;
       }
 
@@ -149,7 +149,7 @@
   .ce-input-calendar {
     color: rgb(var(--ce-color-placeholder-rgb) / 1);
     cursor: pointer;
-    transition: color .2s;
+    transition: color var(--ce-motion-duration-base);
 
     &:hover {
       color: inherit;
@@ -223,7 +223,7 @@
         top: calc(50% - 1px);
         width: 136%;
         height: 2px;
-        background: var(--ce-color-error, #e5484d);
+        background: var(--ce-color-error, var(--ce-color-red-500));
         transform: rotate(-45deg);
       }
     }
@@ -236,10 +236,10 @@
       font-size: 11px; // font-allow 色板「无」字标记，装饰性（契约第 3 条）
       line-height: var(--ce-lineh-xs, 1); // 装饰字：显式紧凑
       // 字色加深，直接叠在棋盘格上；不垫半透明白底，避免盖住格子。
-      color: #494f57;
+      color: var(--ce-color-gray-600);
       text-shadow:
-        0 0 2px #fff,
-        0 0 2px #fff;
+        0 0 2px var(--ce-color-bg),
+        0 0 2px var(--ce-color-bg);
       user-select: none;
       pointer-events: none;
     }
@@ -329,9 +329,9 @@
   display: block;
   height: var(--ce-control-height);
   width: var(--ce-control-height);
-  border: 2px solid #fff;
-  outline: 1px solid #333;
-  margin: 1px;
+  border: 2px solid var(--ce-color-bg);
+  outline: 1px solid var(--ce-color-gray-800);
+  margin: 1px; // spacing-allow 原生控件像素级对齐留白
   border-radius: var(--ce-round-sm);
   font-size: var(--ce-control-font-size);
 }

@@ -5,6 +5,10 @@
   --ce-button-h: var(--ce-control-height);
   --ce-button-px: 1em;
   --ce-button-gap: .375em;
+  // 描边边框的唯一出口：默认走中性边界色，不跟随语义色（语义色当细边框在
+  // 白底上最多 2.78:1，warning 只有 1.79:1，过不了 1.4.11 的 3:1）。
+  // 想改成「边框跟色」只需在此覆盖一行：--ce-button-border-color: var(--color-fg)。
+  --ce-button-border-color: var(--ce-color-border-control, rgb(var(--ce-color-gray-450-rgb)));
 }
 
 :host([size="xs"]) {
@@ -29,6 +33,8 @@
 
 
 :host {
+  // 描边外观带 1px 边框，内容盒会让它比实底高 2px；统一按 border-box 计高。
+  box-sizing: border-box;
   padding-inline: var(--ce-button-px);
   height: var(--ce-button-h);
   font-size: var(--ce-button-fs);
@@ -41,11 +47,11 @@
   color: var(--color);
   cursor: pointer;
   transition:
-    width 0.2s ease,
-    border 0.2s ease,
-    outline 0.2s ease,
-    background 0.2s ease,
-    box-shadow 0.2s ease;
+    width var(--ce-motion-duration-base) var(--ce-motion-ease-standard),
+    border var(--ce-motion-duration-base) var(--ce-motion-ease-standard),
+    outline var(--ce-motion-duration-base) var(--ce-motion-ease-standard),
+    background var(--ce-motion-duration-base) var(--ce-motion-ease-standard),
+    box-shadow var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
 }
 
 :host([circle]) {
@@ -72,24 +78,33 @@
   --ce-icon-unit: 1.35em;
 }
 
+/* 语义色分两档：
+   --color     = 调色板原色，只用于「填充」（实底底色、悬浮底、进度环）；
+   --color-fg  = 压在白底/浅底上仍达标的深色变体，用于文字与图标。
+   warning 原色 rgb(255 179 0) 当文字只有 1.79:1，success 2.78:1，都不能直接用。 */
 :host([color="info"]) {
   --color: var(--ce-color-info);
+  --color-fg: var(--ce-color-primary-fg);
 }
 
 :host([color="success"]) {
   --color: var(--ce-color-success);
+  --color-fg: var(--ce-color-success-fg);
 }
 
 :host([color="warning"]) {
   --color: var(--ce-color-warning);
+  --color-fg: var(--ce-color-warning-fg);
 }
 
 :host([color="error"]) {
   --color: var(--ce-color-error);
+  --color-fg: var(--ce-color-error-fg);
 }
 
 :host([color="text"]) {
   --color: var(--ce-color-text);
+  --color-fg: var(--ce-color-text);
 }
 
 
@@ -98,10 +113,8 @@
   user-select: none;
   pointer-events: none;
 
-  &::part(__underlay) {
-    opacity: 0.5;
-    background-color: var(--ce-color-bg);
-  }
+  // 不再用「50% 表面色遮罩」压暗：外观层修好后这条会真的生效，把实底主色洗成淡蓝，
+  // 和 Ant / Element 的加载态（保持底色 + 白色环）相反。加载信号交给旋转环 + aria-busy。
 }
 
 :host(ce-button[stacked]) {
@@ -109,7 +122,57 @@
   padding-block: calc(var(--ce-button-px) / 2);
 }
 
+/////////////////// 外观层
+/* APPEARANCE_LAYER 的两个空 div 只有在拿到「绝对定位 + 满铺 + 初始透明」这三条时才有意义。
+   这三条原本写在 base/appearance.scss，但那张表并没有随组件宿主样式表进入 shadow，
+   实测两个 div 是 `position: static; width: 0`——于是所有 `::part(__underlay)` 的
+   悬浮/按下着色都在渲染层无事发生（pale 的淡底也一起失效）。这里补上几何。 */
+.ce-appearance-underlay,
+.ce-appearance-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: transparent;
+  transition: opacity var(--ce-motion-duration-fast) var(--ce-motion-ease-standard);
+}
+
 /////////////////// appearance
+/* outlined：base/appearance.scss 里的基础规则没有进入组件宿主样式表，
+   导致描边按钮实际 border-width 为 0（只剩文字）。这里按同一取值链补上。 */
+:host(ce-button[appearance="outlined"]) {
+  // 文字走 --color-fg 链（深色变体）；边框只走 --ce-button-border-color，
+  // 三态都不跟随语义色，留给使用方统一自定义描边风格。
+  color: var(--color-fg, var(--color, var(--ce-color-text)));
+  // 有边界就必须有底色（§6）：否则描边落在未知背景上，暗色/彩色底不可预期。
+  background: var(--ce-color-bg);
+  // 三个长写属性分开声明：宿主样式表里 `border: 1px solid var(...)` 这种
+  // 「简写 + 变量」在部分构建产物中会整条判无效，border-color 回落成 currentColor，
+  // 结果描边与文字同色、看不出是描边按钮。
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--ce-button-border-color);
+  // 不在这里另写 transition：宿主上已有 width/border/outline/background/box-shadow
+  // 五条过渡，单写 border-color 会把其余四条整条覆盖掉（悬浮/按下反馈失去缓动）。
+}
+
+// 边框不变，悬浮反馈靠同色底：10% 的语义原色叠在表面上（M3 state layer 做法）。
+// 原色在这里只当填充，不参与对比度判定，所以 warning 的黄底也安全。
+:host(ce-button[appearance="outlined"]:not([disabled], [loading]):hover)::part(__underlay),
+:host(ce-button[appearance="outlined"]:not([disabled], [loading]):focus-visible)::part(__underlay) {
+  background: var(--color, var(--ce-color-text));
+  opacity: var(--ce-opacity-underlay);
+}
+
+// 选中态例外：边框用主色表达「选中了它」，与「颜色主题」无关。
+:host([appearance="outlined"][active]) {
+  color: var(--active-color, var(--color-fg, var(--ce-color-primary)));
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--active-color, var(--ce-color-primary));
+}
+
 :host(ce-button[appearance="flat"]) {
   background-color: var(--color, var(--ce-color-info));
   // 前景必须与背景配对：语义色由 ColorHelper 注入 --on-color（warning 黄底、
@@ -118,14 +181,9 @@
   color: var(--on-color, var(--ce-color-on-info));
 }
 
-:host([appearance="outlined"][active]) {
-  color: var(--active-color, var(--color, var(--ce-color-primary)));
-  border: 1px solid var(--active-color, var(--color, var(--ce-color-info)));
-}
-
 :host(ce-button[appearance="pale"]) {
   --color: var(--ce-color-info);
-  color: var(--color, var(--ce-color-text));
+  color: var(--color-fg, var(--color, var(--ce-color-text)));
 
   &::part(__underlay) {
     background: var(--color, var(--ce-color-text));
@@ -134,7 +192,7 @@
 }
 
 :host(ce-button[appearance="pale"][active]) {
-  color: var(--active-color, var(--color, var(--ce-color-primary)));
+  color: var(--active-color, var(--color-fg, var(--ce-color-primary)));
 }
 
 :host([appearance="subtle"]) {
@@ -142,11 +200,11 @@
 }
 
 :host(ce-button[appearance="subtle"][active]) {
-  color: var(--active-color, var(--color, var(--ce-color-primary)));
+  color: var(--active-color, var(--color-fg, var(--ce-color-primary)));
 }
 
 :host(ce-button[appearance="subtle-invert"]) {
-  color: var(--color, var(--ce-color-text));
+  color: var(--color-fg, var(--color, var(--ce-color-text)));
 
   &::part(__underlay) {
     background: var(--color, var(--ce-color-text));
@@ -155,11 +213,11 @@
 }
 
 :host(ce-button[appearance="text"]) {
-  color: var(--color, var(--ce-color-text));
+  color: var(--color-fg, var(--color, var(--ce-color-text)));
 }
 
 :host(ce-button[appearance="text"][active]) {
-  color: var(--active-color, var(--color, var(--ce-color-primary)));
+  color: var(--active-color, var(--color-fg, var(--ce-color-primary)));
 }
 
 /* 宿主外观属性：pill / 焦点环 / 阴影 / 边框。取值链与 base/appearance.scss 一致。 */
@@ -213,7 +271,7 @@
   width: 100%;
   // height: inherit;
   padding: 0;
-  transition: opacity .3s;
+  transition: opacity var(--ce-motion-duration-slow);
 
   &:not(.is-loading):hover {
     z-index: 1;

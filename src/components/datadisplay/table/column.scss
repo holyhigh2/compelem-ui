@@ -75,11 +75,11 @@
   }
 
   .ce-table-sort-tag {
-    margin-left: 0.25rem;
+    margin-left: var(--ce-space-1);
     vertical-align: sub;
     // height: 1.125rem;
     padding-block: 0;
-    padding-inline: 0.2rem 0.2rem;
+    padding-inline: var(--ce-space-1) var(--ce-space-1);
     margin-bottom: 0 !important;
 
     .ce-table-close {
@@ -155,7 +155,7 @@
   top: 0;
   opacity: 0.3;
   cursor: col-resize;
-  transition: background 0.6s;
+  transition: background var(--ce-motion-duration-slow);
   z-index: 1;
 
   &:hover,

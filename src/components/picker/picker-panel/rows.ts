@@ -31,6 +31,7 @@ export function toPickerRows(data: PickerSourceData, names: PickerFieldNames = {
         value: item?.[names.value ?? "value"],
         label: labelOf(item, names),
         disabled: !!item?.[names.disabled ?? "disabled"],
+        raw: item,
       };
       rows.push({ type: "option", option, key: `o-${rows.length}-${i}` });
     });

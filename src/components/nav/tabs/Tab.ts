@@ -90,7 +90,9 @@ export class Tab extends AppearanceElem implements ICloseable {
     return h`
       <div class="ce-tab" 
       ${classes({
-      [`__size-` + this.size]: true,
+      // 必须和 style.scss 的 `.ce-tabs-size-*` 同名：早前这里是 `__size-*`，
+      // 选择器永远命中不了，于是 size 四档全部退化成 nav 的 14px。
+      [`ce-tabs-size-` + this.size]: true,
     })}
       ${ripples({ disabled: !this.tabs?.ripple || !!this.disabled, color: this.__rippleColor, inner: true })} 
       space="${this.space}" ?disabled="${this.disabled}"

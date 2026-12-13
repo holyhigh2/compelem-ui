@@ -386,7 +386,10 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
     }
     //更新颜色提示框
     this.newColor = str
-    this.colorString = str.toUpperCase()
+    const next = str.toUpperCase()
+    // 颜色没变（重复拖拽、点同一个色块）不发 change / update:value
+    if (next === this.colorString) return
+    this.colorString = next
     // if (isBlank(this.value)) {
     //   this.newColor = this.colorString = ''
     // }

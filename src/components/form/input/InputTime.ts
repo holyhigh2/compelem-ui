@@ -111,21 +111,21 @@ export class InputTime extends BaseInput {
       </ce-input-mask>
       <ce-overlay surface placement="bottom-end" auto-active close-on-click opacity="0.25" class="ce-input-time-panel">
         <ce-card class="ce-input-time-card" style="padding: var(--ce-spacing-xs);" ref="${this.timePane}">
-          <ce-row gap="0" style="height: 14rem;overflow: hidden;" @mutate.child.debounce:100="${this.onColChange}">
+          <ce-row gap="0" style="height: calc(var(--ce-space-16) * 3.5);overflow: hidden;" @mutate.child.debounce:100="${this.onColChange}">
             <ce-col>
-              <ce-loop-list ref="${this.hourListEl}" style="width: 3.5rem;padding: 0 var(--ce-spacing-xs) 0 0" gap="5" row-height="32"></ce-loop-list>
+              <ce-loop-list ref="${this.hourListEl}" style="width: calc(var(--ce-space-16) * 0.875);padding: 0 var(--ce-spacing-xs) 0 0" gap="5" row-height="32"></ce-loop-list>
             </ce-col>
             <ce-col>
-              <ce-loop-list ref="${this.minListEl}" class="ce-input-min-list" style="width: 3.5rem;padding: 0" gap="5" row-height="32"></ce-loop-list>
+              <ce-loop-list ref="${this.minListEl}" class="ce-input-min-list" style="width: calc(var(--ce-space-16) * 0.875);padding: 0" gap="5" row-height="32"></ce-loop-list>
             </ce-col>
             ${ifTrue(!this.hideSeconds, () => h`
               <ce-col>
-                <ce-loop-list ref="${this.secListEl}" class="ce-input-sec-list" style="width: 3.5rem;padding: 0 0 0 var(--ce-spacing-xs)" gap="5" row-height="32"></ce-loop-list>
+                <ce-loop-list ref="${this.secListEl}" class="ce-input-sec-list" style="width: calc(var(--ce-space-16) * 0.875);padding: 0 0 0 var(--ce-spacing-xs)" gap="5" row-height="32"></ce-loop-list>
               </ce-col>
             `)}
           </ce-row>
           <ce-divider></ce-divider>
-          <footer slot="actions" style="padding-top:.25rem;gap: .5rem;display: flex;justify-content: flex-end;align-items: center;">
+          <footer slot="actions" style="padding-top: var(--ce-space-1);gap: var(--ce-space-2);display: flex;justify-content: flex-end;align-items: center;">
             <ce-button appearance="subtle" @click="${this.selectNow}">此刻</ce-button>
             <ce-button appearance="outlined" color="info" @click="${this.closePanel}">确定</ce-button>
           </footer>

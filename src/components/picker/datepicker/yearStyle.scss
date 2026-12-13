@@ -2,6 +2,10 @@
 
 :host(ce-year-month-panel) {
   display: block;
+  // 宿主在 flex 容器里默认按 max-content 撑开，会超出父级后被裁切；
+  // 限制在容器宽度内，内部年份/月份区再按比例收缩
+  max-width: 100%;
+  min-width: 0;
   // 面板高度需为年份行高（60px）的整数倍，否则底部行总被裁掉一截
   height: 240px;
 }
@@ -10,6 +14,27 @@
   display: flex;
   // column-gap: 0.5em;
   height: inherit;
+  min-width: 0;
+
+  // 年份区以 260px 为内在宽度，空间不足时允许收缩到 0。
+  // 不能用 flex-basis：年份内容是绝对定位的虚拟列表，对 max-content 的贡献接近 0，
+  // 只写 flex-basis 会让宿主内在宽度塌成 1px，年份列被挤在一起
+  > ce-scroller {
+    flex: 0 1 auto;
+    width: 260px;
+    min-width: 0;
+  }
+
+  > ce-divider {
+    flex: none;
+  }
+
+  // 月份区同理：width 提供内在宽度，flex-shrink 允许窄容器下按比例收缩
+  > ce-grid {
+    flex: 0 1 auto;
+    width: 160px;
+    min-width: 0;
+  }
 }
 
 .ce-date-picker-month-cell {
@@ -29,26 +54,33 @@
   @include mixins.virtual-pillar;
 
   .ce-date-picker-v-wrapper {
-    display: flex;
     width: 100%;
     position: absolute;
     top: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    justify-items: center;
-    padding-right: 1rem;
+    // minmax(0, 1fr) 允许列宽随容器收缩，不被四位年份的 min-content 撑开
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .ce-date-picker-year-cell {
-    aspect-ratio: 1;
+    // 宽度交给 1fr 轨道自适应；高度仍锁行高。去掉 aspect-ratio 后不再由
+    // 60px 行高反推出 60px 固定宽度，窄容器下最后一列也就不会溢出被裁
+    width: 100%;
+    min-width: 0;
     height: inherit;
     padding: var(--ce-spacing-xs);
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 
 .ce-date-picker-month-cell .ce-date-picker-item,
 .ce-date-picker-year-cell .ce-date-picker-item {
+  position: relative;
+  // 建立层叠上下文，让 hover 的大圆（z-index:-1）落在文字下方
+  z-index: 0;
   aspect-ratio: 1;
   display: flex;
   align-items: center;
@@ -58,17 +90,29 @@
   font-weight: lighter;
 }
 
+// 年份圆直径跟随轨道宽度，但不超过行高，避免宽容器里把行撑破
+.ce-date-picker-year-cell .ce-date-picker-item {
+  width: 100%;
+  max-width: calc(var(--ymp-row-height) - 2 * var(--ce-spacing-xs));
+}
+
 .ce-date-picker-month-cell.selected .ce-date-picker-item,
 .ce-date-picker-year-cell.selected .ce-date-picker-item {
   background: var(--ce-color-text-active);
-  color: #fff;
+  color: var(--ce-color-on-primary);
   border-radius: 50%;
 }
 
-.ce-date-picker-month-cell:hover,
-.ce-date-picker-year-cell:hover {
-  background-color: rgb(var(--ce-color-text-rgb) / 0.1);
+// hover 高亮比选中圆大一圈（每边 3px），用伪元素铺在方形项下方：
+// 直接放大项本身会把文字一起放大，用 box-shadow 则会在半透明叠层里出现中心更深的同心圆
+.ce-date-picker-month-cell:not(.selected):hover .ce-date-picker-item::before,
+.ce-date-picker-year-cell:not(.selected):hover .ce-date-picker-item::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
   border-radius: var(--ce-round-circle);
+  background-color: rgb(var(--ce-color-text-rgb) / 0.1);
 }
 
 .ce-date-picker-v-wrapper {

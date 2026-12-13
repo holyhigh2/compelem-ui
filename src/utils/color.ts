@@ -164,6 +164,15 @@ export function HSV2RGB(h: number, s: number, v: number) {
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)]
 }
 
+/** 语义色的「可读文字档」：原色只作填充，文字必须用深色变体（warning 原色仅 1.79:1）。 */
+const FG_BY_NAME: Record<string, string> = {
+  info: 'var(--ce-color-primary-fg)',
+  success: 'var(--ce-color-success-fg)',
+  warning: 'var(--ce-color-warning-fg)',
+  error: 'var(--ce-color-error-fg)',
+  text: 'var(--ce-color-text)',
+}
+
 export const ColorHelper = {
   /**
    * 解析颜色并插入--color变量到style中
@@ -195,6 +204,11 @@ export const ColorHelper = {
     }
 
     style.setProperty(varName, c, isImportant ? 'important' : '')
+    // 文字档同步写入：具名语义色取深色变体，自定义色原样跟随（无法静态判明暗）。
+    // 只在设置主色变量时写，避免 --active-color 这类场景误挂前景。
+    if (varName === '--color') {
+      style.setProperty('--color-fg', FG_BY_NAME[color] ?? c, isImportant ? 'important' : '')
+    }
   }
 }
 

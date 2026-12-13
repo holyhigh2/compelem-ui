@@ -12,13 +12,14 @@ import { isNumeric } from "myfx";
 @tag('ce-header')
 export class Header extends CompElem<null> {
   @prop({ type: [String, Number] }) height: string | number | undefined
+  /** 记录 height 是否由本组件写入，避免把作者的行内高度误删 */
+  private heightSynced = false
 
   @csscope(Csscope.HOST)
   static get hostCss() {
     return css`
       ce-header{
         display: block;
-        text-align: center;
         height: 56px;
       }
     `;
@@ -29,9 +30,13 @@ export class Header extends CompElem<null> {
   @watch('height', { immediate: true })
   watchHeight(nv: string | number | undefined) {
     if (nv == null) {
-      this.style.removeProperty('height')
+      if (this.heightSynced) {
+        this.style.removeProperty('height')
+        this.heightSynced = false
+      }
       return
     }
+    this.heightSynced = true
     this.style.height = isNumeric(nv) ? nv + "px" : nv
   }
   //////////////////////////////////// lifecycles

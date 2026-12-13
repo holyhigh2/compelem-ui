@@ -15,7 +15,7 @@
   position: absolute;
   background-color: transparent;
   background: transparent;
-  transition: all 0.35s;
+  transition: all var(--ce-motion-duration-slow);
   left: 0;
   top: 0;
   opacity: 0;
@@ -36,7 +36,7 @@
 }
 
 [appearance][hoverable][active]:not([disabled], [loading]):hover::part(__overlay),
-[appearance][hoverable][active]:not([disabled], [loading]):focus::part(__overlay) {
+[appearance][hoverable][active]:not([disabled], [loading]):focus-visible::part(__overlay) {
   opacity: calc(var(--ce-opacity-overlay) * 2.75);
 }
 
@@ -60,35 +60,47 @@
 }
 
 :host([appearance="outlined"]) {
-  color: var(--ce-color-text);
-  border: 1px solid var(--ce-color-border);
-  transition: color .2s, border-color .2s;
+  // 文字用 --color-fg（深色变体）；边框只走 --ce-button-border-color，三态都不跟色。
+  color: var(--color-fg, var(--color, var(--ce-color-text)));
+  border: 1px solid var(--ce-button-border-color, var(--ce-color-border-control));
+  transition: color var(--ce-motion-duration-fast) var(--ce-motion-ease-standard),
+    border-color var(--ce-motion-duration-fast) var(--ce-motion-ease-standard);
+}
+
+/* 焦点环只跟随 :focus-visible：鼠标点击不出现，键盘 Tab 一定出现。
+   旧实现把 :hover 与 :focus 写在同一条规则里，键盘焦点与悬停视觉完全相同（WCAG 2.4.7）。 */
+:host(:focus-visible) {
+  outline: var(--ce-focus-ring-width, 2px) solid var(--ce-focus-ring-color, var(--ce-color-primary));
+  outline-offset: var(--ce-focus-ring-offset, 2px);
+}
+
+@media (forced-colors: active) {
+  :host(:focus-visible) {
+    outline-color: Highlight;
+  }
 }
 
 :host([appearance="outlined"][active]) {
-  border: 1px solid var(--active-color, var(--color, var(--ce-color-info)));
+  border: 1px solid var(--active-color, var(--ce-color-primary));
 }
 
-[appearance="outlined"]:not([disabled], [loading]):hover {
-  border-color: var(--ce-color-gray-400);
-}
-
+// 边框不随语义色变，悬浮反馈改用 10% 同色底（state layer）。
 [appearance="outlined"]:not([disabled], [loading]):hover::part(__underlay),
-[appearance="outlined"]:not([disabled], [loading]):focus::part(__underlay) {
+[appearance="outlined"]:not([disabled], [loading]):focus-visible::part(__underlay) {
   background: var(--color, var(--ce-color-text));
   opacity: var(--ce-opacity-underlay);
 }
 :host([appearance="pale"]) {
-  color: var(--color, var(--ce-color-text));
+  color: var(--color-fg, var(--color, var(--ce-color-text)));
   border: 0;
 }
 
 :host([appearance="pale"][active]) {
-  color: var(--active-color, var(--color, var(--ce-color-primary)));
+  color: var(--active-color, var(--color-fg, var(--ce-color-primary)));
 }
 
 [appearance="pale"][hoverable]:not([disabled], [loading]):hover::part(__overlay),
-[appearance="pale"][hoverable]:not([disabled], [loading]):focus::part(__overlay) {
+[appearance="pale"][hoverable]:not([disabled], [loading]):focus-visible::part(__overlay) {
   background: var(--color, var(--ce-color-text));
   opacity: var(--ce-opacity-overlay);
 }
@@ -180,7 +192,7 @@ $ce-control-tags: ce-button, ce-button-group, ce-input, ce-input-color, ce-input
   ce-input-date-range, ce-input-mask, ce-input-number, ce-input-number-range, ce-input-otp,
   ce-input-tag, ce-input-time, ce-input-time-range, ce-select, ce-combobox, ce-cascader,
   ce-tree-picker, ce-date-picker, ce-color-picker, ce-timer-picker, ce-upload,
-  ce-pagination, ce-nav, ce-navbar, ce-menu, ce-tabs, ce-tab, ce-steps, ce-list-item,
+  ce-pagination, ce-menu, ce-tabs, ce-tab, ce-steps, ce-list-item,
   ce-list-header, ce-table-bar, ce-card-grid-bar;
 
 @each $tag in $ce-control-tags {
@@ -228,8 +240,6 @@ ce-calendar,
 ce-stat,
 ce-scroller,
 ce-list,
-ce-accordion,
-ce-accordion-item,
 ce-tree,
 ce-empty {
   --ce-role-radius: var(--ce-round-panel);

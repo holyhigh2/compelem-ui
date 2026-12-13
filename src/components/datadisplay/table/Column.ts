@@ -102,6 +102,14 @@ export class Column extends Field {
    * （Editable.activeInput 读 innerData），所以不会把占位符带进编辑态。
    */
   @prop({ type: String }) emptyText = ''
+  /**
+   * 0 值留空：为 true 时数值 `0` 与空值一样**不渲染内容**（有 `emptyText` 则显示占位）。
+   *
+   * 与 `emptyText` 的分工：`emptyText` 管 nil / 空串 / NaN 的占位；本开关额外把
+   * 数值 0 归入"空"。只影响呈现，不改数据（编辑态仍能拿到原始 0）。
+   * 判断发生在 `pattern` 格式化**之前** —— 否则 0 会被格式化成 "0.00" 而再也认不出。
+   */
+  @prop({ type: Boolean }) hideZero = false
 
   /**
    * 可选项
@@ -266,13 +274,13 @@ export class Column extends Field {
     })}>
         <div style="flex:1;overflow: hidden;text-overflow: ellipsis;">
           ${ifTrue(!!this.headerIcon, () => h`<ce-icon class="ce-table-header-icon" size="md" .svg="${this.headerIcon}" style="margin-right: var(--ce-spacing-xs); vertical-align: middle;"></ce-icon>`)}
-          ${ifElse(this.type === ColumnType.Selection, () => h`<ce-checkbox @change="${this.checkAll}" style="margin-block: .5rem;"></ce-checkbox>`, () => h`<span style="pointer-events:none" ${show(isEmpty(this.slots.header))}>${this.label}</span>`)}
+          ${ifElse(this.type === ColumnType.Selection, () => h`<ce-checkbox @change="${this.checkAll}" style="margin-block: var(--ce-space-2);"></ce-checkbox>`, () => h`<span style="pointer-events:none" ${show(isEmpty(this.slots.header))}>${this.label}</span>`)}
           <slot name="header" style="pointer-events:all"></slot>
         </div>
         ${ifTrue(this.sortable, () => h`
           <ce-tag class="ce-table-sort-tag" ${show(!!this.sorted)} appearance="flat" color="rgb(156 163 175)" pill data-action="clear">
             ${ifElse(this.sorted === SortType.Asc, () => h`<ce-icon class="ce-table-order" .svg="${ArrowUpSolid}" ></ce-icon>`, () => h`<ce-icon class="ce-table-order" .svg="${ArrowDownSolid}" ></ce-icon>`)}
-            <span class="ce-table-order" style="margin-right: .25rem;">${this.sortedOrder}</span>
+            <span class="ce-table-order" style="margin-right: var(--ce-space-1);">${this.sortedOrder}</span>
             <ce-icon class="ce-table-close" .svg="${Close}"></ce-icon>
           </ce-tag>
         `)}

@@ -12,7 +12,7 @@
   min-height: 0;
   overflow: hidden;
   // 宿主可覆盖（如设置页面背景后透出页面底）：--ce-portal-bg
-  background-color: var(--ce-portal-bg, #fff);
+  background-color: var(--ce-portal-bg, var(--ce-color-bg));
 }
 
 .ce-portal-main {
@@ -23,7 +23,7 @@
 }
 
 .ce-portal-editor .ce-portal-main {
-  padding: 16px;
+  padding: var(--ce-space-4);
 }
 
 .ce-portal-grid {
@@ -69,7 +69,7 @@
 .ce-portal-grid.is-editor .ce-portal-cell {
   min-width: 0;
   min-height: 0;
-  border: 1px dashed #d5dbe6;
+  border: 1px dashed var(--ce-color-gray-300);
   border-radius: var(--ce-role-radius, var(--ce-round-panel));
   pointer-events: none;
 }
@@ -80,12 +80,12 @@
 .ce-portal-ghost {
   z-index: 2;
   pointer-events: none;
-  border: 1px dashed var(--ce-color-primary, #2f9bff);
+  border: 1px dashed var(--ce-color-primary, var(--ce-color-primary));
   border-radius: var(--ce-role-radius, var(--ce-round-panel));
   background-color: rgba(47, 155, 255, 0.12);
 
   &.is-invalid {
-    border-color: #f04438;
+    border-color: var(--ce-color-red-500);
     background-color: rgba(240, 68, 56, 0.12);
   }
 }
@@ -98,10 +98,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 160px;
+  min-height: calc(var(--ce-space-16) * 2 + var(--ce-space-8));
   padding: var(--ce-spacing-xl, 16px);
   box-sizing: border-box;
-  color: var(--ce-color-text-secondary, #475467);
+  color: var(--ce-color-text-secondary, var(--ce-color-gray-600));
   background-color: var(--ce-color-bg-secondary);
   border: 1px dashed var(--ce-color-border-tertiary);
   border-radius: var(--ce-role-radius, var(--ce-round-panel));
@@ -118,8 +118,8 @@ ce-aside.ce-portal-palette {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--ce-space-2-5);
+  padding: var(--ce-space-3);
   overflow: auto;
   box-sizing: border-box;
   background-color: var(--ce-color-bg-secondary);
@@ -131,11 +131,11 @@ ce-aside.ce-portal-palette {
   flex: none;
   width: 6px;
   cursor: col-resize;
-  transition: background-color 0.15s;
+  transition: background-color var(--ce-motion-duration-base);
 
   &:hover,
   &.uii-resizable-handle-active {
-    background-color: var(--ce-color-primary, #2f9bff);
+    background-color: var(--ce-color-primary, var(--ce-color-primary));
     opacity: 0.35;
   }
 }
@@ -147,13 +147,13 @@ ce-aside.ce-portal-palette {
   font-size: var(--ce-font-sm);
   font-weight: 600;
   color: var(--ce-color-text);
-  padding: 0 2px;
+  padding: 0 var(--ce-space-0-5);
 }
 
 // 撤销 / 重做：图标按钮，禁用态降到 35% 透明度（比换成灰字更不打扰）
 .ce-portal-history {
   display: flex;
-  gap: 2px;
+  gap: var(--ce-space-0-5);
 }
 
 .ce-portal-history-btn {
@@ -183,32 +183,32 @@ ce-aside.ce-portal-palette {
 .ce-portal-palette-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--ce-space-1-5);
 }
 
 .ce-portal-palette-label {
   font-size: 11px; // font-allow 调色板标注，装饰性（契约第 3 条）
   color: var(--ce-color-text-desc);
-  padding: 0 2px;
+  padding: 0 var(--ce-space-0-5);
 }
 
 .ce-portal-palette-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--ce-space-2);
+  padding: var(--ce-space-2) var(--ce-space-2-5);
   background-color: var(--ce-color-bg);
   border: 1px solid var(--ce-color-border-secondary);
   border-radius: var(--ce-round-control);
   font-size: var(--ce-font-xs);
   color: var(--ce-color-text);
   cursor: grab;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color var(--ce-motion-duration-base), color var(--ce-motion-duration-base);
 
   &:hover {
-    border-color: var(--ce-color-primary, #2f9bff);
-    color: var(--ce-color-primary, #2f9bff);
+    border-color: var(--ce-color-primary, var(--ce-color-primary));
+    color: var(--ce-color-primary, var(--ce-color-primary));
   }
 
   &.is-disabled {
@@ -226,7 +226,7 @@ ce-aside.ce-portal-palette {
 
     .ce-portal-palette-meta {
       flex: none;
-      padding: 7px 10px 8px;
+      padding: var(--ce-space-2) var(--ce-space-2-5) var(--ce-space-2);
     }
   }
 }
@@ -237,7 +237,7 @@ ce-aside.ce-portal-palette {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ce-space-2);
 }
 
 .ce-portal-palette-name {
@@ -251,7 +251,7 @@ ce-aside.ce-portal-palette {
 .ce-portal-palette-size {
   flex: none;
   font-size: 11px; // font-allow 尺寸标注，装饰性（契约第 3 条）
-  color: #98a2b3;
+  color: var(--ce-color-gray-400);
 }
 
 // 演示快照：按 2 倍宽渲染再缩半（transform-origin 0 0），分辨率无关
@@ -282,3 +282,4 @@ ce-aside.ce-portal-palette {
   transform: scale(0.5);
   transform-origin: 0 0;
 }
+

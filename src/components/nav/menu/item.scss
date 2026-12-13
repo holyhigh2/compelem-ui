@@ -1,0 +1,6 @@
+// 数据声明元素：条目由父级 ce-menu 解析成 items，自身不参与渲染。
+// 必须写标签选择器而不是 :host —— HOST 域样式由框架注入**父组件**的 shadow root，
+// 同一张表里的 `:host` 会命中父组件宿主（整页被 display:none 干掉）。
+ce-menu-item {
+  display: none;
+}

@@ -15,8 +15,11 @@ import { Close } from "../../../icons/icons";
  *  contained {boolean} 浮动层是否仅在容器内显示，默认false
  *  showClose {boolean} 是否在面板右上角显示关闭按钮，默认false
  *
+ * @cssvars
+ *  --ce-dialog-padding 面板内边距，默认 1rem；需要图片 / 表格 / 分栏贴满时设为 0
+ *
  * @slots
- *  - 弹框内容
+ *  - 弹框内容（直接写在面板内即可，面板自带内边距，无需再用 ce-card 包一层）
  *  trigger 触发点击弹出对话框的元素
  * @events
  *  beforeopen 动画执行前触发

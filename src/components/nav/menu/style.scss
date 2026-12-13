@@ -40,9 +40,9 @@
   --menu-row-py: 3px;
   --menu-row-px: 6px;
   --menu-row-line-height: 1.5;
-  --menu-row-min-height: 0px;
-  --menu-item-gap: 0px;
-  --menu-label-gap: 0px;
+  --menu-row-min-height: 0;
+  --menu-item-gap: 0;
+  --menu-label-gap: 0;
   /** description 第二行默认单行省略；设为 normal 时按 label 列宽换行 */
   --menu-desc-white-space: nowrap;
   --menu-section-font-size: var(--ce-font-xs);
@@ -62,26 +62,28 @@
   --menu-label-cell-px: 0.25rem;
   --menu-divider-margin: 4px;
   --menu-divider-width: 0.5px;
-  --menu-divider-inset: 0px;
+  --menu-divider-inset: 0;
   /** 线的相对纵向位移（负值上移），默认 0 不改变原有布局与像素位置 */
-  --menu-divider-line-offset: 0px;
+  --menu-divider-line-offset: 0;
   --menu-scrollbar-width: auto;
 }
 
-/** 内联模式：由宿主容器排版；relative 保证子菜单仍相对宿主定位 */
+/** 内联模式：由宿主容器排版；relative 保证子菜单仍相对宿主定位。
+ *  z-index 置 auto，避免内联菜单各自建立层叠上下文、后续菜单盖住前一个菜单的悬浮子层。 */
 :host([inline]) {
   position: relative;
   left: 0;
   top: 0;
+  z-index: auto;
 }
 
 :host([theme="dark"]) {
   --menu-bg: rgba(30, 34, 41, 0.98);
   --menu-bg-sub: rgba(38, 43, 51, 0.98);
   --menu-border: rgba(255, 255, 255, 0.08);
-  --menu-fg: #fff;
+  --menu-fg: var(--ce-color-bg);
   --menu-fg-muted: rgba(255, 255, 255, 0.55);
-  --menu-fg-disabled: #6b7280;
+  --menu-fg-disabled: var(--ce-color-text-disabled);
   --menu-bg-hover: rgba(255, 255, 255, 0.1);
   // 暗色下 55% 白本身已足够淡，沿用语义色即可
   --menu-section-color: var(--menu-fg-muted);
@@ -99,7 +101,7 @@
       display: flex;
       flex-direction: row;
       align-items: center;
-      gap: var(--menu-gap, 0px);
+      gap: var(--menu-gap, 0);
       width: max-content;
       min-width: 0;
       padding: 0;
@@ -112,14 +114,90 @@
     }
   }
 
+  /**
+   * 横向导航外观：仅 horizontal 生效，纵向菜单忽略。
+   * 高亮色可用 --menu-active-color 覆盖（默认主色）。
+   * 需要下划线贴导航栏底边时，由宿主设置 --menu-root-row-min-height（如 4rem）。
+   */
+  &.is-horizontal {
+    &.ce-menu-appearance-default {
+      --menu-fg-selected: var(--menu-active-color, var(--ce-color-primary));
+      --menu-bg-selected: transparent;
+    }
+
+    /**
+     * 下划线：画在根级 label 单元格上，宽度跟随文字，而不是整行；
+     * 2px 透明边框常驻，避免选中时产生高度抖动。
+     */
+    &.ce-menu-appearance-underlined {
+      --menu-fg-selected: var(--menu-active-color, var(--ce-color-primary));
+      --menu-bg-selected: transparent;
+      --menu-root-bg-hover: transparent;
+
+      > .ce-menu__list--root
+        > .ce-menu__item
+        > .ce-menu__row
+        > .ce-menu__cell--label {
+        border-bottom: 2px solid transparent;
+      }
+
+      > .ce-menu__list--root
+        > .ce-menu__item:not(.is-disabled):not(.is-section):hover
+        > .ce-menu__row
+        > .ce-menu__cell--label,
+      > .ce-menu__list--root
+        > .ce-menu__item:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected)
+        > .ce-menu__row
+        > .ce-menu__cell--label {
+        border-bottom-color: rgb(var(--ce-color-border-rgb));
+      }
+
+      > .ce-menu__list--root
+        > .ce-menu__item.is-selected
+        > .ce-menu__row
+        > .ce-menu__cell--label,
+      > .ce-menu__list--root
+        > .ce-menu__item.is-active
+        > .ce-menu__row
+        > .ce-menu__cell--label {
+        border-bottom-color: var(--menu-active-color, var(--ce-color-primary));
+      }
+    }
+
+    /** 胶囊：行保持内容高度并居中，圆角只加在根级行上 */
+    &.ce-menu-appearance-pill {
+      --menu-fg-selected: var(--menu-active-color, var(--ce-color-primary));
+      --menu-bg-selected: rgb(var(--ce-color-primary-rgb) / 0.14);
+      /* 根级行圆角走变量，避免被通用 is-rounded 规则覆盖 */
+      --menu-root-radius-item: var(--ce-round-pill);
+
+      > .ce-menu__list--root > .ce-menu__item > .ce-menu__row {
+        padding-inline: 0.75rem;
+        border-radius: var(--ce-round-pill);
+      }
+    }
+
+    /** 整块：实底主色 + 反色文字，同样保持内容高度 */
+    &.ce-menu-appearance-block {
+      --menu-fg-selected: var(--ce-color-on-primary);
+      --menu-bg-selected: var(--menu-active-color, var(--ce-color-primary));
+      --menu-root-radius-item: var(--ce-round-sm);
+
+      > .ce-menu__list--root > .ce-menu__item > .ce-menu__row {
+        padding-inline: 0.75rem;
+        border-radius: var(--ce-round-sm);
+      }
+    }
+  }
+
   &:not(.is-horizontal) .ce-menu__list > .ce-menu__item:not(.is-section) + .ce-menu__item:not(.is-section) {
-    margin-top: var(--menu-item-gap, 0px);
+    margin-top: var(--menu-item-gap, 0);
   }
 
   &.is-collapsed:not(.is-horizontal) {
     > .ce-menu__list--root {
       width: 100%;
-      padding-inline: 4px;
+      padding-inline: var(--ce-space-1);
     }
 
     > .ce-menu__list--root > .ce-menu__item.is-section {
@@ -128,14 +206,14 @@
       opacity: 0;
       visibility: hidden;
       transition:
-        grid-template-rows var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-        margin-bottom var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-        opacity var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-        visibility 0s var(--menu-collapse-transition-duration, 0s);
+        grid-template-rows var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+        margin-bottom var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+        opacity var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+        visibility var(--ce-motion-duration-fast) var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast));
     }
 
     > .ce-menu__list--root > .ce-menu__item.is-section:not([data-index="0"]) {
-      margin-bottom: var(--menu-item-gap, 0px);
+      margin-bottom: var(--menu-item-gap, 0);
     }
 
     > .ce-menu__list--root > .ce-menu__item.is-section > .ce-menu__row {
@@ -145,7 +223,7 @@
     }
 
     > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row {
-      grid-template-columns: 0px minmax(0, 1fr) 0px 0px 0px 0px 0px;
+      grid-template-columns: 0 minmax(0, 1fr) 0 0 0 0 0;
       padding-inline: 0;
     }
 
@@ -153,15 +231,15 @@
       opacity: 0;
       visibility: hidden;
       transition:
-        opacity var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-        visibility 0s var(--menu-collapse-transition-duration, 0s);
+        opacity var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+        visibility var(--ce-motion-duration-fast) var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast));
     }
 
     > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row > .ce-menu__cell--icon,
     > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row > .ce-menu__cell--caret {
       opacity: 1;
       visibility: visible;
-      transition-delay: 0s;
+      transition-delay: var(--ce-motion-duration-fast);
     }
 
     > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row > .ce-menu__cell--icon {
@@ -187,8 +265,8 @@
   scrollbar-width: var(--menu-scrollbar-width, auto);
   overscroll-behavior: var(--menu-overscroll, auto);
   transition:
-    min-width var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-    padding-inline var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease);
+    min-width var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+    padding-inline var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard));
 }
 
 /**
@@ -226,6 +304,27 @@
   }
 }
 
+// 根级行可单独覆盖圆角与 hover 视觉（横向导航的下划线需要方角/无底色，子菜单仍保持默认）
+.ce-menu.is-horizontal.is-rounded > .ce-menu__list--root > .ce-menu__item > .ce-menu__row {
+  border-radius: var(--menu-root-radius-item, var(--menu-radius-item));
+}
+
+.ce-menu.is-horizontal
+  > .ce-menu__list--root
+  > .ce-menu__item:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected)
+  > .ce-menu__row,
+.ce-menu.is-horizontal
+  > .ce-menu__list--root
+  > .ce-menu__item:not(.is-disabled):not(.is-section):hover
+  > .ce-menu__row,
+.ce-menu.is-horizontal
+  > .ce-menu__list--root
+  > .ce-menu__item:not(.is-disabled):not(.is-section).is-active
+  > .ce-menu__row {
+  background: var(--menu-root-bg-hover, var(--menu-bg-hover));
+  box-shadow: var(--menu-root-hover-shadow, var(--menu-hover-shadow, none));
+}
+
 .ce-menu__item {
   position: relative;
   display: block;
@@ -245,9 +344,9 @@
       content: "";
       display: block;
       position: relative;
-      top: var(--menu-divider-line-offset, 0px);
+      top: var(--menu-divider-line-offset, 0);
       height: var(--menu-divider-width, 1px);
-      margin: 0 var(--menu-divider-inset, 0px) var(--menu-divider-margin, 4px);
+      margin: 0 var(--menu-divider-inset, 0) var(--menu-divider-margin, 4px);
       background: var(--menu-border);
     }
   }
@@ -264,6 +363,7 @@
     cursor: pointer;
   }
 
+  &:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected) > .ce-menu__row,
   &:not(.is-disabled):not(.is-section):hover > .ce-menu__row,
   &:not(.is-disabled):not(.is-section).is-active > .ce-menu__row {
     background: var(--menu-bg-hover);
@@ -294,16 +394,16 @@
     opacity: 1;
     visibility: visible;
     transition:
-      grid-template-rows var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-      margin-bottom var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-      opacity var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-      visibility 0s 0s;
+      grid-template-rows var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+      margin-bottom var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+      opacity var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+      visibility var(--ce-motion-duration-fast) var(--ce-motion-duration-fast);
 
     > .ce-menu__row {
       display: block;
       min-height: var(--menu-section-min-height, 0);
       overflow: hidden;
-      padding: var(--menu-section-pt, var(--menu-section-py, 4px)) var(--menu-section-px, 0.25rem) var(--menu-section-pb, var(--menu-section-py, 4px));
+      padding: var(--menu-section-pt, var(--menu-section-py, 4px)) var(--menu-section-px, var(--ce-space-1)) var(--menu-section-pb, var(--menu-section-py, 4px));
       line-height: var(--menu-section-line-height, 1.5);
       font-size: var(--menu-section-font-size, var(--ce-font-xs));
       letter-spacing: var(--menu-section-letter-spacing, normal);
@@ -339,29 +439,31 @@
 .ce-menu__row {
   display: grid;
   grid-template-columns:
-    var(--menu-col-check, 0px) var(--menu-col-icon, 0px) minmax(0, 1fr)
-    var(--menu-col-shortcut, 0px) var(--menu-col-extra, 0px) var(--menu-col-caret, 0px)
-    var(--menu-col-check-end, 0px);
+    var(--menu-col-check, 0) var(--menu-col-icon, 0) minmax(0, 1fr)
+    var(--menu-col-shortcut, 0) var(--menu-col-extra, 0) var(--menu-col-caret, 0)
+    var(--menu-col-check-end, 0);
   align-items: center;
   column-gap: 0;
   padding: var(--menu-row-py) var(--menu-row-px);
-  min-height: var(--menu-row-min-height, 0px);
+  min-height: var(--menu-row-min-height, 0);
   white-space: nowrap;
   line-height: var(--menu-row-line-height, 1.5);
   transition:
-    grid-template-columns var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-    padding-inline var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-    padding-top var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-    padding-bottom var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-    min-height var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease);
+    grid-template-columns var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+    padding-inline var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+    padding-top var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+    padding-bottom var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+    min-height var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard));
 }
+
+// 横向菜单只放大根级行高（用于顶部导航的下划线贴到底部），子菜单沿用普通行高
 
 .ce-menu__cell {
   @include row.cell;
   overflow: hidden;
   transition:
-    opacity var(--menu-collapse-transition-duration, 0s) var(--menu-collapse-transition-timing-function, ease),
-    visibility 0s 0s;
+    opacity var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
+    visibility var(--ce-motion-duration-fast) var(--ce-motion-duration-fast);
 }
 
 .ce-menu__cell--check {
@@ -391,16 +493,16 @@
 
 .ce-menu__cell--icon {
   justify-content: var(--menu-icon-cell-justify, center);
-  padding-inline-end: var(--menu-icon-cell-padding, 0.35rem);
+  padding-inline-end: var(--menu-icon-cell-padding, var(--ce-space-1-5));
 }
 
 .ce-menu__cell--label {
-  padding: 0 var(--menu-label-cell-px, 0.25rem);
+  padding: 0 var(--menu-label-cell-px, var(--ce-space-1));
 }
 
 .ce-menu__cell--shortcut {
   justify-content: flex-end;
-  padding-left: 0.75rem;
+  padding-left: var(--ce-space-3);
   font-size: var(--ce-font-xs);
   color: var(--menu-fg-muted);
 }
@@ -416,7 +518,7 @@
 .ce-menu__cell--extra {
   justify-content: flex-end;
   overflow: visible;
-  padding-left: 0.5rem;
+  padding-left: var(--ce-space-2);
 }
 
 .ce-menu__extra {
@@ -436,7 +538,7 @@
 .ce-menu__label-wrap {
   display: flex;
   flex-direction: column;
-  gap: var(--menu-label-gap, 0px);
+  gap: var(--menu-label-gap, 0);
   min-width: 0;
   width: 100%;
 }

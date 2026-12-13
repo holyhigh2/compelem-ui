@@ -66,7 +66,7 @@
 
       .ce-scroller-thumb {
         width: calc(var(--size) - 2px);
-        height: 0px;
+        height: 0;
       }
     }
 
@@ -80,7 +80,7 @@
 
       .ce-scroller-thumb {
         height: calc(var(--size) - 2px);
-        width: 0px;
+        width: 0;
       }
     }
   }
@@ -93,7 +93,7 @@
     &:not(.dragging) {
       .ce-scroller-scroll-bar {
         opacity: 0;
-        transition: opacity 0.3s ease-out;
+        transition: opacity var(--ce-motion-duration-slow) var(--ce-motion-ease-standard);
       }
     }
 

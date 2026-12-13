@@ -11,3 +11,4 @@ coverage
 todo.*
 .*/
 package-lock.json
+docs

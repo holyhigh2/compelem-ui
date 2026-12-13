@@ -34,7 +34,7 @@ export class Alert extends Modal {
         ${model(this.visible, 'visible')}
       >
         <ce-card title="${this._title}" style="width:100%;box-sizing:border-box">
-          ${ifTrue(!!this.message, () => h`<div style="padding-block: 1rem;">${this.message}</div>`)}
+          ${ifTrue(!!this.message, () => h`<div style="padding-block: var(--ce-space-4);">${this.message}</div>`)}
           <slot></slot>
           <ce-button slot="actions" appearance="pale" @click="${this.onConfirmClick}">${(this.confirmBtnText)}</ce-button>
         </ce-card>

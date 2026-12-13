@@ -102,7 +102,7 @@ export class InputColor extends BaseInput {
           <ce-card class="ce-input-time-card" style="padding: var(--ce-spacing-xs);--ce-card-gap: var(--ce-spacing-xs);">
             <ce-color-picker ref="${this.pickerRef}" style="--ce-color-picker-padding-bottom: var(--ce-spacing-xs);" ${model(this.__innerValue)} .show-alpha="${this.showAlpha}" .palettes="${this.palettes}"></ce-color-picker>
             <ce-divider></ce-divider>
-            <div slot="actions" style="gap: 1rem;display: flex;justify-content: flex-end;align-items: center;">
+            <div slot="actions" style="gap: var(--ce-space-4);display: flex;justify-content: flex-end;align-items: center;">
               ${ifTrue(this.clearable && !isBlank(this.__innerValue), () => h`<ce-button class="ce-input-color-clear-button" appearance="subtle" title="清空颜色" .icon="${NoColorIcon}" @click="${this.onClearClick}">清空</ce-button>`)}
               ${ifTrue(this.allowNone, () => h`<ce-button appearance="pale" @click="${this.chooseNone}">无色</ce-button>`)}
               <ce-button appearance="outlined" color="info" @click="${this.confirm}">确定</ce-button>

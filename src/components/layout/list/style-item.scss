@@ -3,8 +3,8 @@
 @use "../../../css/row";
 @use "../../../css/utils";
 
-$_lt: var(--ce-list-transition-duration, 0.3s) var(--ce-list-transition-timing-function, ease);
-$_hover: background-color var(--ce-list-item-hover-transition-duration, 0.3s);
+$_lt: var(--ce-list-transition-duration, var(--ce-motion-duration-slow)) var(--ce-list-transition-timing-function, var(--ce-motion-ease-standard));
+$_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce-motion-duration-slow));
 
 :host {
   color: var(--ce-color-text-secondary);
@@ -59,7 +59,7 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, 0.3s);
 
       ::slotted(*) {
         border-top: 2px solid transparent !important;
-        transition: border-top 0.3s;
+        transition: border-top var(--ce-motion-duration-slow);
 
         &::after {
           top: 0;

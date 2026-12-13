@@ -783,6 +783,12 @@ function runSpacing({ strict = false, update = false } = {}) {
   const PROP_RE = /\b(padding|padding-inline|padding-block|padding-top|padding-right|padding-bottom|padding-left|gap|column-gap|row-gap|margin|margin-inline|margin-block|margin-top|margin-right|margin-bottom|margin-left|min-width|min-height)\s*:\s*([^;]+)/g
   const LITERAL_RE = /(?<![\w.-])(?:\d*\.\d+|\d+)(?:px|rem)\b/g
 
+  // 令牌定义行（`--panel-gap: 10px`）本身就是刻度真源，不算硬编码；
+  // `var(--x, 12px)` 的兜底值在组件拿不到令牌时提供自解释的默认，也不算。
+  // 判定只看「真正落进浏览器计算值」的字面量。
+  const isTokenDefinition = (line) => /^\s*--[\w-]+\s*:/.test(line)
+  const stripVarFallbacks = (value) => value.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '')
+
   const counts = {}
   let total = 0
 
@@ -790,11 +796,11 @@ function runSpacing({ strict = false, update = false } = {}) {
     const rel = relative(root, file).replace(/\\/g, '/')
     const lines = readFileSync(file, 'utf8').split(/\r?\n/)
     lines.forEach((line) => {
-      if (isCommentLine(line) || /spacing-allow\b/.test(line)) return
+      if (isCommentLine(line) || /spacing-allow\b/.test(line) || isTokenDefinition(line)) return
       PROP_RE.lastIndex = 0
       let match
       while ((match = PROP_RE.exec(line))) {
-        const literals = match[2].match(LITERAL_RE) || []
+        const literals = stripVarFallbacks(match[2]).match(LITERAL_RE) || []
         if (!literals.length) continue
         const entry = (counts[rel] ||= { literal: 0 })
         entry.literal += literals.length

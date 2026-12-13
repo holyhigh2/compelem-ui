@@ -216,7 +216,7 @@ export class Input extends BaseInput {
           
           ${ifTrue(!isBlank(this.label), () => h`
           <label class="ce-input-label" ${classes({ "is-empty": !!this.__innerValue })}>
-            <b style="color:red;vertical-align:middle;margin-right: 3px;" ${show(this.required)}>*</b>${this.label}
+            <b style="color:red;vertical-align:middle;margin-right: var(--ce-space-0-5);" ${show(this.required)}>*</b>${this.label}
           </label>
           `)}
           ${ifElse(
@@ -242,7 +242,8 @@ export class Input extends BaseInput {
             type="${this.showPassword ? (this.__passwordVisible ? 'text' : 'password') : this.type}" 
             @input="${this.onInput}"  @change="${this.onChange}" @focus="${this.onFocus}" @blur="${this.onBlur}" 
             @keyup="${this.onKeyup}" @keydown="${this.onKeydown}"
-            ?readonly="${this.readonly}" ?disabled="${this.disabled}" maxlength="${this.__maxlengthAttr}" minlength="${this.__minlengthAttr}"/>`
+            ?readonly="${this.readonly}" ?disabled="${this.disabled}" maxlength="${this.__maxlengthAttr}" minlength="${this.__minlengthAttr}"
+            min="${this.__minAttr}" max="${this.__maxAttr}"/>`
           )}
           ${ifTrue(this.showPassword, () => h`
             <span part="password" class="ce-input-eye" @mousedown.prevent>

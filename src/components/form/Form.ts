@@ -31,7 +31,7 @@ import style from "./style.scss?tmpl";
  *
  * @author holyhigh2
  */
-@emits('change')
+@emits('change', 'update:rules')
 @tag("ce-form")
 export class Form extends CompElem {
   formItems: Array<FormItem> = [];

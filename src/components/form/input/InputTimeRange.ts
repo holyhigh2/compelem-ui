@@ -30,7 +30,7 @@ import { inputStyleSheet } from "./styleSheets";
 /** 宽松时间格式：HH:mm 或 HH:mm:ss（时可为 1~2 位） */
 const TIME_RE = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/
 
-@emits('input', 'change', 'clear')
+@emits('input', 'change', 'clear', 'update:value')
 @tag("ce-input-time-range")
 export class InputTimeRange extends RangeInput {
 

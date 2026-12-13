@@ -2,7 +2,9 @@
 
 :host {
   display: inline-block;
-  --border-color: var(--ce-color-border-active);
+  // 悬浮加深一档（gray-500）。默认边界用中间档 gray-450（白底 3.09:1），
+  // 比 gray-500 柔和，又高于 gray-400（2.54:1）的无障碍底线
+  --border-color: var(--ce-color-border-strong);
   --color: var(--ce-color-primary);
 }
 
@@ -21,11 +23,13 @@
       outline-offset: 5px;
       outline: 1px solid transparent;
       transition:
-        border 0.1s,
-        outline 0.2s,
-        outline-width 0.2s,
-        outline-offset 0.2s;
-      border: 1px solid fn.color(--ce-color-placeholder-rgb);
+        border var(--ce-motion-duration-fast),
+        outline var(--ce-motion-duration-base),
+        outline-width var(--ce-motion-duration-base),
+        outline-offset var(--ce-motion-duration-base);
+      // 交互边界：gray-450（白底 3.09:1）刚过 WCAG 1.4.11 的 3:1；旧的 gray-500
+      // （4.83:1）比主流上限深一档，静态观感像黑框
+      border: 1px solid var(--ce-color-border-control);
       // 复选框内部必须是表面色：只画边框不填底时，落在条纹行 / 表头 / 浅色卡片上
       // 会透出底色，方框看起来是“空心的洞”（与 ce-select 缺宿主底色同一类问题）。
       background: var(--ce-color-bg);
@@ -37,7 +41,7 @@
         top: 0;
         width: 100%;
         height: 100%;
-        transition: background-color 0.2s;
+        transition: background-color var(--ce-motion-duration-base);
       }
 
       &::after {
@@ -52,8 +56,8 @@
         left: 20%;
         top: 20%;
         transition:
-          left 0.2s,
-          transform 0.2s;
+          left var(--ce-motion-duration-base),
+          transform var(--ce-motion-duration-base);
       }
 
       &.is-rounded {
@@ -83,7 +87,7 @@
       }
 
       &::after {
-        border-color: var(--ce-color-on-primary, #fff);
+        border-color: var(--ce-color-on-primary, var(--ce-color-bg));
         transform: rotateZ(-52deg);
       }
     }
@@ -119,7 +123,7 @@
     &.is-indeterminate .ce-form-checkbox-container .ce-form-checkbox-box,
     .ce-form-checkbox-container input:checked~.ce-form-checkbox-box {
       border-color: transparent !important;
-      outline-offset: 0px;
+      outline-offset: 0;
     }
 
     &.is-indeterminate .ce-form-checkbox-container>.ce-form-checkbox-box {
@@ -133,7 +137,7 @@
       }
 
       &::after {
-        border-color: var(--ce-color-on-primary, #fff);
+        border-color: var(--ce-color-on-primary, var(--ce-color-bg));
         transform: rotateZ(-52deg);
       }
     }
@@ -149,7 +153,7 @@
       &::after {
         left: 20%;
         // top: 10%;
-        border-color: var(--ce-color-on-primary, #fff);
+        border-color: var(--ce-color-on-primary, var(--ce-color-bg));
         border-width: 0 0 2px 0;
         transform: rotateZ(0) !important;
       }
@@ -160,8 +164,8 @@
 .ce-form-checkbox-group {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 1rem;
-  row-gap: 0.5rem;
+  column-gap: var(--ce-space-4);
+  row-gap: var(--ce-space-2);
 }
 
 :host(ce-checkbox-group) {

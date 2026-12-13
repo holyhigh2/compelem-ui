@@ -23,11 +23,11 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 2px;
-  min-width: 9.5rem;
+  gap: var(--ce-space-0-5);
+  min-width: 9.5rem; // spacing-allow 面板最小宽度按最长选项文字估算，无对应刻度
   max-width: 16rem;
   margin: 0;
-  padding: 2px;
+  padding: var(--ce-space-0-5);
   // 行数上限：一级数据很多时列内滚动，面板高度不再随数据量增长。
   // --ce-cascader-max-rows 由宿主按 maxRows 写入；写 none（<=0）时整条声明失效，
   // max-height 回落到初始值，仅由列区的视口上限约束。
@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   gap: var(--ce-spacing-xs);
-  padding: 0.3rem 0.4rem;
+  padding: var(--ce-space-1) var(--ce-space-1-5);
   border-radius: var(--ce-round-control, 4px);
   color: var(--ce-color-text);
   font-size: var(--ce-font-sm);
@@ -116,7 +116,7 @@
   min-height: 0;
   max-height: var(--ce-cascader-list-max, none);
   margin: 0;
-  padding: 2px;
+  padding: var(--ce-space-0-5);
   overflow-y: auto;
   list-style: none;
 }
@@ -125,8 +125,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.1rem;
-  padding: 0.3rem 0.4rem;
+  gap: var(--ce-space-0-5);
+  padding: var(--ce-space-1) var(--ce-space-1-5);
   border-radius: var(--ce-round-control, 4px);
   color: var(--ce-color-text);
   font-size: var(--ce-font-sm);
@@ -159,8 +159,8 @@
   display: flex;
   flex: none;
   justify-content: flex-end;
-  padding: 6px 4px 2px;
-  margin-top: 4px;
+  padding: var(--ce-space-1-5) var(--ce-space-1) var(--ce-space-0-5);
+  margin-top: var(--ce-space-1);
   border-top: 1px solid var(--ce-color-border-tertiary);
 }
 

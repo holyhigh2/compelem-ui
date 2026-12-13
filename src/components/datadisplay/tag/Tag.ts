@@ -78,7 +78,7 @@ export class Tag extends AppearanceElem implements ICloseable {
           </ce-icon>
         `)}
         <slot name="append"></slot>
-        ${ifTrue(this.closable, () => h`<ce-icon class="ce-tag-close" .svg="${Close}" role="button" tabindex="0" aria-label="关闭标签" @click="${this.onClose}"></ce-icon>`)}
+        ${ifTrue(this.closable, () => h`<ce-icon part="close" class="ce-tag-close" .svg="${Close}" role="button" tabindex="0" aria-label="关闭标签" @click="${this.onClose}"></ce-icon>`)}
       </div>
       ${html(APPEARANCE_LAYER)}
     `;

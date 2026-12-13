@@ -154,7 +154,7 @@ describe('ce-menu 导航模式', () => {
     expect(menu.renderRoot.classList.contains('is-collapsed')).toBe(true)
     expect(css).toMatch(/\.ce-menu__item\.is-section\s*\{[^}]*display:\s*grid;[^}]*grid-template-rows:\s*1fr/s)
     expect(css).toMatch(/\.ce-menu__item\.is-section\s*\{[^}]*grid-template-rows:\s*0fr;[^}]*opacity:\s*0/s)
-    expect(css).toMatch(/\.ce-menu__item\.is-section:not\(\[data-index="0"\]\)\s*\{[^}]*margin-bottom:\s*var\(--menu-item-gap,\s*0px\)/s)
+    expect(css).toMatch(/\.ce-menu__item\.is-section:not\(\[data-index="0"\]\)\s*\{[^}]*margin-bottom:\s*var\(--menu-item-gap,\s*0(?:px)?\)/s)
     expect(css).toMatch(/\.ce-menu__list\s*\{[^}]*transition:[\s\S]*?min-width\s+var\(--menu-collapse-transition-duration/s)
     expect(css).toMatch(/\.ce-menu__row\s*\{[^}]*transition:[\s\S]*?grid-template-columns\s+var\(--menu-collapse-transition-duration/s)
     // jsdom 31 会把 minmax(0, 1fr) 序列化成 minmax(0px, 1fr)
@@ -179,3 +179,122 @@ describe('ce-menu 导航模式', () => {
     expect(item(menu, 'child')).not.toBeNull()
   })
 })
+
+describe('ce-menu 横向导航的子菜单', () => {
+  /** jsdom 没有布局：给每一行/子层人造矩形，才能验证定位公式 */
+  const stubRects = (menu: any) => {
+    const host = menu.getBoundingClientRect()
+    Object.defineProperty(host, 'x', { value: 100, configurable: true })
+    ;(menu as any).getBoundingClientRect = () => ({ x: 100, y: 200, left: 100, top: 200, width: 600, height: 40, right: 700, bottom: 240 })
+    const rows = Array.from(menu.renderRoot.querySelectorAll('li.ce-menu__item > .ce-menu__row')) as HTMLElement[]
+    rows.forEach((row, i) => {
+      const rect = { x: 220 + i * 90, y: 208, left: 220 + i * 90, top: 208, width: 80, height: 24, right: 300 + i * 90, bottom: 232 }
+      row.getBoundingClientRect = () => rect as DOMRect
+    })
+    const subs = Array.from(menu.renderRoot.querySelectorAll('ul.ce-menu__list--sub')) as HTMLElement[]
+    subs.forEach((sub) => {
+      const rect = { x: 0, y: 0, left: 0, top: 0, width: 140, height: 100, right: 140, bottom: 100 }
+      sub.getBoundingClientRect = () => rect as DOMRect
+    })
+  }
+
+  it('一级子菜单落在栏目正下方，三级改贴父项右侧', async () => {
+    const menu = mount({
+      inline: true,
+      vertical: false,
+      items: [
+        { key: 'home', text: '首页' },
+        {
+          key: 'product', text: '产品',
+          children: [
+            { key: 'ecs', text: '云主机' },
+            { key: 'db', text: '数据库', children: [{ key: 'redis', text: 'Redis' }] }
+          ]
+        }
+      ]
+    })
+    await flush()
+    stubRects(menu)
+
+    // 一级：横向导航的下拉——落在栏目行下方（行 bottom=232，宿主 top=200）
+    item(menu, 'product').dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }))
+    await flush()
+    menu._expandChildren(item(menu, 'product'))
+    await flush()
+    const lv1 = menu.renderRoot.querySelector('ul.ce-menu__list--sub[data-path="1"]') as HTMLElement
+    expect(lv1).not.toBeNull()
+    expect(parseFloat(lv1.style.top)).toBeGreaterThanOrEqual(20)
+
+    // 三级：必须贴父项右侧展开，不能再往下堆（jsdom 无布局，只断言方向关系；
+    // 真实像素由浏览器实测覆盖）
+    stubRects(menu)
+    menu._expandChildren(item(menu, 'db'))
+    await flush()
+    const lv2 = menu.renderRoot.querySelector('ul.ce-menu__list--sub[data-path="1-1"]') as HTMLElement
+    expect(lv2).not.toBeNull()
+    expect(parseFloat(lv2.style.left)).toBeGreaterThan(parseFloat(lv1.style.left))
+    expect(parseFloat(lv2.style.top)).toBeLessThan(parseFloat(lv1.style.top))
+  })
+
+  it('指针离开整个菜单时收起所有子层', async () => {
+    const menu = mount({
+      inline: true,
+      vertical: false,
+      items: [{ key: 'product', text: '产品', children: [{ key: 'ecs', text: '云主机', children: [{ key: 'x', text: 'X' }] }] }]
+    })
+    await flush()
+    stubRects(menu)
+
+    menu._expandChildren(item(menu, 'product'))
+    await flush()
+    stubRects(menu)
+    menu._expandChildren(item(menu, 'ecs'))
+    await flush()
+    expect(menu.renderRoot.querySelectorAll('ul.ce-menu__list--sub').length).toBe(2)
+
+    const closes: any[] = []
+    menu.addEventListener('submenu-close', (event: CustomEvent) => closes.push(event.detail.path))
+    menu.renderRoot.dispatchEvent(new MouseEvent('mouseleave'))
+    await flush()
+
+    expect(menu.renderRoot.querySelectorAll('ul.ce-menu__list--sub').length).toBe(0)
+    expect(closes.sort()).toEqual(['0', '0-0'])
+  })
+
+  it('选中叶子项后收起子菜单，勾选项不收起', async () => {
+    const menu = mount({
+      inline: true,
+      vertical: false,
+      items: [
+        {
+          key: 'product', text: '产品',
+          children: [{ key: 'ecs', text: '云主机' }]
+        }
+      ]
+    })
+    await flush()
+    stubRects(menu)
+    menu._expandChildren(item(menu, 'product'))
+    await flush()
+    expect(menu.renderRoot.querySelectorAll('ul.ce-menu__list--sub').length).toBe(1)
+
+    item(menu, 'ecs').click()
+    await flush()
+    expect(menu.renderRoot.querySelectorAll('ul.ce-menu__list--sub').length).toBe(0)
+
+    // 勾选项：点完仍展开，方便继续多选
+    const checks = mount({
+      inline: true,
+      vertical: false,
+      items: [{ key: 'm', text: '更多', children: [{ key: 'c1', text: '甲', checkMode: 'checkbox' }] }]
+    })
+    await flush()
+    stubRects(checks)
+    checks._expandChildren(item(checks, 'm'))
+    await flush()
+    item(checks, 'c1').click()
+    await flush()
+    expect(checks.renderRoot.querySelectorAll('ul.ce-menu__list--sub').length).toBe(1)
+  })
+})
+

@@ -151,18 +151,7 @@ describe('ce-calendar', () => {
     expect(event.getAttribute('style')).toMatch(/--ce-calendar-lane-gap:\s*1/)
   })
 
-  it('wheel-nav=false 时不拦截滚轮，页面可正常滚动', async () => {
-    const el = await createCalendar()
-    el.wheelNav = false
-    const body = el.shadowRoot.querySelector('.ce-calendar-body') as HTMLElement
-    const wheel = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
-
-    body.dispatchEvent(wheel)
-
-    expect(wheel.defaultPrevented).toBe(false)
-  })
-
-  it('wheel-nav 开启时滚轮切月并阻止默认滚动', async () => {
+  it('滚轮不切月，也不拦截页面滚动', async () => {
     const el = await createCalendar()
     let monthchange: any
     el.addEventListener('monthchange', (event: CustomEvent) => { monthchange = event.detail })
@@ -172,8 +161,8 @@ describe('ce-calendar', () => {
     body.dispatchEvent(wheel)
     await flush()
 
-    expect(wheel.defaultPrevented).toBe(true)
-    expect(monthchange.value).toBe('2026-12')
+    expect(wheel.defaultPrevented).toBe(false)
+    expect(monthchange).toBeUndefined()
   })
 
   it('禁用日期不响应点击', async () => {

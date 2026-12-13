@@ -7,6 +7,7 @@
 
 ### Added
 
+- 设计规则 v2（`docs/design-rules.md`）：新增 14/16px 根字号密度契约、语义字号角色（`--ce-text-*`）、与 Tailwind 对齐的数字间距刻度（`--ce-space-*`）、动效/焦点/状态层 token（`--ce-motion-*` / `--ce-focus-ring-*` / `--ce-state-*`）与扁平表面层级规则；全部为增量 token，16px 根字号下现有视觉不变。
 - `compelem-ui/resolver` 入口（`dist/resolver.es.js`）：`resolveTag()` / `collectTags()` / `createImportScript()` 与 Vite 插件 `compelemUi()`，把 HTML 入口里用到的 `ce-*` 标签翻译成自注册子路径 `import`。
 - `ce-text` 正文组件：`size`（xs–xl）/ `color` / `lines`（1 为单行省略，>1 为多行 `-webkit-line-clamp`）/ `expandable`（仅在真的溢出时出现）/ `copyable`（剪贴板 + `execCommand` 降级），事件 `copy` / `expand` / `collapse`。
 - `ce-descriptions` / `ce-descriptions-item` 详情描述列表：`column`（默认 3，窄屏自动单列）/ `bordered` / `size`（sm–lg）/ `colon` / `label-width` / `label-align`（left / right），子项 `label` + `span` 跨列；父级在 `slotChange` 与落盘后把风格下推给子项。
@@ -21,6 +22,8 @@
 
 ### Changed
 
+- 主色由 Material Blue 800（`#1565C0`）调整为 blue-600（`#2563EB`）：更亮更鲜，白字对比度 5.75 → 5.17:1 仍达 AA；`--ce-color-primary-fg` 同步改用 blue-700（白底 6.70:1），暗色主题实心主色前景保持白字。
+- 控件边框新增中间档 `--ce-color-border-control`（亮色 gray-450，白底 3.09:1；暗色沿用 gray-500）：未选框 / 单选框 / 描边按钮从 gray-500（4.83:1）降到该档，仍满足 WCAG 1.4.11 的 3:1，消除与输入框（gray-300，1.47:1）并排时只有复选框发黑的割裂。
 - 构建与测试链升级：Vite 8、Vitest 5、TypeScript 7、vite-plugin-dts 5、jsdom 31；Vitest 侧新增 `legacyDecoratorsInTests` 插件（Oxc 只按 tsconfig `include` 降级装饰器，测试文件需要单独处理）。
 - `ce-img/style.scss` 移除复制自 Icon 的两份无引用 `@keyframes icon-spin`。
 - `ce-select` 候选面板改为**内联 listbox**：移除 `ce-overlay` + `ce-list-picker` 骨架，面板改由共用内核渲染并虚拟化，`aria-activedescendant` 与 `aria-controls` 现在可被读屏解析；补上此前完全缺失的键盘导航（上下 / 首尾 / 翻页 / 回车 / Esc）。**破坏性变更**：`data` 传对象时的分组从横向分栏改为**纵向组头**（组头不可选、不参与键盘遍历），`data` 的 prop 类型放宽为 `Array | Object`。
@@ -30,8 +33,23 @@
 - `ce-command-palette` 的项导航改为共用 `moveIndex`：上下移动**循环**（此前到边界停住），并跳过 `disabled` / `aria-disabled="true"` 的项；容器自动补 `role=listbox` 与 `aria-activedescendant`，项补 `role=option` / `aria-selected`（已有 `role` 的不覆盖）。**行为变化**：搜索后被隐藏（`hidden` / `display:none` / `aria-hidden`）的项不再参与导航，此前会落到看不见的项上。
 - `ce-timeline` 连接线由 2px 收为 1px（`--ce-timeline-tail-width` 改用 `--ce-border-sm`）：圆点只有 12px，2px 的线在视觉上与圆点抢分量、整条轴显得粗。对比度改由颜色承担，`--ce-timeline-tail-color` 由 gray-400 提到 gray-500（暗色主题同步由 gray-600 提到 gray-500），细而不糊。
 
+### Removed
+
+- **破坏性变更**：移除 `ce-accordion` / `ce-accordion-item`。二者只是把可折叠的 `ce-panel` 纵向堆叠（`ce-accordion` 仅有一个 `gap`），既不共享展开状态也无法用 `value` 受控，实际并不具备手风琴语义；等价能力早已由 `ce-panel-group`（默认手风琴模式，另有 `multiple` / `mandatory` / `max` / `inset` / `popout` / `stagger`）+ `ce-panel` 提供。已同步移除 `src/index.ts` 的导出、`HTMLElementTagNameMap` 中的两个标签映射与 `appearance.scss` 里对应的圆角分组。迁移：`<ce-accordion gap="8">` → `<ce-panel-group gap="8">`，`<ce-accordion-item header="标题">` → `<ce-panel title="标题" value="自定义值">`。
+- **破坏性变更**：移除 `ce-nav`。滑块 / 下划线 / 卡片外观与插槽激活逻辑已内联进 `ce-tabs`（内部样式 `tabs/nav-strip.scss`，只保留 tab / underlined / card 三种外观），并同步删除 `src/index.ts` 导出、`ce-nav` 标签映射与 `appearance.scss` 圆角分组。迁移：页签用 `ce-tabs`；侧边 / 层级导航用 `ce-menu`（`ce-navbar` 已改为复用 `ce-menu`）；原 Nav 的自由插槽导航条暂无等价公开组件。
+
 ### Fixed
 
+- `ce-menu` 横排导航的子菜单层级错位：展开位置此前只按 `vertical` 判断，横排时三级及更深的子菜单会一路叠在二级菜单下方（越深越往下堆，横向导航基本没法用）。现在只有一级子菜单是「落在栏目正下方」的下拉，更深层一律贴父项右侧展开。
+- `ce-menu` 横排（inline）菜单悬浮展开后收不回去：`mouseleave` 只清掉了展开计时器，指针离开整个菜单后子层仍留在页面上。现在指针离开菜单（子层是菜单的后代，移进子层不会触发 `mouseleave`）即收起全部子层；导航类选择后同样收起，勾选项保持展开以便连续多选。
+- `ce-menu` `submenu-trigger="hover"` 时点击带子菜单的父项毫无反应（触屏没有 hover 就无从展开）：现在点击父项同样展开子菜单，已展开时不反向收起。
+- `ce-menu-item`（插槽写法的数据声明元素）的隐藏样式会把整页干掉：`item.scss` 原先写 `:host { display: none }`，而 HOST 域样式由框架注入**父组件**的 shadow root——同一张表里的 `:host` 命中的是父组件宿主，页面组件自己被 `display:none` 隐藏，表现为整页空白。现统一改成本库 HOST 域的既有口径：直接写标签选择器 `ce-menu-item { display: none }`。
+- `ce-year-month-panel` 在窄容器下最后一列年份被裁切并出现横向溢出：年份单元格由 `aspect-ratio + height:inherit` 反推出的固定 60px 宽改为跟随 4 列 `minmax(0,1fr)` 网格自适应，圆形直径按轨道宽度收缩并以行高为上限；面板宿主补 `max-width:100% / min-width:0`，年份区（260px 内在宽度）与月份区（160px 内在宽度）允许按比例收缩，不再顶出容器。年份/月份区的 hover 高亮也从单元格移到方形项上，避免自适应列宽下背景变成椭圆。
+- `ce-tree` 取消单个勾选会连带清空已勾选项：UI 路径（`onCheck`）把「当前全部已勾选键 + 被点节点」整包交给 `#setCheckedKeys(keys, false)`，`checked=false` 对整包生效，于是先勾父节点再取消一个叶子时，同分支的兄弟叶子也一起掉选。现在只翻转被点的这一项，子孙扩散、祖先解链与半选重算仍由 `#applyToggle` / `#reconcileCheckedKeys` 完成：取消叶子后兄弟叶子保持勾选、祖先转半选。
+- `ce-drawer` 页脚动作条的按钮间距：`.ce-drawer-foot` 此前是 `block + text-align:right`，两个按钮之间的缝完全来自标记里的空白文本节点（压缩成一行就贴在一起）；间距还另由 `slot[name="footer"]::slotted(ce-button) { margin-left: .5rem }` 提供一份。现改为与 `ce-card` 的 `footer` 同一口径：`flex + gap:8px + flex-end`，并移除那条 `::slotted` 外边距，避免两份间距叠加成 16px。新增 `--ce-drawer-foot-gap` / `--ce-drawer-foot-justify` 覆盖点。
+- `ce-card` 的 `actions` 插槽文档：明确「直接把按钮放进插槽」，宿主 `<footer>` 已提供 `flex` 与 8px `gap`；再包一层 `<div slot="actions">` 会让 gap 落在该 div 与不存在的兄弟之间，按钮反而紧贴。
+- `ce-list-item` 的悬浮底色此前只有显式写 `hoverable` 才有：`link` 的文档承诺「会开启悬浮效果」但实现只加了 `ce-list-link` 类（全仓无该类规则），`selectable` 列表的项、`value` 项 hover 时同样没有任何反馈。现在 `value` / `link` / `href` 任一存在即自动给宿主加 `hoverable`，由 `appearance.scss` 的 `[appearance="pale"][hoverable]:hover::part(__overlay)` 出底色；作者显式书写的 `hoverable` 优先。
+- 布尔属性的显式假值：`hoverable="false"` 此前属性仍留在宿主上（布尔 prop 只看存在性），`[hoverable]` 照样命中、`hoverable="false"` 等于没写。`ce-list-item` 现在把这种写法归一化成「无属性」，运行期写回同样生效。
 - `src/components/form/input/style.scss` 中非法的 `::slotted(...::part(...))` 规则（`::part` 不能进 `::slotted`），Vite 8 默认 lightningcss 压缩后会直接构建失败。
 - `ce-select` 没有键盘导航：上下方向键、Home/End、PageUp/PageDown、Enter、Esc 此前全部无效。
 - `ce-mentions` 的 `aria-activedescendant` 指向的选项此前位于另一个 shadow 树，读屏无法解析当前高亮项；面板内联后恢复。
@@ -42,6 +60,8 @@
 - `ce-cascader` 列高按行数收敛后，键盘光标会跑到被裁掉的区域：方向键移动、展开新列、打开面板与清空搜索时，改为用 rect 把当前项滚进列的可视区。
 - `ce-combobox` 面板完全没有 ARIA：输入框没有 `role=combobox` / `aria-expanded` / `aria-activedescendant`，读屏无法感知候选与当前项；面板内联后补齐，且选项从 `div` 变为不可聚焦的 `role=option`。
 - `ce-command-palette` 在搜索过滤后，方向键会在已被隐藏的项之间移动（高亮跑到看不见的元素上）；现在只遍历可见项。
+- `ce-dropdown` 的「搜索过滤」示例输入关键字后列表完全不过滤（v0.4.0 起回归）：`Overlay` 把面板搬进 body 下的单例容器后，面板离开了宿主的 shadow 树，模板上 `@input` 的委托监听再也收不到事件。修法是框架侧新增委托第二锚点（`CompElem.setPortalRoot` / `portalRoot`），`Overlay._append` 在搬移后按「已离开宿主 view 树」把锚点设到自己的 `renderRoot` 上——组件侧不需要重绑，`Dropdown` 的搜索框回到模板 `@input` 写法，此前的重试绑定与箭头函数绕行一并删除。**该能力要求 compelem 侧带 `setPortalRoot` 的版本**（直接调用，不做旧版降级）。
+- **`model: true` 的 prop 漏声明 `update:<prop>`，双向绑定静默失效**（`ce-field` / `ce-form` / `ce-form-item` / `ce-input-date-range` / `ce-input-number-range` / `ce-input-time-range` / `ce-pagination` / `ce-table`）：`writeModelProp` 先问 `hasEmitListener('update:<prop>')`，而父端 `@update:<prop>` 只有 `matchEmit` 通过才会登记——漏声明时父端绑定根本注册不上，值只落在子组件本地，父端 `.value=${…}` 永远收不到回写（文档站 `ce-input-time-range` 的示例即受此影响）。现补齐 8 个组件的 `@emits`，并新增编译器诊断 `E-MODEL-UPDATE-MISSING` 阻断同类漏写。
 
 ## [0.2.0] - 2026-11-24
 

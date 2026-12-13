@@ -55,7 +55,7 @@ export class ColumnConfigPane extends CompElem {
         }
         .filter-date,
         .filter-datetime{
-          width:24rem;
+          width: calc(var(--ce-space-16) * 6);
           display:block;
         }
         .config-card ce-list-item:not([active]) ce-icon{
@@ -83,16 +83,16 @@ export class ColumnConfigPane extends CompElem {
         }
         .ce-fill-color-list{
           width: max-content;
-          min-width: 10rem;
+          min-width: calc(var(--ce-space-16) * 2.5);
           padding-top: var(--ce-spacing-xs);
         }
         .ce-fill-color-list ce-list-item::part(root),
         .ce-fill-color-list ce-list-item::part(heading){
           display:flex;
-          gap:.5rem;
+          gap: var(--ce-space-2);
         }
         .ce-config-tag-select{
-          max-width:15rem !important;
+          max-width: calc(var(--ce-space-16) * 3.75) !important;
         }
       `
   }
@@ -266,19 +266,19 @@ export class ColumnConfigPane extends CompElem {
     <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="fill-color-panel">
     <div>
     ${ifTrue(this.overlayInitedList.includes('fill-color-panel'), () => h`
-      <ce-card class="config-card" style="min-width: 14rem;" ref="${this.fillColorPane}" >
+      <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);" ref="${this.fillColorPane}" >
         <header style="display: flex;justify-content: space-between;align-items: center;">
           <div style="color: var(--ce-color-text-desc);">设置填色</div>
           <ce-button slot="append" appearance="text" color="red" size="sm" style="padding: 0;" ripple="false" @click="${this.clearFills}">清空</ce-button>
         </header>
         <ce-list class="ce-fill-color-list" gap=".5rem">
           ${forEach(this.fillColorConditions, (condi, i) => i, (condi, i) => h`
-            <ce-list-item ripple="false" appearance="pale" style="padding-inline:0;gap:1rem">
+            <ce-list-item ripple="false" appearance="pale" style="padding-inline: 0;gap: var(--ce-space-4)">
               <ce-input-color ${model(condi.color)}></ce-input-color>
-              <ce-select ${model(condi.type)} .data="${this.fillColorTypes}" style="width: 6rem;min-width: 6rem;"></ce-select>
-              <ce-select ${model(condi.column)} .data="${this.fillColorColumns}" style="width: 8rem;min-width: 8rem;"></ce-select>
+              <ce-select ${model(condi.type)} .data="${this.fillColorTypes}" style="width: calc(var(--ce-space-16) * 1.5);min-width: calc(var(--ce-space-16) * 1.5);"></ce-select>
+              <ce-select ${model(condi.column)} .data="${this.fillColorColumns}" style="width: calc(var(--ce-space-16) * 2);min-width: calc(var(--ce-space-16) * 2);"></ce-select>
               <ce-tooltip .content="${condi.tooltip}" placement="top" ${show(this.fillColorConditions[i].type != 'col')}>
-                <ce-select ${model(condi.operator)} .data="${condi.operators}" style="width: 3.5rem;min-width: 3.5rem;">
+                <ce-select ${model(condi.operator)} .data="${condi.operators}" style="width: calc(var(--ce-space-16) * 0.875);min-width: calc(var(--ce-space-16) * 0.875);">
                 </ce-select>
               </ce-tooltip>
               <span ${show(condi.type != 'col' && condi.operator != '∄' && condi.operator != '∃')}>
@@ -291,10 +291,10 @@ export class ColumnConfigPane extends CompElem {
         </ce-select>`
         , () => h`222`)}
                 `],
-      [(v: string) => v === 'number' && condi.operator == '><', () => h`<ce-input-number-range ${model(condi.values)} style="width: 14rem;min-width: 14rem;" .placeholder="${['最小值', '最大值']}" maxlength="100" clearable></ce-input-number-range>`],
-      [(v: string) => (v === 'date' || v === 'datetime') && condi.operator != '><', () => h`<ce-input-date maxlength="12" ${model(condi.values)} clearable style="width: 8rem;min-width: 8rem;"></ce-input-date>`],
+      [(v: string) => v === 'number' && condi.operator == '><', () => h`<ce-input-number-range ${model(condi.values)} style="width: calc(var(--ce-space-16) * 3.5);min-width: calc(var(--ce-space-16) * 3.5);" .placeholder="${['最小值', '最大值']}" maxlength="100" clearable></ce-input-number-range>`],
+      [(v: string) => (v === 'date' || v === 'datetime') && condi.operator != '><', () => h`<ce-input-date maxlength="12" ${model(condi.values)} clearable style="width: calc(var(--ce-space-16) * 2);min-width: calc(var(--ce-space-16) * 2);"></ce-input-date>`],
       [(v: string) => (v === 'date' || v === 'datetime') && condi.operator == '><', () => h`<ce-input-date-range maxlength="12" ${model(condi.values)} clearable></ce-input-date-range>`],
-      [() => true, () => h`<ce-input ${model(condi.values)} style="width: 10rem;min-width: 10rem;" size="md" space="default" maxlength="20" clearable ></ce-input>`]
+      [() => true, () => h`<ce-input ${model(condi.values)} style="width: calc(var(--ce-space-16) * 2.5);min-width: calc(var(--ce-space-16) * 2.5);" size="md" space="default" maxlength="20" clearable ></ce-input>`]
     ])}
               </span>
               <ce-button slot="append" prop="${condi.id}" appearance="subtle" size="md" @click="${this.delFillColorCondition}" .icon="${Close}"></ce-button>
@@ -310,13 +310,13 @@ export class ColumnConfigPane extends CompElem {
     <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="filter-panel">
     <div>
     ${ifTrue(this.overlayInitedList.includes('filter-panel'), () => h`
-      <ce-card class="config-card" style="min-width: 14rem;" ref="${this.filterPane}" >
+      <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);" ref="${this.filterPane}" >
         <header style="display: flex;justify-content: space-between;align-items: center;">
           <div style="color: var(--ce-color-text-desc);">快捷筛选</div>
           <ce-button slot="append" appearance="text" color="red" size="sm" style="padding: 0;" ripple="false" @click="${this.clearInput}">清空</ce-button>
         </header>
         <div class="t-c-dt dt-number">
-          <ce-input-number-range class="ce-table-filter-number" style="width:16rem" .placeholder="${['最小值', '最大值']}" maxlength="100" @change="${this.onFilterNumber}" @clear="${this.onFilterNumber}" clearable></ce-input-number-range>
+          <ce-input-number-range class="ce-table-filter-number" style="width: calc(var(--ce-space-16) * 4)" .placeholder="${['最小值', '最大值']}" maxlength="100" @change="${this.onFilterNumber}" @clear="${this.onFilterNumber}" clearable></ce-input-number-range>
         </div>
         <ce-input class="t-c-dt dt-text ce-table-filter-text" hide-hint space="default" maxlength="100" ${model(this.filterText)} clearable @change="${this.onFilterText}" @clear="${this.clearInput}"></ce-input>
         <div class="t-c-dt dt-date" >
@@ -334,20 +334,20 @@ export class ColumnConfigPane extends CompElem {
           <ce-list-picker multiple filterable .data="${this.tagsOrUsers}" maxHeight="300" ${model(this.filteredTagsOrUsers)} ref="${this.filterPaneSelectPanel}">
             ${slot((data) => h`
               ${ifElse(this.settingsColDataType === DataType.Tag,
-      () => h`<ce-tag color="${data.color}" round="pill" appearance="${this.tagAppearance ?? 'pale'}" size="sm" style="display:inline-block;max-width:80%">${data.label}</ce-tag>`
-      , () => h`<ce-tag round="pill" class="user" size="sm" style="display:inline-block;max-width:80%;padding-left: 0;overflow: hidden;text-overflow: ellipsis;">
-              <ce-avatar style="margin-right: var(--ce-spacing-sm);vertical-align: bottom;height: 1.4rem;width: auto;aspect-ratio:1;" size="xs" ?image="${data.image}"></ce-avatar>
+      () => h`<ce-tag color="${data.color}" round="pill" appearance="${this.tagAppearance ?? 'pale'}" size="sm" style="display:inline-block;max-width: 80%">${data.label}</ce-tag>`
+      , () => h`<ce-tag round="pill" class="user" size="sm" style="display:inline-block;max-width: 80%;padding-left: 0;overflow: hidden;text-overflow: ellipsis;">
+              <ce-avatar style="margin-right: var(--ce-spacing-sm);vertical-align: bottom;height: var(--ce-space-6);width: auto;aspect-ratio:1;" size="xs" ?image="${data.image}"></ce-avatar>
               <span>${data.label}</span></ce-tag>`)}
             `, 'option')}
           </ce-list-picker>
         </div>
         <ce-divider color="Gainsboro" style="margin-top: var(--ce-spacing-sm);"></ce-divider>
-        <ce-list nav gap=".2rem" selectable style="min-width: 10rem;padding-top: var(--ce-spacing-xs)" @select="${this.onFilterFill}" ${model(this.colFilterFill, 'select')}>
-          <ce-list-item value="${MetricType.Filled}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+        <ce-list nav gap=".2rem" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding-top: var(--ce-spacing-xs)" @select="${this.onFilterFill}" ${model(this.colFilterFill, 'select')}>
+          <ce-list-item value="${MetricType.Filled}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             ${get(STATS_METRICS_BASE, [MetricType.Filled, 'k'])}
             <ce-icon slot="append" ${show(this.colFilterFill === MetricType.Filled)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
-          <ce-list-item value="${MetricType.NotFilled}" hoverable style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item value="${MetricType.NotFilled}" hoverable style="padding-inline: var(--ce-spacing-md)">
             ${get(STATS_METRICS_BASE, [MetricType.NotFilled, 'k'])}
             <ce-icon slot="append" ${show(this.colFilterFill === MetricType.NotFilled)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
@@ -360,22 +360,22 @@ export class ColumnConfigPane extends CompElem {
     <ce-overlay surface placement="bottom-start" close-on-click opacity="0.25" class="config-panel">
     <div>
     ${ifTrue(this.overlayInitedList.includes('config-panel'), () => h`
-      <ce-card class="config-card" style="min-width: 14rem;" ref="${this.configPane}">
-        <ce-list class="sort-pane" nav gap=".2rem" selectable style="min-width: 10rem;padding-block: var(--ce-spacing-xs)" @select="${this.onSort}">
+      <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);" ref="${this.configPane}">
+        <ce-list class="sort-pane" nav gap=".2rem" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding-block: var(--ce-spacing-xs)" @select="${this.onSort}">
           <ce-list-header space="compact">快捷操作</ce-list-header>
-          <ce-list-item ${show(this.sortable)} ?disabled="${!this.singleSort && this.sortedSize >= MAX_SORT_COUNT && !this.configSortedMap[this.settingsColProp]}" name="${SortType.Asc}" value="${SortType.Asc}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item ${show(this.sortable)} ?disabled="${!this.singleSort && this.sortedSize >= MAX_SORT_COUNT && !this.configSortedMap[this.settingsColProp]}" name="${SortType.Asc}" value="${SortType.Asc}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon slot="append" class="t-c-st st-asc" .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
-            <ce-icon .svg="${SortUp}" size="md" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>
+            <ce-icon .svg="${SortUp}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>
             按 [
             <span class="t-c-dt dt-number">0 - 9</span>
             <span class="t-c-dt dt-text dt-tag dt-user">A - Z</span>
             <span class="t-c-dt dt-date dt-time dt-datetime">早 - 晚</span>] 排序
           </ce-list-item>
-          <ce-list-item ${show(this.sortable)} ?disabled="${!this.singleSort && this.sortedSize >= MAX_SORT_COUNT && !this.configSortedMap[this.settingsColProp]}" name="${SortType.Desc}" value="${SortType.Desc}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item ${show(this.sortable)} ?disabled="${!this.singleSort && this.sortedSize >= MAX_SORT_COUNT && !this.configSortedMap[this.settingsColProp]}" name="${SortType.Desc}" value="${SortType.Desc}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <div slot="append" >
               <ce-icon class="t-c-st st-desc" .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
             </div>
-            <ce-icon .svg="${SortDown}" size="md" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>
+            <ce-icon .svg="${SortDown}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>
             按 [
             <span class="t-c-dt dt-number">9 - 0</span>
             <span class="t-c-dt dt-text dt-tag dt-user">Z - A</span>
@@ -383,34 +383,34 @@ export class ColumnConfigPane extends CompElem {
           </ce-list-item>
         </ce-list>
         <ce-divider color="Gainsboro"></ce-divider>
-        <ce-list nav gap=".2rem" selectable multiple style="min-width: 10rem;padding-top: var(--ce-spacing-xs)" @select="${this.onSettings}">
+        <ce-list nav gap=".2rem" selectable multiple style="min-width: calc(var(--ce-space-16) * 2.5);padding-top: var(--ce-spacing-xs)" @select="${this.onSettings}">
           ${ifTrue(this.colorable, () => h`
-            <ce-list-item selectable="false" value="${Operation.FillColor}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
-              <ce-icon .svg="${FillColor}" size="xs" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>
+            <ce-list-item selectable="false" value="${Operation.FillColor}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
+              <ce-icon .svg="${FillColor}" size="xs" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>
               整列填色
             </ce-list-item>
             <ce-divider color="Gainsboro"></ce-divider>
           `)}
-          <ce-list-item ${show(this.groupable)} value="${Operation.Group}" ?active="${this.configSettingsMap[this.settingsColProp]?.includes(Operation.Group)}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item ${show(this.groupable)} value="${Operation.Group}" ?active="${this.configSettingsMap[this.settingsColProp]?.includes(Operation.Group)}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <div slot="append" >
               ${ifElse(this.configSettingsMap[this.settingsColProp]?.includes(Operation.Group), () => h`<ce-icon .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>`, () => h``)}
             </div>
-            <ce-icon .svg="${Group}" size="xs" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>
+            <ce-icon .svg="${Group}" size="xs" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>
             按值分组
           </ce-list-item>
-          <ce-list-item value="${Operation.Freeze}" ?active="${this.configSettingsMap[this.settingsColProp]?.includes(Operation.Freeze)}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item value="${Operation.Freeze}" ?active="${this.configSettingsMap[this.settingsColProp]?.includes(Operation.Freeze)}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <div slot="append" >
               ${ifElse(this.configSettingsMap[this.settingsColProp]?.includes(Operation.Freeze), () => h`<ce-icon .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>`, () => h``)}
             </div>
-            <ce-icon .svg="${Pin}" size="xs" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>
+            <ce-icon .svg="${Pin}" size="xs" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>
             冻结
           </ce-list-item>
-          <ce-list-item class="hide-col" ${show(this.hidable)} value="hide" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
-            <ce-icon .svg="${EyeClosed}" size="xs" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>
+          <ce-list-item class="hide-col" ${show(this.hidable)} value="hide" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
+            <ce-icon .svg="${EyeClosed}" size="xs" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>
             隐藏
           </ce-list-item>
-          <ce-list-item ripple="false" value="${Operation.Align}" hoverable style="padding-inline:var(--ce-spacing-md)" @click.capture.stop="${this.openAlignPane}">
-            <ce-icon .svg="${AlignCenter}" size="xs" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>
+          <ce-list-item ripple="false" value="${Operation.Align}" hoverable style="padding-inline: var(--ce-spacing-md)" @click.capture.stop="${this.openAlignPane}">
+            <ce-icon .svg="${AlignCenter}" size="xs" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>
             对齐方式
             <ce-icon slot="append" .svg="${CaretRight}" size="sm" style="color: var(--ce-color-text);"></ce-icon>
           </ce-list-item>
@@ -423,22 +423,22 @@ export class ColumnConfigPane extends CompElem {
     <ce-overlay surface placement="right-start" close-on-click opacity="0.25" class="col-align-panel">
       <div>
     ${ifTrue(this.overlayInitedList.includes('col-align-panel'), () => h`
-      <ce-card class="config-card" style="min-width: 14rem;max-width: 16rem;" ref="${this.colAlignPane}" >
-        <ce-list nav gap=".2rem" class="align-list" selectable style="min-width: 10rem;padding: var(--ce-spacing-xs)" @select="${this.onAlignChange}">
-          <ce-list-item value="${AlignType.Justify}" hoverable appearance="pale" ?active="${this.colAlignType === AlignType.Justify}" style="padding-inline:var(--ce-spacing-md)">
-            <ce-icon .svg="${AlignJustify}" size="md" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>默认
+      <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);max-width: calc(var(--ce-space-16) * 4);" ref="${this.colAlignPane}" >
+        <ce-list nav gap=".2rem" class="align-list" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)" @select="${this.onAlignChange}">
+          <ce-list-item value="${AlignType.Justify}" hoverable appearance="pale" ?active="${this.colAlignType === AlignType.Justify}" style="padding-inline: var(--ce-spacing-md)">
+            <ce-icon .svg="${AlignJustify}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>默认
             <ce-icon slot="append" ${show(this.colAlignType === AlignType.Justify)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
-          <ce-list-item value="${AlignType.Left}" hoverable appearance="pale" ?active="${this.colAlignType === AlignType.Left}" style="padding-inline:var(--ce-spacing-md)">
-            <ce-icon .svg="${AlignLeftBlock}" size="md" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>居左
+          <ce-list-item value="${AlignType.Left}" hoverable appearance="pale" ?active="${this.colAlignType === AlignType.Left}" style="padding-inline: var(--ce-spacing-md)">
+            <ce-icon .svg="${AlignLeftBlock}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>居左
             <ce-icon slot="append" ${show(this.colAlignType === AlignType.Left)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
-          <ce-list-item value="${AlignType.Center}" hoverable appearance="pale" ?active="${this.colAlignType === AlignType.Center}" style="padding-inline:var(--ce-spacing-md)">
-            <ce-icon .svg="${AlignCenterBlock}" size="md" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>居中
+          <ce-list-item value="${AlignType.Center}" hoverable appearance="pale" ?active="${this.colAlignType === AlignType.Center}" style="padding-inline: var(--ce-spacing-md)">
+            <ce-icon .svg="${AlignCenterBlock}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>居中
             <ce-icon slot="append" ${show(this.colAlignType === AlignType.Center)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
-          <ce-list-item value="${AlignType.Right}" hoverable appearance="pale" ?active="${this.colAlignType === AlignType.Right}" style="padding-inline:var(--ce-spacing-md)">
-            <ce-icon .svg="${AlignRightBlock}" size="md" style="color: var(--ce-color-text-secondary);padding-right:var(--ce-spacing-md)"></ce-icon>居右
+          <ce-list-item value="${AlignType.Right}" hoverable appearance="pale" ?active="${this.colAlignType === AlignType.Right}" style="padding-inline: var(--ce-spacing-md)">
+            <ce-icon .svg="${AlignRightBlock}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>居右
             <ce-icon slot="append" ${show(this.colAlignType === AlignType.Right)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
         </ce-list>
@@ -451,32 +451,32 @@ export class ColumnConfigPane extends CompElem {
     <div>
     ${ifTrue(this.overlayInitedList.includes('stats-panel'), () => h`
       <ce-card class="config-card" ref="${this.statPane}">
-        <ce-list gap=".2rem" nav selectable style="min-width: 10rem;" @select="${this.onStat}" ${model(this.statsColValue, 'select')}>
+        <ce-list gap=".2rem" nav selectable style="min-width: calc(var(--ce-space-16) * 2.5);" @select="${this.onStat}" ${model(this.statsColValue, 'select')}>
           <ce-list-header space="compact">设置统计指标</ce-list-header>
           ${forEach(this.statsFns, fn => fn.value, fn => h`
-            <ce-list-item value="${fn.value}"  hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+            <ce-list-item value="${fn.value}"  hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
               <ce-icon slot="append"  .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
               ${fn.name}
             </ce-list-item>
           `)}
           <ce-divider></ce-divider>
-          <ce-list-item value="${MetricType.Filled}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item value="${MetricType.Filled}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon slot="append" class="t-c-scp scp-filled" .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
             ${get(STATS_METRICS_BASE, [MetricType.Filled, 'k'])}
           </ce-list-item>
-          <ce-list-item value="${MetricType.NotFilled}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item value="${MetricType.NotFilled}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon slot="append" class="t-c-scp scp-not-filled" .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
             ${get(STATS_METRICS_BASE, [MetricType.NotFilled, 'k'])}
           </ce-list-item>
-          <ce-list-item value="${MetricType.FilledPercent}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item value="${MetricType.FilledPercent}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon slot="append" class="t-c-scp scp-filled-percent" .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
             ${get(STATS_METRICS_BASE, [MetricType.FilledPercent, 'k'])}
           </ce-list-item>
-          <ce-list-item value="${MetricType.NotFilledPercent}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item value="${MetricType.NotFilledPercent}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon slot="append" class="t-c-scp scp-not-filled-percent" .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
             ${get(STATS_METRICS_BASE, [MetricType.NotFilledPercent, 'k'])}
           </ce-list-item>
-          <ce-list-item value="${MetricType.None}" hoverable appearance="pale" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item value="${MetricType.None}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             ${get(STATS_METRICS_BASE, [MetricType.None, 'k'])}
           </ce-list-item>
         </ce-list>

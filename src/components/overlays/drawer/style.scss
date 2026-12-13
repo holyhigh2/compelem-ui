@@ -21,12 +21,12 @@
   transition-property: transform, box-shadow, background-color, border-color,
     border-radius, color, opacity;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 0.2s;
-  box-shadow: var(--ce-drawer-shadow, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px,
-    rgba(0, 0, 0, 0.1) 0px 0px 25px -5px, rgba(0, 0, 0, 0.1) 0px 0px 10px -6px);
+  transition-duration: var(--ce-motion-duration-base);
+  box-shadow: var(--ce-drawer-shadow, rgba(0, 0, 0, 0) 0 0 0 0, rgba(0, 0, 0, 0) 0 0 0 0,
+    rgba(0, 0, 0, 0.1) 0 0 25px -5px, rgba(0, 0, 0, 0.1) 0 0 10px -6px);
 
   &.ce-drawer-round {
-    border-radius: var(--ce-round-lg);
+    border-radius: var(--ce-round-modal);
   }
 
   &.ce-drawer-placement- {
@@ -83,7 +83,7 @@
   &::backdrop {
     background-color: rgba(0, 0, 0, 0.25); // color-allow 遮罩
     opacity: 0;
-    transition: opacity 0.2s;
+    transition: opacity var(--ce-motion-duration-base);
   }
 
   &.ce-drawer-no-backdrop::backdrop {
@@ -115,8 +115,8 @@
     }
   }
 
-  background-color: var(--ce-panel-bg, #fff);
-  border-radius: var(--ce-panel-radius, var(--ce-round-lg));
+  background-color: var(--ce-panel-bg, var(--ce-color-bg));
+  border-radius: var(--ce-panel-radius, var(--ce-round-modal));
 
   &:not(:popover-open):not(.ce-drawer-open) {
     display: none;
@@ -133,16 +133,16 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--ce-color-border, #e6e8eb);
+    gap: var(--ce-space-3);
+    padding: var(--ce-space-3) var(--ce-space-4);
+    border-bottom: 1px solid var(--ce-color-border, var(--ce-color-gray-200));
 
     .ce-drawer-title {
       margin: 0;
       font-size: var(--ce-font-md);
       font-weight: 500;
-      line-height: 1.4;
-      color: var(--ce-color-text, #1f2328);
+      line-height: var(--ce-lineh-md);
+      color: var(--ce-color-text, var(--ce-color-gray-800));
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -154,10 +154,10 @@
   .ce-drawer-close {
     flex: none;
     cursor: pointer;
-    color: var(--ce-color-text-secondary, #5f5e5a);
+    color: var(--ce-color-text-secondary, var(--ce-color-gray-600));
 
     &:hover {
-      color: var(--ce-color-text, #1f2328);
+      color: var(--ce-color-text, var(--ce-color-gray-800));
     }
   }
 
@@ -165,132 +165,138 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: var(--ce-drawer-body-padding, 12px 16px);
+    padding: var(--ce-drawer-body-padding, var(--ce-space-3) var(--ce-space-4));
     word-break: break-all;
   }
 
   // 页脚无条件渲染（判空 slot 在首渲染不可靠，见 Drawer.render 注释），
   // 因此用变量给「不使用页脚」的场景一个关闭通道：
   // 宿主任意祖先设 --ce-drawer-foot-display:none 即可收起空页脚
+  // 动作条与 ce-card 的 footer 对齐：flex + 8px gap + 右对齐。
+  // 之前是 block + text-align:right，两个按钮之间的缝完全来自标记里的空白文本节点，
+  // 压缩 HTML 或写在一行时就会紧贴；`text-align` 保留给无 flex 的降级场景。
   .ce-drawer-foot {
-    display: var(--ce-drawer-foot-display, block);
+    display: var(--ce-drawer-foot-display, flex);
+    align-items: center;
+    justify-content: var(--ce-drawer-foot-justify, flex-end);
+    gap: var(--ce-drawer-foot-gap, 8px);
     flex: none;
-    padding: 10px 16px;
+    padding: var(--ce-space-2-5) var(--ce-space-4);
     text-align: right;
-    border-top: 1px solid var(--ce-color-border, #e6e8eb);
+    border-top: 1px solid var(--ce-color-border, var(--ce-color-gray-200));
   }
 
   &.ce-drawer-shake {
-    animation-duration: 0.3s;
+    animation-duration: var(--ce-motion-duration-slow);
     animation-timing-function: cubic-bezier(0.68, -0.55, 0.27, 1.55);
     animation-name: ani-shake;
   }
 
-  slot[name="footer"]::slotted(ce-button) {
-    margin-left: 0.5rem;
-  }
+  // 间距只由 .ce-drawer-foot 的 gap 提供（单一真值）。以前这里还有
+  // slot[name="footer"]::slotted(ce-button) { margin-left: .5rem }，
+  // 改 flex + gap 后两份间距会叠加成 16px，故移除。
 }
 
 @keyframes shake-right {
   0% {
-    margin-left: 10px;
+    margin-left: var(--ce-space-2-5);
   }
 
   20% {
-    margin-left: 0px;
+    margin-left: 0;
   }
 
   40% {
-    margin-left: 10px;
+    margin-left: var(--ce-space-2-5);
   }
 
   60% {
-    margin-left: 0px;
+    margin-left: 0;
   }
 
   80% {
-    margin-left: 10px;
+    margin-left: var(--ce-space-2-5);
   }
 
   100% {
-    margin-left: 0px;
+    margin-left: 0;
   }
 }
 
 @keyframes shake-left {
   0% {
-    margin-left: -10px;
+    margin-left: calc(-1 * var(--ce-space-2-5));
   }
 
   20% {
-    margin-left: 0px;
+    margin-left: 0;
   }
 
   40% {
-    margin-left: -10px;
+    margin-left: calc(-1 * var(--ce-space-2-5));
   }
 
   60% {
-    margin-left: 0px;
+    margin-left: 0;
   }
 
   80% {
-    margin-left: -10px;
+    margin-left: calc(-1 * var(--ce-space-2-5));
   }
 
   100% {
-    margin-left: 0px;
+    margin-left: 0;
   }
 }
 
 @keyframes shake-top {
   0% {
-    margin-top: -10px;
+    margin-top: calc(-1 * var(--ce-space-2-5));
   }
 
   20% {
-    margin-top: 0px;
+    margin-top: 0;
   }
 
   40% {
-    margin-top: -10px;
+    margin-top: calc(-1 * var(--ce-space-2-5));
   }
 
   60% {
-    margin-top: 0px;
+    margin-top: 0;
   }
 
   80% {
-    margin-top: -10px;
+    margin-top: calc(-1 * var(--ce-space-2-5));
   }
 
   100% {
-    margin-top: 0px;
+    margin-top: 0;
   }
 }
 
 @keyframes shake-bottom {
   0% {
-    margin-top: 10px;
+    margin-top: var(--ce-space-2-5);
   }
 
   20% {
-    margin-top: 0px;
+    margin-top: 0;
   }
 
   40% {
-    margin-top: 10px;
+    margin-top: var(--ce-space-2-5);
   }
 
   60% {
-    margin-top: 0px;
+    margin-top: 0;
   }
 
   80% {
-    margin-top: 10px;
+    margin-top: var(--ce-space-2-5);
   }
 
   100% {
-    margin-top: 0px;
+    margin-top: 0;
   }
 }

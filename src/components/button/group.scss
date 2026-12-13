@@ -2,7 +2,7 @@ ce-button-group {
   display: inline-flex;
   align-items: center;
   --color-text: var(--ce-color-text);
-  transition: all 0.2s;
+  transition: all var(--ce-motion-duration-base);
 
   :not(:only-child) {
     &:last-child {
@@ -20,11 +20,21 @@ ce-button-group {
     }
   }
 
+  /* 相邻描边按钮的交界线只由「左邻居的右边框」画一次：
+     后一个按钮去掉左边框（宽度置 0），不做负边距重叠。重叠写法虽然几何上是 1px，
+     但两条边框在非整数像素上叠加会叠出 2 个物理像素的深色缝，悬浮/选中时尤其明显。
+     组内也不再用边框色表达状态（选中改由 12% 主色底 + 主色文字表达），
+     这样任何状态下交界处都只有一次绘制，不会变粗。 */
   [appearance="outlined"]:not(:first-child) {
-    border-inline-start-color: transparent;
+    border-inline-start-width: 0;
+  }
 
-    &[active] {
-      border-inline-start-color: initial;
+  [appearance="outlined"][active] {
+    border-color: var(--ce-button-border-color);
+
+    &::part(__underlay) {
+      background: var(--ce-color-primary);
+      opacity: var(--ce-opacity-selected, .12);
     }
   }
 
@@ -51,7 +61,7 @@ ce-button-group {
       grid-template-rows: 0fr;
       opacity: 0;
       /* 收起 */
-      transition: grid-template-rows 0.1s ease, opacity 0.1s ease;
+      transition: grid-template-rows var(--ce-motion-duration-fast) var(--ce-motion-ease-standard), opacity var(--ce-motion-duration-fast) var(--ce-motion-ease-standard);
     }
 
     *[active]::part(text) {

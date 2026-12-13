@@ -129,6 +129,16 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   @prop({ type: Array }) checkedKeys: Array<string | number> | undefined = undefined;
 
   @prop showDrag = false;
+  /**
+   * 只允许"拖出"、禁止树内放置（2026-12-13 报表字段树需求）。
+   *
+   * 开启后仍保留 `showDrag` 的发起能力（dragstart/dataTransfer 照常），
+   * 但不再响应 dragenter/drap、也不显示落点条 —— 字段只能拖到画布，
+   * 拖回树上时既没有插入提示，也不会悄悄改树数据。
+   */
+  @prop noInternalDrop = false;
+  /** 行内容左右内缩（px）：让选中/悬浮底色不顶到容器两边 */
+  @prop({ type: Number }) contentInset = 0;
   @prop accordion = false;
   /**
    * 
@@ -415,7 +425,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     return h`
     <div role="tree" class="ce-tree" ${classes({
       "is-show-check": this.showCheck || this.hasAttribute('show-check'),
-      "is-show-drag": this.showDrag || this.hasAttribute('show-drag')
+      "is-show-drag": this.showDrag || this.hasAttribute('show-drag'),
+      "is-no-internal-drop": this.noInternalDrop || this.hasAttribute('no-internal-drop')
     })} tabindex="0" aria-activedescendant="${this.activeDescendant}" @keydown="${this.onKeydown}" @resize.debounce="${this.onResize}" @dragleave="${this.onMouseleave}">
         <ce-scroller @scroll="${this.onScroll}" wheel-step="80" size="${this.scrollerSize}" .s-width="${this.vScrollWidth}" .s-height="${this.vScrollHeight}">
           <ul class="ce-tree-container"  @mutate.child.debounce:100="${this.onListReady}">
@@ -886,6 +897,9 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     // 行元素可能处于回收/重建窗口（数据切换后 refreshView 仍持有旧引用），无子节点时跳过
     if (!nodeContent) return
     nodeContent.style.paddingLeft = (this.indent * level) + 'px'
+    const inset = Number(this.contentInset) || 0
+    nodeContent.style.marginLeft = inset ? inset + 'px' : ''
+    nodeContent.style.marginRight = inset ? inset + 'px' : ''
     const disabled = !!rowData && this._disabledNodeKeys.has(String(key))
     // 虚拟行会跨树/搜索/滚动复用，disabled 类与 checkbox 必须每次从数据重置。
     node.classList.toggle('ce-tree-disabled', disabled)
@@ -1067,6 +1081,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
    * （`refreshRenderSeed` + `resetVirtualList`），并 emit `drop` 让宿主同步自己的数据源。
    */
   onDrop(e: DragEvent) {
+    // 只拖出模式：树不接受放置，避免把字段误插回树里
+    if (this.noInternalDrop || this.hasAttribute('no-internal-drop')) return
     const t = e.target as HTMLElement
     const action = t.getAttribute('action')
     const srcKey = this.draggingNodeId
@@ -1146,7 +1162,12 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
       this.#paintChecks()
       return
     }
-    this.#setCheckedKeys([...this.getCheckedKeys(false), nodeData[this.nodeKey]], !!obj.checked, nodeId)
+    // 只翻转被点的这一项：Cascade 的子孙扩散、祖先解链与半选重算都在
+    // #applyToggle / #reconcileCheckedKeys 内完成。
+    // 此前这里把「当前全部已勾选键 + 本节点」整包丢进 #setCheckedKeys(keys, false)，
+    // 取消一个叶子会连带取消整棵树里所有已勾选项（同分支的兄弟叶子也会掉选）。
+    this.#applyToggle([nodeData[this.nodeKey]], !!obj.checked, true)
+    this.refreshRenderSeed = Math.random()
     const data = this.renderList[parseInt(nodeEl.dataset.rowIndex!)]
     this.emit('check', { node: nodeEl, data, checked: !!obj.checked, checkedKeys: this.getCheckedKeys(false) })
   }
@@ -1218,6 +1239,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     }
   }
   onDragbarEnter(e: DragEvent, t: HTMLElement) {
+    if (this.noInternalDrop || this.hasAttribute('no-internal-drop')) return
     e.preventDefault()
     e.stopPropagation()
     if (e.dataTransfer)
@@ -1234,6 +1256,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     }
   }
   onDragEnter(e: DragEvent) {
+    // 只拖出模式：不响应树内 dragenter，落点条与 dragover 高亮都不出现
+    if (this.noInternalDrop || this.hasAttribute('no-internal-drop')) return
     e.preventDefault()
     e.stopPropagation()
 
@@ -1539,12 +1563,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     }
     if (reconcile) this.#reconcileCheckedKeys(this.getCheckedKeys(false))
     else this.#paintChecks()
-  }
-  #setCheckedKeys(keys: Array<string | number>, checked: boolean, toggleKey?: string) {
-    this.#applyToggle(keys, checked, false)
-    if (toggleKey) this.#applyToggle([this.#nodeByKey[toggleKey][this.nodeKey]], checked, false)
-    this.#reconcileCheckedKeys(this.getCheckedKeys(false))
-    this.refreshRenderSeed = Math.random()
   }
   setCheckedKeys(keys: Array<string | number>) {
     this.#reconcileCheckedKeys(keys)

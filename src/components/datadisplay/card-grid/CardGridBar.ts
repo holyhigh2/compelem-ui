@@ -109,7 +109,7 @@ export class CardGridBar extends BarActions {
         <ce-button ${show(this.showControlField)} appearance="${!this.isAllChecked ? 'pale' : 'subtle'}" .icon="${EyeClosed}" size="${this.size}" color="${!this.isAllChecked ? 'info' : 'var(--ce-color-text-secondary)'}" @click="${this.openField}">隐藏字段</ce-button>
         <ce-button ${show(this.showControlFilter && !isEmpty(this.filterableFields))} appearance="${this.filterList.length > 0 ? 'pale' : 'subtle'}" .icon="${FilterListLight}" size="${this.size}" color="${this.filterList.length > 0 ? 'info' : 'var(--ce-color-text-secondary)'}" @click="${this.openFilter}">筛选</ce-button>
         <ce-button ${show(this.showControlSort && !isEmpty(this.sortableFields))} .appearance="${this.sortList.length > 0 ? 'pale' : 'subtle'}" .icon="${Sort}" size="${this.size}" .color="${this.sortList.length > 0 ? 'info' : 'var(--ce-color-text-secondary)'}"  @click="${this.openSort}">
-          <span ${show(this.sortList.length > 0)} style="margin-right:var(--ce-spacing-sm);">${this.sortList.length}</span> 排序
+          <span ${show(this.sortList.length > 0)} style="margin-right: var(--ce-spacing-sm);">${this.sortList.length}</span> 排序
         </ce-button>
         <ce-button ${show(this.showControlAppearance)} appearance="subtle" .icon="${BrushBroad}" size="${this.size}" @click="${this.openAppearance}" ${tooltip({ content: '外观', placement: 'top' })}></ce-button>
       </span>
@@ -117,20 +117,20 @@ export class CardGridBar extends BarActions {
 
     <!-- 外观面板 -->
     <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="ce-card-grid-appearance-panel" waiguan>
-      <ce-card class="config-card" style="min-width: 14rem;padding: var(--ce-spacing-sm);" ref="${this.appearancePane}" >
-        <ce-list gap=".2rem" style="min-width: 10rem;padding: var(--ce-spacing-xs)">
+      <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);padding: var(--ce-spacing-sm);" ref="${this.appearancePane}" >
+        <ce-list gap=".2rem" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)">
           <ce-list-header space="compact">
             外观设置
           </ce-list-header>
-          <ce-list-item ripple="false" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item ripple="false" style="padding-inline: var(--ce-spacing-md)">
             显示风格
             <ce-toggle slot="append" size="md" activeText="紧凑" inactiveText="宽松" style="color: var(--ce-color-primary);--ce-toggle-track-font-size:var(--ce-font-md)" ${model(this.showCompact)}></ce-toggle>
           </ce-list-item>
-          <ce-list-item ripple="false" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item ripple="false" style="padding-inline: var(--ce-spacing-md)">
             显示字段名
             <ce-toggle slot="append" size="sm" style="color: var(--ce-color-primary)" ${model(this.showLabel)}></ce-toggle>
           </ce-list-item>
-          <ce-list-item ripple="false" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item ripple="false" style="padding-inline: var(--ce-spacing-md)">
             字段间距
             <ce-toggle slot="append" size="sm" style="color: var(--ce-color-primary)" ${model(this.showLabelMargin)}></ce-toggle>
           </ce-list-item>
@@ -138,7 +138,7 @@ export class CardGridBar extends BarActions {
           <ce-list-header space="compact">
             卡片标题
           </ce-list-header>
-          <ce-list-item ripple="false" style="padding-inline:var(--ce-spacing-md)">
+          <ce-list-item ripple="false" style="padding-inline: var(--ce-spacing-md)">
             <ce-select .data="${map(this.allFields, f => ({ value: f.prop, label: f.label }))}" ${model(this.titleField)}></ce-select>
           </ce-list-item>
         </ce-list>
@@ -148,16 +148,16 @@ export class CardGridBar extends BarActions {
         <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="field-panel">
             <div>
             ${ifTrue(this.overlayInitedList.includes('field-panel'), () => h`
-            <ce-card class="config-card" style="min-width: 14rem;max-width: 18rem;padding: var(--ce-spacing-sm);height:18rem;overflow: hidden;resize: both;max-height: 50vh;" ref="${this.fieldPane}" >
-            <header style="display: flex;justify-content: space-between;align-items: center;margin-bottom:var(--ce-spacing-sm)">
+            <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);max-width: calc(var(--ce-space-16) * 4.5);padding: var(--ce-spacing-sm);height: calc(var(--ce-space-16) * 4.5);overflow: hidden;resize: both;max-height: 50vh;" ref="${this.fieldPane}" >
+            <header style="display: flex;justify-content: space-between;align-items: center;margin-bottom: var(--ce-spacing-sm)">
                 <div style="color: var(--ce-color-text-desc);">字段设置</div>
                 <ce-toggle size="sm" style="color: var(--ce-color-primary);--ce-toggle-track-font-size:var(--ce-font-md)" active-text="隐藏全部" inactive-text="显示全部" .value="${this.isAllChecked}" @change="${this.toggleAllField}"></ce-toggle>
             </header>
             <div style="overflow:hidden;flex:1;">
-                <ce-scroller style="display: block;height:100%" show-track="false">
-                <ce-list gap=".2rem" style="min-width: 10rem;padding: var(--ce-spacing-xs);">
+                <ce-scroller style="display: block;height: 100%" show-track="false">
+                <ce-list gap=".2rem" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs);">
                     ${forEach(this.allFields, f => f.prop, f => h`
-                    <ce-list-item ripple="false" appearance="pale" style="padding-inline:0" ?unmovable="${!f.movable}">
+                    <ce-list-item ripple="false" appearance="pale" style="padding-inline: 0" ?unmovable="${!f.movable}">
                     <ce-icon .svg="${Drag}" color="Gainsboro" size="xs" ${styles(['cursor:move;padding-right:var(--ce-spacing-md);', { visibility: f.movable ? 'visible' : 'hidden' }])}></ce-icon>
                     <span style="overflow: hidden;text-overflow: ellipsis;">${f.name}</span>
                     <ce-toggle slot="append" ${show(f.hidable)} ?disabled="${!f.hidable}" 
@@ -178,19 +178,19 @@ export class CardGridBar extends BarActions {
         <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="sort-panel">
             <div>
             ${ifTrue(this.overlayInitedList.includes('sort-panel'), () => h`
-            <ce-card class="config-card" style="padding: var(--ce-spacing-sm);resize: both;max-height: 50vh;min-width: 14rem;max-width: 16rem;" ref="${this.sortPane}" >
-            <ce-list gap=".2rem" style="min-width: 10rem;padding: var(--ce-spacing-xs)">
+            <ce-card class="config-card" style="padding: var(--ce-spacing-sm);resize: both;max-height: 50vh;min-width: calc(var(--ce-space-16) * 3.5);max-width: calc(var(--ce-space-16) * 4);" ref="${this.sortPane}" >
+            <ce-list gap=".2rem" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)">
                 <ce-list-header space="compact">
                 排序设置
                 <ce-button appearance="text" color="red" size="sm" style="padding: 0;float: right;" ripple="false" @click="${this.cancelSort}">取消</ce-button>
                 </ce-list-header>
                 ${forEach(this.sortList, (s, i) => i, (s) => h`
-                <ce-list-item ripple="false" style="padding-inline:var(--ce-spacing-md)">
+                <ce-list-item ripple="false" style="padding-inline: var(--ce-spacing-md)">
                     <div style="display:flex;width: 100%;justify-content: space-between;">
                     <span style="text-overflow: ellipsis;overflow: hidden;line-height: 1.5;">
                         ${this.sortList.indexOf(s) + 1}.&nbsp;${s.name} &nbsp;&nbsp;
                     </span>
-                    <ce-toggle .value="${s.sort === SortType.Asc}" data-prop="${s.prop}" active-value="asc" inactive-value="desc" size="sm" style="color: var(--ce-color-primary);width: 3.75rem;" @change="${this.toggleSortType}">
+                    <ce-toggle .value="${s.sort === SortType.Asc}" data-prop="${s.prop}" active-value="asc" inactive-value="desc" size="sm" style="color: var(--ce-color-primary);width: var(--ce-space-16);" @change="${this.toggleSortType}">
                         <ce-icon slot="active" .svg="${SortUp}" size="lg" style="color: #fff;"></ce-icon>
                         <ce-icon slot="inactive" .svg="${SortDown}" size="lg" style="color: var(--ce-color-text-desc);"></ce-icon>
                     </ce-toggle>
@@ -207,10 +207,10 @@ export class CardGridBar extends BarActions {
         <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="sort-field-panel">
             <div>
             ${ifTrue(this.overlayInitedList.includes('sort-field-panel'), () => h`
-            <ce-card class="config-card" style="min-width: 14rem;padding: var(--ce-spacing-sm);" >
-            <div style="height: 13rem;overflow:hidden">
-                <ce-scroller style="display: block;height:100%" show-track="false">
-                <ce-list gap=".2rem" selectable multiple style="min-width: 10rem;padding: var(--ce-spacing-xs);" @select="${this.addSortField}">
+            <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);padding: var(--ce-spacing-sm);" >
+            <div style="height: calc(var(--ce-space-16) * 3.25);overflow:hidden">
+                <ce-scroller style="display: block;height: 100%" show-track="false">
+                <ce-list gap=".2rem" selectable multiple style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs);" @select="${this.addSortField}">
                     ${forEach(this.sortableFields, f => f.value, f => h`
                     <ce-list-item ripple="false" ?active="${this.sortList.some(x => x.prop == f.value)}" hoverable appearance="pale" value="${f.value}">
                     <span style="text-overflow: ellipsis;overflow: hidden;">${f.label}</span>
@@ -228,16 +228,16 @@ export class CardGridBar extends BarActions {
         <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="filter-panel">
             <div>
             ${ifTrue(this.overlayInitedList.includes('filter-panel'), () => h`
-            <ce-card class="config-card" style="overflow: hidden;height:18rem;resize: both;max-height: 50vh;min-width: 14rem;padding: var(--ce-spacing-sm);" ref="${this.filterPane}" >
-                <header style="display: flex;justify-content: space-between;align-items: center;margin-bottom:var(--ce-spacing-sm)">
+            <ce-card class="config-card" style="overflow: hidden;height: calc(var(--ce-space-16) * 4.5);resize: both;max-height: 50vh;min-width: calc(var(--ce-space-16) * 3.5);padding: var(--ce-spacing-sm);" ref="${this.filterPane}" >
+                <header style="display: flex;justify-content: space-between;align-items: center;margin-bottom: var(--ce-spacing-sm)">
                 <div style="color: var(--ce-color-text-desc);">筛选设置</div>
                 <ce-button appearance="text" color="red" size="sm" style="padding: 0;float: right;" ripple="false" @click="${this.cancelFilter}">取消</ce-button>
                 </header>
                 <div style="overflow:hidden;flex:1;">
-                <ce-scroller style="display: block;height:100%" show-track="false">
-                <ce-list selectable gap=".2rem" style="min-width: 10rem;padding: var(--ce-spacing-xs)" @select="${this.openFilterPane}">
+                <ce-scroller style="display: block;height: 100%" show-track="false">
+                <ce-list selectable gap=".2rem" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)" @select="${this.openFilterPane}">
                     ${forEach(this.filterableFields, (s, i) => i, (s, i) => h`
-                    <ce-list-item ripple="false" value="${s.value}" data-type="${s.dataType}" hoverable style="padding-inline:var(--ce-spacing-md)">
+                    <ce-list-item ripple="false" value="${s.value}" data-type="${s.dataType}" hoverable style="padding-inline: var(--ce-spacing-md)">
                         <span style="overflow: hidden;text-overflow: ellipsis;">${s.label}</span> &nbsp;&nbsp; <span style="pointer-events:none;font-size:var(--ce-font-sm);color: var(--ce-color-text-desc);overflow: hidden;text-overflow: ellipsis;">${this.filterList.find(x => x.prop == s.value)?.search}</span>
                         <ce-icon slot="append" .svg="${CaretRight}" style="color: var(--ce-color-text);"></ce-icon>
                     </ce-list-item>

@@ -28,7 +28,7 @@
   height: var(--ce-card-height, 100%);
   position: relative;
   border-radius: inherit;
-  transition: box-shadow 0.3s, border-width 0.3s, opacity 0.3s;
+  transition: box-shadow var(--ce-motion-duration-slow), border-width var(--ce-motion-duration-slow), opacity var(--ce-motion-duration-slow);
   z-index: 1;
 
   // 图上文字：背景图与主题前景色无关，必须走图上专用字色，否则浅色主题下深灰字
@@ -61,7 +61,7 @@
       font-weight: 400;
       line-height: 1.5;
       margin: var(--ce-card-subtitle-gap, 0) 0 0;
-      padding-bottom: var(--ce-card-subtitle-padding-bottom, .25rem);
+      padding-bottom: var(--ce-card-subtitle-padding-bottom, var(--ce-space-1));
       opacity: var(--ce-card-subtitle-opacity);
     }
   }
@@ -114,7 +114,7 @@
     // 与正文的间距走 --ce-card-gap（与 header 一致），不再挂在 --ce-card-padding 上——
     // 否则 flush 卡片的动作条会与正文粘连
     padding-top: var(--ce-card-gap);
-    gap: .5rem;
+    gap: var(--ce-space-2);
   }
 
 }

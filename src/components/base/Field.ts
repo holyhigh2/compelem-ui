@@ -1,4 +1,4 @@
-import { CompElem, ifElse, prop, tag, Template, h } from "compelem";
+import { CompElem, emits, ifElse, prop, tag, Template, h } from "compelem";
 import { isEmpty } from "myfx";
 import { DataType } from "../../constants";
 
@@ -26,6 +26,7 @@ import { DataType } from "../../constants";
  *
  * @author holyhigh2
  */
+@emits('update:prop', 'update:pattern')
 @tag('ce-field')
 export class Field extends CompElem {
   //////////////////////////////////// props

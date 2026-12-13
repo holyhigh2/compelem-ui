@@ -1,24 +1,29 @@
 @use "../../../css/functions" as fn;
 
-:host {
+// 页签条内部实现（仅 ce-tabs 引用）。
+// 原 ce-nav 的滑块 / 下划线 / 卡片外观迁入此处，只保留 tabs 支持的
+// tab / underlined / card 三种外观；default / pill / navbar 随 ce-nav 一并移除。
+.ce-nav {
   display: block;
   overflow: hidden;
-  --color-slider: #2196f3;
+  // 下划线颜色跟随主色；不再保留旧的写死 #2196f3 默认值
+  --color-slider: var(--ce-color-primary);
   --underline-left: 0;
   --underline-width: 0;
-  --tab-notch-start: 0px;
-  --tab-notch-size: 0px;
-}
+  --tab-notch-start: 0;
+  --tab-notch-size: 0;
+  --nav-item-align: center;
 
-// 首屏就位后再启用过渡，避免加载瞬间出现缺口展开动画
-:host(.tab-notch-ready) .ce-nav.ce-nav-appearance-tab .ce-nav-items::before,
-:host(.tab-notch-ready) .ce-nav.ce-nav-appearance-tab .ce-nav-items::after,
-:host(.tab-notch-ready) .ce-nav.ce-nav-appearance-tab .ce-nav-tab-frame {
-  transition: left 0.2s ease-in-out, width 0.2s ease-in-out,
-    top 0.2s ease-in-out, height 0.2s ease-in-out;
-}
+  // 首屏就位后再启用过渡，避免加载瞬间出现缺口展开动画
+  &.tab-notch-ready.ce-nav-appearance-tab {
+    .ce-nav-items::before,
+    .ce-nav-items::after,
+    .ce-nav-tab-frame {
+      transition: left var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized), width var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized),
+        top var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized), height var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized);
+    }
+  }
 
-.ce-nav {
   .ce-nav-items {
     align-items: center;
     display: flex;
@@ -34,9 +39,9 @@
     //匹配默认插槽
     ::slotted(*) {
       font-weight: 500;
-      font-size: var(--ce-font-sm);
+      // 导航项与正文同档（md 16/14）；与 ce-tabs 的默认档保持一致
+      font-size: var(--ce-font-md);
       line-height: 1.25rem;
-      // padding: 0.5rem 0.75rem;
       cursor: pointer;
       color: fn.color(--ce-color-gray-500-rgb);
       user-select: none;
@@ -51,87 +56,6 @@
   }
 
   &.ce-nav-appearance {
-    &-navbar {
-      .ce-nav-items {
-        align-items: center;
-
-        ::slotted(*) {
-          color: inherit;
-          font-weight: 500;
-          font-size: var(--ce-font-sm);
-          line-height: 1.25rem;
-          padding: 0.5rem 0.75rem;
-          margin-left: 1rem;
-          cursor: pointer;
-          border-radius: var(--ce-round-control);
-          white-space: nowrap;
-          text-align: left;
-          user-select: none;
-        }
-
-        ::slotted(:not(.active):hover) {
-          background-color: var(--ce-navbar-item-hover-bg, var(--hover-bg-color, rgb(255 255 255 / 0.1)));
-          box-shadow: var(--ce-navbar-item-hover-shadow, none);
-        }
-
-        ::slotted(.active) {
-          color: var(--ce-navbar-item-active-color, var(--ce-color-primary)) !important;
-          font-weight: 600;
-          box-shadow: var(--ce-navbar-item-active-shadow, none);
-        }
-      }
-
-      &.ce-navbar-nav-pill .ce-nav-items ::slotted(.active) {
-        background-color: var(--ce-navbar-item-active-bg, transparent);
-        border-radius: var(--ce-navbar-item-active-radius, var(--ce-round-pill));
-      }
-
-      &.ce-navbar-nav-block .ce-nav-items ::slotted(.active) {
-        background-color: var(--ce-navbar-item-active-bg, transparent);
-      }
-
-      &.ce-navbar-nav-border {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        height: auto;
-
-        .ce-nav-container {
-          display: flex;
-          flex: 1;
-          flex-direction: column;
-          height: auto;
-        }
-
-        .ce-nav-items {
-          flex: 1;
-          align-items: stretch;
-          height: auto;
-        }
-
-        .ce-nav-items ::slotted(*) {
-          height: auto;
-          display: grid;
-          align-items: center;
-          border-radius: 0 !important;
-        }
-      }
-    }
-
-    &-default {
-      ::slotted(.active) {
-        // background-color: fn.color(--ce-color-blue-50-rgb);
-        color: var(--color-nav, var(--ce-color-primary));
-        font-weight: 600;
-        border-radius: var(--ce-round-control);
-      }
-
-      ::slotted(:not([unhoverable]):hover) {
-        background-color: var(--ce-color-bg-secondary);
-        border-radius: var(--ce-round-control);
-      }
-    }
-
     &-tab {
       .ce-nav-items {
         position: relative;
@@ -174,15 +98,15 @@
           // ::after 下划线为绝对定位，须以导航项自身为包含块
           position: relative;
           border-radius: 0 !important;
-          transition: color 0.2s ease-out;
+          transition: color var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
 
           &::after {
             position: absolute;
             content: "";
             background-color: var(--color-slider);
-            transition: width 0.2s ease-in-out, height 0.2s ease-in-out,
-              right 0.2s ease-in-out, top 0.2s ease-in-out,
-              left 0.2s ease-in-out;
+            transition: width var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized), height var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized),
+              right var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized), top var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized),
+              left var(--ce-motion-duration-base) var(--ce-motion-ease-emphasized);
           }
         }
 
@@ -196,38 +120,6 @@
       }
     }
 
-    &-pill {
-      .ce-nav-items {
-        column-gap: var(--ce-spacing-sm);
-        ::slotted(*) {
-          overflow: hidden;
-          border-radius: var(--ce-round-pill);
-          background-color: var(--ce-color-bg-secondary);
-          // opacity: 0.4;
-          transition: all 0.3s;
-        }
-
-        ::slotted(.active) {
-          color: var(--color-nav, var(--ce-color-primary));
-          &::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0.1;
-            background-color: var(--color-slider);
-            border-radius: var(--ce-round-pill);
-          }
-        }
-
-        ::slotted(:hover) {
-          background-color: var(--ce-color-border-secondary);
-        }
-      }
-    }
-
     &-card {
       .ce-nav-items {
         column-gap: var(--ce-spacing-xs);
@@ -235,7 +127,7 @@
           overflow: hidden;
           border: 1px solid fn.color(--ce-color-border-secondary-rgb);
           background: var(--ce-color-bg);
-          transition: all 0.3s;
+          transition: all var(--ce-motion-duration-slow);
         }
 
         ::slotted(.active) {
@@ -267,21 +159,6 @@
           ::slotted(.active) {
             border-bottom: none;
           }
-          ::slotted(.is-active.to-left) {
-            &::after {
-              left: 0 !important;
-              width: 100% !important;
-            }
-          }
-          ::slotted(.is-active.to-right) {
-            &::after {
-              width: 100% !important;
-            }
-          }
-
-          ::slotted(:not(.active):hover) {
-            // border-bottom: 2px solid fn.color(--ce-color-gray-300-rgb) !important;
-          }
         }
         &.ce-nav-reversed {
           .ce-nav-container {
@@ -292,16 +169,11 @@
 
             ::slotted(*) {
               border-top: 2px solid transparent !important;
-              transition: border-top 0.3s;
+              transition: border-top var(--ce-motion-duration-slow);
               &::after {
                 top: 0;
                 bottom: auto;
               }
-            }
-
-            ::slotted(:not(.active):hover) {
-              // border-bottom: none !important;
-              // border-top: 2px solid fn.color(--ce-color-gray-300-rgb) !important;
             }
           }
         }
@@ -375,6 +247,7 @@
       }
     }
   }
+
   &.is-vertical {
     .ce-nav-items {
       display: block;
@@ -385,14 +258,6 @@
     }
 
     &.ce-nav-appearance {
-      &-default {
-        padding: 0.5rem 0rem;
-
-        // 不要给 slotted 项钉 margin-left: 0 !important —— 会误杀宿主自己的
-        //    合法横向 margin（如 margin:auto 定宽图标项的居中）。需要顶格的宿主
-        //    自己控制 margin 即可，库不必强干预。
-      }
-
       &-tab {
         .ce-nav-items {
           &::before {
@@ -464,11 +329,9 @@
       &-underlined {
         .ce-nav-items {
           ::slotted(*) {
-            // border: 0 !important;
-            // border-right: 2px solid transparent !important;
             &::after {
               top: var(--underline-left);
-              right: 0px;
+              right: 0;
               width: 1px;
               height: var(--underline-width);
             }
@@ -476,19 +339,6 @@
 
           ::slotted(.active) {
             border: 0 !important;
-            // border-right: 2px solid fn.color(--ce-color) !important;
-          }
-
-          ::slotted(.is-active.to-left) {
-            &::after {
-              top: 0 !important;
-              height: 100% !important;
-            }
-          }
-          ::slotted(.is-active.to-right) {
-            &::after {
-              height: 100% !important;
-            }
           }
         }
         &.ce-nav-reversed {
@@ -503,11 +353,5 @@
         }
       }
     }
-  }
-
-  &.is-vertical.ce-nav-appearance-underlined .ce-nav-items ::slotted(*),
-  &.is-vertical.ce-nav-appearance-pill .ce-nav-items ::slotted(*),
-  &.is-vertical.ce-nav-appearance-tab .ce-nav-items ::slotted(*) {
-    min-width: var(--nav-item-min-width);
   }
 }

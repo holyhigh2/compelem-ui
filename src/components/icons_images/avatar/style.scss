@@ -3,7 +3,7 @@
   display: inline-block;
   overflow: hidden;
   border-radius: var(--ce-round-circle);
-  transition: margin 0.3s;
+  transition: margin var(--ce-motion-duration-slow);
 }
 
 :host(ce-avatar[size="xs"]) {
@@ -48,10 +48,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--ce-color-on-primary);
   font-weight: 500;
   overflow: hidden;
-  transition: all 0.3s;
+  transition: all var(--ce-motion-duration-slow);
 
   .ce-avatar-default {
     background-color: var(--ce-color-bg-secondary);
@@ -84,12 +84,12 @@
   }
 
   ::slotted(ce-avatar:first-child) {
-    margin-left: 0rem !important;
+    margin-left: 0 !important;
   }
 
   &.is-stack-top {
     ::slotted(ce-avatar) {
-      box-shadow: 0 0 0 2px #fffffffa;
+      box-shadow: 0 0 0 2px var(--ce-color-gray-50);
     }
   }
 
@@ -97,23 +97,28 @@
     transform: scaleX(-1);
 
     ::slotted(ce-avatar) {
-      box-shadow: 0 0 0 2px #fffffffa;
+      box-shadow: 0 0 0 2px var(--ce-color-gray-50);
       transform: scaleX(-1);
     }
   }
 
   ::slotted(ce-avatar) {
     margin-left: var(--ce-avatar-group-gap);
-    transition: margin 0.3s, opacity 0.3s, transform .3s;
+    transition: margin var(--ce-motion-duration-slow), opacity var(--ce-motion-duration-slow), transform var(--ce-motion-duration-slow);
     transform: scale(1);
   }
 
 }
 
 // --- max 截断 ---
+// 折叠掉的头像必须同时丢掉布局宽度：transform: scale(0) 只影响绘制，
+// 元素仍占 2rem 宽，徽标会被推到很远的地方，视觉上像「组内空了一段」。
 .ce-avatar-group.is-truncated ::slotted(ce-avatar.overflow-hidden) {
   opacity: 0;
   transform: scale(0);
+  width: 0 !important;
+  min-width: 0;
+  margin-left: 0 !important;
 }
 
 // --- badge（与 avatar 样式一致）---
@@ -124,12 +129,12 @@
   // justify-content: center;
   border-radius: var(--ce-round-circle);
   // background-color: rgb(var(--color));
-  // color: #fff;
+  // color: var(--ce-color-bg-rgb);
   font-weight: 500;
   overflow: hidden;
   flex-shrink: 0;
   margin-left: var(--ce-avatar-group-gap);
-  // transition: margin 0.3s, opacity 0.3s;
+  // transition: margin var(--ce-motion-duration-slow), opacity var(--ce-motion-duration-slow);
 }
 
 // --- expandable hover：纯 CSS 切换 ---

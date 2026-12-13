@@ -3,7 +3,7 @@
 }
 
 .ce-command-palette-pane {
-  background: var(--ce-color-bg, #fff);
+  background: var(--ce-color-bg, var(--ce-color-bg));
   overflow: hidden;
   border-radius: var(--ce-round-lg);
   border: 1px solid var(--ce-color-border-secondary);
@@ -32,7 +32,7 @@
   }
   > footer {
     border-top: thin solid var(--ce-color-border-tertiary);
-    min-height: 2rem;
+    min-height: var(--ce-space-8);
     display: flex;
     align-items: center;
     padding-inline: var(--ce-spacing-md);

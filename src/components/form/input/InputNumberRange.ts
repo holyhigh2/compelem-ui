@@ -24,7 +24,7 @@ import { inputStyleSheet } from "./styleSheets";
  *
  * @author holyhigh2
  */
-@emits('input', 'change', 'clear')
+@emits('input', 'change', 'clear', 'update:value')
 @tag("ce-input-number-range")
 export class InputNumberRange extends RangeInput {
 

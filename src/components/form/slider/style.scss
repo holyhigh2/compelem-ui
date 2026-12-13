@@ -7,7 +7,7 @@
 .ce-form-slider {
   position: relative;
   display: grid;
-  margin-inline: 0.5rem;
+  margin-inline: var(--ce-space-2);
   grid-template-areas:
     "prepend control append"
     "a bottomtip b";
@@ -25,7 +25,7 @@
 
     .ce-form-slider-control {
       height: 100%;
-      min-height: 8rem;
+      min-height: calc(var(--ce-space-16) * 2);
       justify-content: center;
     }
     /* 轨道竖起来：宽取 trackSize（render 内联），高撑满 control */
@@ -61,7 +61,7 @@
       height: 100%;
       .ce-form-slider-mark {
         left: 0;
-        padding-inline-start: 0.5rem;
+        padding-inline-start: var(--ce-space-2);
         transform: translateY(50%);
       }
       .ce-form-slider-mark[data-perc] {
@@ -97,7 +97,7 @@
     grid-area: control;
     display: flex;
     align-items: center;
-    min-height: 1rem;
+    min-height: var(--ce-space-4);
     &:hover {
       .ce-form-slider-thumb {
         box-shadow: 1px 4px 2px -2px rgba(0, 0, 0, 0.3),
@@ -129,7 +129,7 @@
     transform: translateY(-50%);
     width: 100%;
     background-color: fn.color(--ce-color-border-rgb, 0.5);
-    transition: all 0.2s ease;
+    transition: all var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
   }
   .ce-form-slider-track-filled {
     position: absolute;
@@ -138,14 +138,14 @@
     transform: translateY(-50%);
     height: 180%;
     background-color: currentColor;
-    transition: background-color 0.2s ease;
+    transition: background-color var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
   }
   .ce-form-slider-thumb {
     position: relative;
     transform: translateX(-50%);
     background-color: currentColor;
-    transition: background-color 0.3s ease, box-shadow 0.3s, border-radius 0.3s,
-      width 0.3s, height 0.3s;
+    transition: background-color var(--ce-motion-duration-slow) var(--ce-motion-ease-standard), box-shadow var(--ce-motion-duration-slow), border-radius var(--ce-motion-duration-slow),
+      width var(--ce-motion-duration-slow), height var(--ce-motion-duration-slow);
     box-shadow: 0 3px 1px -2px rgba(0, 0, 0, 0.2),
       0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12);
   }
@@ -154,7 +154,7 @@
     grid-area: bottomtip;
     position: relative;
     display: flex;
-    // min-height: 1.5rem;
+    // min-height: var(--ce-space-6);
     .ce-form-slider-mark {
       position: absolute;
       font-size: var(--ce-font-sm);

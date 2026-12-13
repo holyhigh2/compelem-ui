@@ -39,6 +39,7 @@ export { Link } from "./components/link/Link";
 export { ContextMenu } from "./components/nav/contextmenu/ContextMenu";
 export { Dropdown } from "./components/nav/dropdown/Dropdown";
 export { Menu } from "./components/nav/menu/Menu";
+export { MenuSlotItem } from "./components/nav/menu/MenuItem";
 
 export { Badge } from "./components/feedback/badge/Badge";
 export { Empty } from "./components/feedback/empty/Empty";
@@ -48,6 +49,13 @@ export { Message } from "./components/feedback/message/Message";
 export { Notification } from "./components/feedback/notification/Notification";
 export { ProgressCircular } from "./components/feedback/progress/ProgressCircular";
 export { ProgressLinear } from "./components/feedback/progress/ProgressLinear";
+export {
+  type ProgressSegment,
+  type ProgressSegmentSlice,
+  describeSegments,
+  normalizeSegments,
+  resolveSegmentColor,
+} from "./components/feedback/progress/segments";
 export { Rate } from "./components/feedback/rate/Rate";
 export { Result } from "./components/feedback/result/Result";
 export { SkeletonLoader } from "./components/feedback/skeleton/SkeletonLoader";
@@ -90,12 +98,8 @@ export { Col } from "./components/layout/grid/Col";
 export { Grid } from "./components/layout/grid/Grid";
 export { Row } from "./components/layout/grid/Row";
 
-export { Accordion } from "./components/nav/accordion/Accordion";
-export { AccordionItem } from "./components/nav/accordion/AccordionItem";
 export { CommandPalette } from "./components/nav/commandpalette/CommandPalette";
 export { CommandPaletteContent } from "./components/nav/commandpalette/CommandPaletteContent";
-export { Nav } from "./components/nav/nav/Nav";
-export { Navbar } from "./components/nav/navbar/Navbar";
 export { Pagination } from "./components/nav/pagination/Pagination";
 export { Breadcrumb, type BreadcrumbItem } from "./components/nav/breadcrumb/Breadcrumb";
 export { Steps, type StepStatus, type StepsItem } from "./components/nav/steps/Steps";

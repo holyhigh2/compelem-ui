@@ -1,8 +1,8 @@
-
 import { TipPlacement } from "@/constants";
-import { classes, CompElem, css, csscope, Csscope, h, ifTrue, prop, state, styles, tag, Template, watch } from "compelem";
+import { bind, classes, CompElem, css, csscope, Csscope, forEach, h, ifTrue, prop, state, styles, tag, Template, watch } from "compelem";
 import { lowerCase } from "myfx";
 import { ColorHelper } from "../../../utils/color";
+import { describeSegments, normalizeSegments, segmentRadius, type ProgressSegment, type ProgressSegmentSlice } from "./segments";
 import style from "./style.scss?tmpl";
 
 /**
@@ -17,6 +17,8 @@ import style from "./style.scss?tmpl";
  *  color {string} 进度条颜色，默认 currentColor
  *  bgColor {string} 进度条轨道背景色，默认 currentColor 10% 透明度
  *  striped {boolean} 斜纹效果(动画)，默认false
+ *  segments {array} 分段数据，每项支持 value/color/label；设置后按段渲染并忽略 value，各段独立圆角、段间留缝隙
+ *  total {number} 分段总量(分母)，默认0表示取各段之和；合计不足时余量留空轨道
  *  tipPlacement {string} 提示内容位置start/insidestart/center/insideend/end，默认end
  * @slots
  *  - 提示内容
@@ -36,6 +38,8 @@ export class ProgressLinear extends CompElem {
   @prop alternate = false
   @prop hideTrack = false
   @prop striped = false
+  @prop({ type: Array }) segments: ProgressSegment[] = []
+  @prop({ type: Number }) total = 0
   @prop tipPlacement = TipPlacement.End
   @prop({ type: Number }) value = 0
   @state __innerValue = 0;
@@ -73,6 +77,25 @@ export class ProgressLinear extends CompElem {
   }
 
   /////////////////////////////////// computed
+  /** 归一化后的分段；indeterminate 下的"总量未知"没有构成可言，直接为空 */
+  get __slices(): ProgressSegmentSlice[] {
+    return this.indeterminate ? [] : normalizeSegments(this.segments, this.total)
+  }
+  get __segmented() {
+    return this.__slices.length > 0
+  }
+  get __tipAtStart() {
+    return this.tipPlacement == TipPlacement.Start
+  }
+  /** 分段模式下 center/inside* 的压字会横跨多个色块而不可读，统一回落到 end */
+  get __tipInline() {
+    return !this.__segmented && (this.tipPlacement == TipPlacement.Center
+      || this.tipPlacement == TipPlacement.InsideStart
+      || this.tipPlacement == TipPlacement.InsideEnd)
+  }
+  get __tipAtEnd() {
+    return !this.__tipAtStart && !this.__tipInline
+  }
 
   //////////////////////////////////// lifecycles
 
@@ -80,10 +103,11 @@ export class ProgressLinear extends CompElem {
     return h`
     <div class="ce-progress-linear" ${classes({
       "ce-progress-indeterminate": this.indeterminate,
-      "is-active": this.active
+      "is-active": this.active,
+      "is-segmented": this.__segmented
     })}>
-      ${ifTrue(this.tipPlacement == TipPlacement.Start, () => h`<slot></slot>`)}
-      <div class="ce-progress-bar" ${styles({
+      ${ifTrue(this.__tipAtStart, () => h`<slot></slot>`)}
+      <div class="ce-progress-bar" ${bind(this.__segmented ? { role: 'img', 'aria-label': describeSegments(this.__slices) } : {})} ${styles({
       height: this.height + 'px',
       'border-radius': this.rounded ? 'var(--ce-round-pill)' : ''
     })}>
@@ -92,16 +116,33 @@ export class ProgressLinear extends CompElem {
       'background': this.hideTrack ? 'none' : this.bgColor ?? 'currentColor'
     })}>
         </div>
+        ${ifTrue(!this.__segmented, () => h`
         <div class="ce-progress-thumb" ${classes({ 'is-striped': this.striped })} ${styles({
       'width': this.__innerValue + '%',
       'border-radius': this.rounded ? 'var(--ce-round-pill)' : ''
     })}>
         </div>
+        `)}
+        ${ifTrue(this.__segmented, () => h`
+        ${forEach(this.__slices, slice => slice.index, (slice, _key, index) => h`
+        <div class="ce-progress-thumb is-segment" ${classes({ 'is-striped': this.striped })} ${styles({
+      'inset-inline-start': slice.start + '%',
+      // 缝隙直接扣在宽度上：padding + content-box 会把色块右缘裁成直角，
+      // 每段都要圆角时只能靠收缩宽度让位，圆角才不会被裁掉
+      'width': index < this.__slices.length - 1
+        ? `calc(${slice.percent}% - var(--progress-segment-gap))`
+        : slice.percent + '%',
+      'background-color': slice.color,
+      'border-radius': segmentRadius(this.rounded)
+    })}>
+        </div>
+        `)}
+        `)}
         <div class="ce-progress-content" ${classes({ ['align-' + lowerCase(this.tipPlacement)]: true })}>
-          ${ifTrue(this.tipPlacement == TipPlacement.Center || this.tipPlacement == TipPlacement.InsideStart || this.tipPlacement == TipPlacement.InsideEnd, () => h`<slot></slot>`)}
+          ${ifTrue(this.__tipInline, () => h`<slot></slot>`)}
         </div>
       </div>
-      ${ifTrue(this.tipPlacement == TipPlacement.End, () => h`<slot></slot>`)}
+      ${ifTrue(this.__tipAtEnd, () => h`<slot></slot>`)}
     </div>
     `;
   }

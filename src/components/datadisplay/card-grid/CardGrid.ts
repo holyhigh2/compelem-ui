@@ -219,7 +219,7 @@ export class CardGrid extends FieldContainer(CompElem) {
             `)}
           </div>
           
-            <div ${show(this.loading)} style="text-align: center;margin-block: 1rem;">
+            <div ${show(this.loading)} style="text-align: center;margin-block: var(--ce-space-4);">
               <ce-progress-linear indeterminate striped color="gray" style="width: 30%;display: inline-block;"></ce-progress-linear>
             </div>
         </ce-scroller>

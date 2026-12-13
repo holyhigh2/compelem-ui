@@ -366,7 +366,7 @@ export class Editable extends Table {
 
     if (this.showRowIndicator) {
       this.snWidthDetector = document.createElement('div')
-      this.snWidthDetector.style.cssText = 'position:absolute;left:-100px;top:-100px;visibility: hidden;overflow:hidden;padding-inline:.5rem;width:' + this.rowIndicatorWidth + 'px'
+      this.snWidthDetector.style.cssText = 'position:absolute;left:-100px;top:-100px;visibility: hidden;overflow:hidden;padding-inline: var(--ce-space-2);width:' + this.rowIndicatorWidth + 'px'
       this.renderRoot!.appendChild(this.snWidthDetector)
 
       if (this.trackIndicator) {
@@ -1844,10 +1844,10 @@ export class Editable extends Table {
   closeCopy() {
   }
   insertAbove() {
-    return `在上方插入<input type="text" value="${this.defaultInsertSize}" style="width: 2rem;margin:0 .1rem" onclick="event.stopPropagation()" maxlength="4" onkeydown="event.stopPropagation()"/>行`;
+    return `在上方插入<input type="text" value="${this.defaultInsertSize}" style="width: var(--ce-space-8);margin: 0 var(--ce-space-0-5);font-family:inherit;font-size:inherit" onclick="event.stopPropagation()" maxlength="4" onkeydown="event.stopPropagation()"/>行`;
   }
   insertUnder() {
-    return `在下方插入<input type="text" value="${this.defaultInsertSize}" style="width: 2rem;margin:0 .1rem" onclick="event.stopPropagation()" maxlength="4" onkeydown="event.stopPropagation()"/>行`;
+    return `在下方插入<input type="text" value="${this.defaultInsertSize}" style="width: var(--ce-space-8);margin: 0 var(--ce-space-0-5);font-family:inherit;font-size:inherit" onclick="event.stopPropagation()" maxlength="4" onkeydown="event.stopPropagation()"/>行`;
   }
   doCopy(withHeader?: boolean) {
     if (!get(this.editOption, 'copyable', true)) {

@@ -23,7 +23,7 @@
 }
 
 // 窄屏统一降为单列：详情页在手机上必须可读，跨列由 grid 自动收敛
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .ce-descriptions__body {
     grid-template-columns: minmax(0, 1fr);
   }

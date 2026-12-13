@@ -165,6 +165,23 @@ export class AppearanceElem extends CompElem implements ILoadable, IColorable, I
         this.style.setProperty('--ce-control-font-size', tokens.font)
         this.style.setProperty('--ce-control-height', tokens.height)
     }
+
+    /**
+     * 禁用衰减。
+     *
+     * 为什么不写在 `base/appearance.scss`：那张表的 `:host(...)` 规则并不保证进入
+     * 组件的宿主样式表（实测 ce-button / ce-input 运行时都缺 `[appearance][disabled]`），
+     * 而且 `opacity: var(--ce-disabled-opacity)` 在变量解析不到时会回落成初始值 1，
+     * 表现成「禁用与正常一模一样」，且没有任何报错。
+     *
+     * 内联写在宿主上：所有 AppearanceElem 子类一次生效，不受宿主样式表合并影响；
+     * 需要不同衰减程度的组件改 `--ce-disabled-opacity` 即可，不要另写 opacity。
+     */
+    @watch("disabled", { immediate: true })
+    __watchDisabled(nv: boolean) {
+        this.style.opacity = nv ? "var(--ce-disabled-opacity, 0.25)" : ""
+        this.style.cursor = nv ? "not-allowed" : ""
+    }
     @watch(["width", 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight'], { immediate: true })
     __watchWidth(nv: any, ov: any, sourceName: string) {
         let v = isNumeric(nv) ? nv + 'px' : nv;

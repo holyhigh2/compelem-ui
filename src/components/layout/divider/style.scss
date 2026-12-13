@@ -28,12 +28,12 @@
   .ce-divider-content {
     // flex: 1;
     display: flex;
-    transition: all 0.3s;
+    transition: all var(--ce-motion-duration-slow);
     flex-direction: row;
     align-items: center;
 
     .ce-divider-inner-wrapper {
-      padding: 0 0.5rem;
+      padding: 0 var(--ce-space-2);
 
       // 无默认插槽内容时隐藏 wrapper，避免两条线中间出现 padding 空隙
       &.is-hidden {
@@ -50,7 +50,7 @@
       border-top-width: var(--thickness, 1px);
       flex: 1;
       border-color: var(--color-divider, var(--ce-color-gray-200));
-      transition: all 0.3s;
+      transition: all var(--ce-motion-duration-slow);
     }
 
     &::after {
@@ -60,7 +60,7 @@
       border-top-width: var(--thickness, 1px);
       flex: 1;
       border-color: var(--color-divider, var(--ce-color-gray-200));
-      transition: all 0.3s;
+      transition: all var(--ce-motion-duration-slow);
     }
   }
 

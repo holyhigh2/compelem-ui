@@ -171,19 +171,19 @@ export abstract class PickerBase extends ControlBox {
       'max-width': '100vw',
       'max-height': typeof this.maxHeight === 'number' ? `${this.maxHeight}px` : this.maxHeight,
       overflow: 'hidden',
-      padding: '4px',
+      padding: 'var(--ce-space-1)',
       'box-sizing': 'border-box',
     }
   }
 
   get treeStyle(): any {
     const max = typeof this.maxHeight === 'number' ? `${this.maxHeight}px` : this.maxHeight
-    return { height: `min(280px, ${max})`, width: '100%' }
+    return { height: `min(280px, ${max})` /* spacing-allow 面板高度上限，参与 min() 与视口比较 */, width: '100%' }
   }
 
   get stateStyle(): any {
     return {
-      padding: '24px 12px',
+      padding: 'var(--ce-space-6) var(--ce-space-3)',
       'text-align': 'center',
       color: 'var(--ce-color-text-secondary, var(--ce-color-text-desc))',
       'font-size': 'var(--ce-font-sm, 12px)',

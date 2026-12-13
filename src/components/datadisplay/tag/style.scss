@@ -109,15 +109,17 @@
     background: transparent;
     border-radius: inherit;
     color: inherit;
-    transition: all .2s;
+    transition: all var(--ce-motion-duration-base);
 
     &:hover {
       // font-size: var(--ce-font-md);
-      color: var(--ce-color-on-primary, #fff);
+      color: var(--ce-color-on-primary, var(--ce-color-bg));
       background: rgb(var(--ce-color-text-desc-rgb) / .5);
     }
   }
 }
+
+/////////////////// hover-only close
 
 /////////////////// appearance
 :host(ce-tag[appearance="pale"]) {

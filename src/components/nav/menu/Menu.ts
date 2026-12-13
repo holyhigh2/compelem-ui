@@ -31,6 +31,57 @@ function hotKeyText(it: any): string {
   return isNil(it.hotKey) ? "" : it.hotKey + "";
 }
 
+/** 插槽写法的条目标签 */
+const SLOT_ITEM_TAG = "ce-menu-item";
+
+/** 条目的文字：优先 text/label 属性，否则取自身文本（剔除子菜单里的文字） */
+function slotText(el: Element): string {
+  const attr = el.getAttribute("text") ?? el.getAttribute("label");
+  if (attr != null) return attr;
+  const clone = el.cloneNode(true) as Element;
+  each(Array.from(clone.querySelectorAll("ce-menu")), (node: Element) => node.remove());
+  return trim(clone.textContent || "");
+}
+
+/** 单个 `ce-menu-item` → items 里的一个对象；子菜单 = 嵌套的 `ce-menu` */
+function toSlotItem(el: Element): Record<string, any> {
+  const text = slotText(el);
+  if (el.hasAttribute("section")) return { section: text };
+  const item: Record<string, any> = { text };
+  const key = el.getAttribute("key") ?? el.getAttribute("item-key");
+  if (key != null) item.key = /^-?\d+$/.test(key) ? Number(key) : key;
+  const icon = el.getAttribute("icon");
+  if (icon != null) item.icon = icon;
+  const hotKey = el.getAttribute("hot-key");
+  if (hotKey) item.hotKey = split(hotKey, /\s*\+\s*|\s+/);
+  const desc = el.getAttribute("description");
+  if (desc != null) item.description = desc;
+  if (el.hasAttribute("disabled")) item.disabled = true;
+  if (el.hasAttribute("separate")) item.separate = true;
+  const checkMode = el.getAttribute("check-mode");
+  if (checkMode) item.checkMode = checkMode;
+  if (el.hasAttribute("checked")) item.checked = true;
+  const submenu = Array.from(el.children).find(child => child.localName === "ce-menu");
+  const children = submenu ? itemsFromSlot(submenu.children) : null;
+  if (children) item.children = children;
+  return item;
+}
+
+/**
+ * 插槽写法 → items 数组。
+ *
+ * 条目是 `<ce-menu-item>`，子菜单是它内部嵌套的 `<ce-menu>`（`ce-menu` 自己也是
+ * 条目容器，不进条目列表）。没有任何 `ce-menu-item` 时返回 `null`，表示「没走
+ * 插槽写法」，调用方继续用 `items` 数据。
+ */
+export function itemsFromSlot(children: ArrayLike<Element>): Array<any> | null {
+  const entries = Array.from(children).filter(
+    (el): el is Element => el instanceof Element && el.localName === SLOT_ITEM_TAG
+  );
+  if (!entries.length) return null;
+  return map(entries, toSlotItem);
+}
+
 /**
  * 判断某祖先是否是 `fixed` 后代的**包含块**（复合层）。
  *
@@ -269,7 +320,9 @@ export type MenuEntry = MenuItem | null
  *  navigation {boolean} 页面导航模式：提供 navigation 地标与 aria-current，默认 false
  *  activeKey {string|number} 当前激活项的稳定 key，导航模式推荐使用
  *  ariaLabel {string} 页面导航模式的可访问名称
+ *  appearance {string} 横向导航外观：default/underlined/pill/block，仅 vertical=false 生效
  * @cssvars
+ *  --menu-active-color 横向导航的选中高亮色，默认主色
  *  --menu-collapse-transition-duration 收缩/展开过渡时长，默认 0s
  *  --menu-collapse-transition-timing-function 收缩/展开缓动，默认 ease
  * @slots
@@ -329,10 +382,19 @@ export class Menu extends CompElem {
   @prop({ type: Boolean }) collapsed = false;
   /** 页面导航与命令菜单共用菜单内核，但对外语义分开 */
   @prop({ type: Boolean }) navigation = false;
+  /**
+   * 横向导航外观：default / underlined / pill / block。
+   * 仅在 `vertical=false` 时生效；纵向菜单忽略该值。
+   * 高亮色可用 CSS 变量 `--menu-active-color` 覆盖（默认主色）。
+   */
+  @prop({ type: String }) appearance = "";
   @prop({ type: [String, Number] }) activeKey: string | number = "";
   @prop({ type: String }) ariaLabel = "";
 
   @state itemList: Array<any>;
+  /** 插槽写法解析出的条目；null 表示没走插槽写法（用 items 数据） */
+  @state slotItems: Array<any> | null = null;
+  #slotObserver: MutationObserver | null = null;
   /** 已展开的子菜单路径集合（响应式驱动 aria-expanded 与子层显示） */
   @state expandedMap: Record<string, boolean> = {};
   /** 子菜单定位（响应式），key = 路径 */
@@ -352,6 +414,8 @@ export class Menu extends CompElem {
   }
   @watch("items", { deep: true, immediate: true })
   watchItems(nv: any) {
+    // 插槽写法优先：只要 light DOM 里有 ce-menu-item，items 数据就不参与
+    if (this.slotItems) return;
     this.itemList = isNil(nv) ? [] : concat(nv);
     this.nextTick(() => {
       this._syncExtras();
@@ -371,6 +435,36 @@ export class Menu extends CompElem {
   }
   //////////////////////////////////// lifecycles
   /**
+   * 插槽写法：把 light DOM 里的 `ce-menu-item` 树解析成条目。
+   * 首帧在 propsReady 同步一次，之后用 MutationObserver 跟随增删与属性变化
+   * （Vue/React 重渲染改的是这些属性，不是 items 数组）。
+   */
+  propsReady(props: Record<string, any>) {
+    super.propsReady(props);
+    this.#syncSlotItems();
+    if (this.#slotObserver || typeof MutationObserver === "undefined") return;
+    this.#slotObserver = new MutationObserver(() => this.#syncSlotItems());
+    this.#slotObserver.observe(this, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [
+        "text", "label", "key", "item-key", "icon", "hot-key", "description",
+        "disabled", "separate", "check-mode", "checked", "section"
+      ]
+    });
+  }
+  #syncSlotItems() {
+    const items = itemsFromSlot(this.children);
+    if (JSON.stringify(items) === JSON.stringify(this.slotItems)) return;
+    this.slotItems = items;
+    this.expandedMap = {};
+    this.subPos = {};
+    this.#expanded = {};
+    this.setItems(items ?? (isNil(this.items) ? [] : this.items));
+    this.nextTick(() => this._measureAll());
+  }
+  /**
    * 扁平化渲染：root 层与各展开层各是一个 ul，全部由 `levelEntries` 驱动。
    *
    * 为什么不用「renderLevel 递归」：编译管线要求结构指令回调**直接返回**
@@ -389,6 +483,7 @@ export class Menu extends CompElem {
       "is-horizontal": !this.vertical,
       "is-collapsed": this.collapsed,
       "is-navigation": this.navigation,
+      [`ce-menu-appearance-${this.appearance}`]: !!this.appearance,
       [`ce-menu-${this.theme}`]: true
     })}
       ${bind({ role: this.navigation ? "navigation" : null, "aria-label": this.ariaLabel || null })}
@@ -398,7 +493,10 @@ export class Menu extends CompElem {
       (e: LevelEntry) => e.key,
       (e: LevelEntry) => {
         const m = measureLevel(e.list);
-        const cols = rowColumnVars(m, { checkPosition: this.checkPosition });
+        // 横向菜单的顶级项不显示右侧子菜单箭头：顶部导航靠 hover/点击展开，
+        // 箭头是纵向菜单/下拉里的层级提示，放在顶部导航上反而像“可点开新页面”。
+        const flags = e.isRoot && !this.vertical ? { ...m, hasSub: false } : m;
+        const cols = rowColumnVars(flags, { checkPosition: this.checkPosition });
         return h`
         <ul part="list" class="ce-menu__list" role="menu" data-level="${e.level}" data-path="${e.isRoot ? "" : e.key}"
           ${bind({ "aria-orientation": e.isRoot && !this.vertical ? "horizontal" : "vertical" })}
@@ -723,6 +821,23 @@ export class Menu extends CompElem {
   }
   onMouseLeave() {
     this.#clearExpandTimer();
+    // hover 触发时，指针离开整个菜单（子层是 .ce-menu 的后代，移进子层不触发
+    // mouseleave）就该收起全部子菜单。此前只清计时器，横向导航一旦悬浮过就
+    // 再也收不回去。
+    if (this.submenuTrigger !== "hover") return;
+    this.#collapseAll();
+  }
+  /** 收起所有已展开的子层：行内菜单（导航栏）靠它跟随指针离开，选择后也走它 */
+  #collapseAll() {
+    const keys = Object.keys(this.expandedMap || {});
+    if (!keys.length) return;
+    each(keys, (key: string) => {
+      this.renderRoot!.querySelector(`li.ce-menu__item[data-path="${key}"]`)
+        ?.classList.remove("is-expanded");
+      this.emit("submenu-close", { path: key });
+    });
+    this.expandedMap = {};
+    this.#expanded = {};
   }
   /**
    * 展开子菜单（响应式建层 + 命令式测量定位）。
@@ -753,20 +868,26 @@ export class Menu extends CompElem {
       const hostRect = host.getBoundingClientRect();
       const box = getBox(wrapper, host);
       const subRect = sub.getBoundingClientRect();
-      const pos = this.vertical
-        ? resolveSubPos(
-          hostRect.left,
-          hostRect.top,
-          box.x + box.w,
-          box.y - 4,
-          { width: subRect.width, height: subRect.height },
-          { width: window.innerWidth, height: window.innerHeight }
-        )
-        : resolveHorizontalSubPos(
+      /**
+       * 只有横排根层的一级子菜单是「下拉」（在栏目正下方）；
+       * 更深层一律贴着父项右侧展开 —— 否则三级会叠在二级菜单下面，
+       * 越深的层越往下堆，横向导航彻底不可用。
+       */
+      const dropDown = !this.vertical && level === "0";
+      const pos = dropDown
+        ? resolveHorizontalSubPos(
           hostRect.left,
           hostRect.top,
           box.x,
           box.y + box.h,
+          { width: subRect.width, height: subRect.height },
+          { width: window.innerWidth, height: window.innerHeight }
+        )
+        : resolveSubPos(
+          hostRect.left,
+          hostRect.top,
+          box.x + box.w,
+          box.y - 4,
           { width: subRect.width, height: subRect.height },
           { width: window.innerWidth, height: window.innerHeight }
         );
@@ -858,6 +979,13 @@ export class Menu extends CompElem {
       else this._expandChildren(li);
       return;
     }
+    if (hasSub && !selectableParent) {
+      //hover 触发模式下点父项也能展开：触屏没有 hover，只能靠点击；
+      //已展开时不反向收起，否则「悬浮刚展开就被点击收起」
+      e.preventDefault();
+      if (!this.expandedMap[li.dataset.path!]) this._expandChildren(li);
+      return;
+    }
     if (disabled || section || (hasSub && !selectableParent) || custom) {
       e.preventDefault();
       return;
@@ -890,6 +1018,9 @@ export class Menu extends CompElem {
       path: li.dataset.path,
     };
     this.emit("select", selArg);
+    // 导航类选择后收起子菜单（顶部导航点完子项，浮层要跟着消失）；
+    // 勾选项留在原地继续多选，不收起
+    if (!checkMode) this.#collapseAll();
   }
   //---------- 键盘
   #activeLi: HTMLElement | null = null;

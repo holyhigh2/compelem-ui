@@ -1,4 +1,4 @@
-import { CompElem, css, csscope, Csscope, emits, h, ifTrue, prop, query, state, styles, tag, Template, watch } from "compelem";
+import { CompElem, css, csscope, Csscope, emits, h, ifTrue, isInEventPath, prop, query, state, styles, tag, Template, watch } from "compelem";
 import { escapeHtml, isString, map } from "myfx";
 import { Menu } from "../menu/Menu";
 import { Overlay } from "../../overlays/overlay/Overlay";
@@ -109,7 +109,7 @@ export class Dropdown extends CompElem {
     const list = this.visibleItems
     if (this.searchable && this.query.trim() && list.length === 0) {
       return [{
-        custom: () => `<span style="display:block;font-size:12px;line-height:18px;color:var(--menu-fg-muted)">${escapeHtml(this.emptyText)}</span>`,
+        custom: () => `<span style="display:block;font-size:12px;line-height: 1.5;color:var(--menu-fg-muted)">${escapeHtml(this.emptyText)}</span>`,
         disabled: true,
         placeholder: true
       }]
@@ -192,7 +192,7 @@ export class Dropdown extends CompElem {
           >
             ${ifTrue(this.searchable, () => h`
             <div slot="header" class="ce-dropdown__search" ${styles({
-              padding: "2px 4px 5px",
+              padding: "var(--ce-space-0-5) var(--ce-space-1) var(--ce-space-1)",
               // 与下方菜单项之间加一条分隔线；复用菜单自身的边框色，暗色主题自动适配
               "border-bottom": "1px solid var(--menu-border, rgb(var(--ce-color-border-rgb) / 0.6))",
               "margin-bottom": "var(--menu-divider-margin, 4px)",
@@ -200,10 +200,10 @@ export class Dropdown extends CompElem {
               <div class="ce-dropdown__search-box" ${styles({
                 "box-sizing": "border-box",
                 height: "30px",
-                padding: "0 8px",
+                padding: "0 var(--ce-space-2)",
                 display: "flex",
                 "align-items": "center",
-                gap: "6px",
+                gap: "var(--ce-space-1-5)",
                 "border-radius": "8px",
               })}>
                 <ce-icon class="ce-dropdown__search-icon" .svg="${Search}" size="14" ${styles({ flex: "none", color: "var(--menu-fg-muted)" })}></ce-icon>
@@ -251,13 +251,11 @@ export class Dropdown extends CompElem {
 //////////////////////////////////// methods
   /**
    * 触发元素常在多层 shadow 内，document 上读到的 `event.target` 会被重定向成最外层宿主，
-   * `trigger.contains(target)` 永远为假 —— 只有 composedPath() 保留真实的命中路径。
+   * `trigger.contains(target)` 永远为假 —— 走框架的 `isInEventPath`（composedPath 版）。
    */
   #inTrigger(e: Event) {
     const trigger = this.overlay?.triggerEl
-    if (!trigger) return false
-    const path = typeof e.composedPath === "function" ? e.composedPath() : [e.target as EventTarget]
-    return path.includes(trigger)
+    return isInEventPath(e, trigger)
   }
   onDocPointerDown = (e: PointerEvent) => {
     if (this.trigger !== "click" || !this.#inTrigger(e)) return

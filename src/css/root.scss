@@ -55,6 +55,7 @@ $ce-palette: (
   "gray-200": 229 231 235,
   "gray-300": 209 213 219,
   "gray-400": 156 163 175,
+  "gray-450": 139 147 161,
   "gray-500": 107 114 128,
   "gray-600": 75 85 99,
   "gray-700": 55 65 81,
@@ -67,10 +68,11 @@ $ce-palette: (
   "sky-300": 125 211 252,
   "sky-400": 56 189 248,
   "sky-500": 14 165 233,
-  "info": 33 150 243,
+  "sky-700": 3 105 161,
+  "info": 37 99 235,
   "success": 76 175 80,
   "warning": 255 179 0,
-  "error": 244 67 54,
+  "error": 220 38 38,
   "background": 255 255 255,
   "success-light": 237 250 225,
   "warning-light": 255 249 230
@@ -128,8 +130,8 @@ $ce-palette: (
   --ce-color-text-header-rgb: var(--ce-color-gray-900-rgb);
   --ce-color-text-secondary: var(--ce-color-gray-600);
   --ce-color-text-secondary-rgb: var(--ce-color-gray-600-rgb);
-  --ce-color-text-active: var(--ce-color-sky-500);
-  --ce-color-text-active-rgb: var(--ce-color-sky-500-rgb);
+  --ce-color-text-active: var(--ce-color-sky-700);
+  --ce-color-text-active-rgb: var(--ce-color-sky-700-rgb);
   --ce-color-text-desc: var(--ce-color-gray-600);
   --ce-color-text-desc-rgb: var(--ce-color-gray-600-rgb);
   --ce-color-text-disabled: var(--ce-color-gray-400);
@@ -145,6 +147,11 @@ $ce-palette: (
   --ce-color-border-tertiary: var(--ce-color-gray-100);
   --ce-color-border-tertiary-rgb: var(--ce-color-gray-100-rgb);
   --ce-color-border-active: var(--ce-color-blue-400);
+  // 控件边界必须 ≥3:1（WCAG 1.4.11）。--ce-color-border 是装饰性分隔线（1.47:1）。
+  // 控件边界分两档：control 是默认控件边界（gray-450，3.09:1），用于未选框 / 单选框 /
+  // 描边按钮；strong 是更高对比档（gray-500，4.83:1），留给需要更强边界的位置。
+  --ce-color-border-strong: var(--ce-color-gray-500); // gray-500，白底 4.83:1
+  --ce-color-border-control: var(--ce-color-gray-450); // gray-450，白底 3.09:1
   --ce-color-border-active-rgb: var(--ce-color-blue-400-rgb);
   // 时间轴连线：1px 细线。圆点本身只有 12px，2px 的线会与圆点抢分量、把轴画成
   // 一条粗带；对比度交给颜色承担（gray-500），细而不糊。
@@ -154,6 +161,19 @@ $ce-palette: (
   --ce-color-info-light-rgb: var(--ce-color-blue-50-rgb);
   --ce-color-error-light: var(--ce-color-red-50);
   --ce-color-error-light-rgb: var(--ce-color-red-50-rgb);
+
+  // ─── 成对语义色（v4）──────────────────────────────────────────────
+  // 规则：浅色底上只能用配对的 -fg，不得拿 --ce-color-<semantic> 直接写字。
+  // 依据：success 2.78:1、warning 1.79:1 当文字都不达 4.5；primary 填充改为
+  // blue-600（白字 5.17:1）后虽已达标，浅底正文仍取深一档 blue-700（6.16:1）。
+  --ce-color-primary-bg: var(--ce-color-blue-50);
+  --ce-color-primary-fg: var(--ce-color-blue-700); // rgb(29 78 216)，浅蓝底 6.16:1、白底 6.70:1
+  --ce-color-error-bg: var(--ce-color-red-50);
+  --ce-color-error-fg: rgb(185 28 28); // 浅红底 5.91:1、白底 6.47:1
+  --ce-color-success-bg: var(--ce-color-green-50);
+  --ce-color-success-fg: var(--ce-color-green-700); // rgb(21 128 61)，白底 4.90:1
+  --ce-color-warning-bg: rgb(255 251 235);
+  --ce-color-warning-fg: rgb(180 83 9); // amber-700 档，白底 4.52:1
 
   //border
   // 圆角基元：全部落在 2px 网格上（16px root 下依次 2/4/6/8/12/16）。
@@ -208,6 +228,39 @@ $ce-palette: (
   --ce-lineh-sm: 1.25;
   --ce-lineh-md: 1.5;
   --ce-lineh-lg: 1.75;
+
+  // ─── v2 语义字号角色 ────────────────────────────────────────────────────
+  // 组件消费「角色」，不再各自挑档位。角色只绑定 size / weight / leading，
+  // 不绑定颜色（颜色由所在表面决定），因此同一角色可复用在卡片、弹窗、表格里。
+  // 存量组件可继续直接用档位；新组件与改版组件必须优先用角色。
+  --ce-text-display-size: calc(var(--ce-font-base) * 2.25);
+  --ce-text-display-weight: 600;
+  --ce-text-display-leading: 1.16;
+  --ce-text-title-size: calc(var(--ce-font-base) * 1.5);
+  --ce-text-title-weight: 600;
+  --ce-text-title-leading: var(--ce-lineh-sm);
+  --ce-text-subtitle-size: var(--ce-font-lg);
+  --ce-text-subtitle-weight: 500;
+  --ce-text-subtitle-leading: var(--ce-lineh-md);
+  --ce-text-body-size: var(--ce-font-md);
+  --ce-text-body-weight: 400;
+  --ce-text-body-leading: var(--ce-lineh-md);
+  --ce-text-label-size: var(--ce-font-sm);
+  --ce-text-label-weight: 500;
+  --ce-text-label-leading: var(--ce-lineh-sm);
+  --ce-text-caption-size: var(--ce-font-xs);
+  --ce-text-caption-weight: 400;
+  --ce-text-caption-leading: var(--ce-lineh-sm);
+  --ce-text-overline-size: var(--ce-font-xs);
+  --ce-text-overline-weight: 600;
+  --ce-text-overline-leading: var(--ce-lineh-sm);
+  --ce-text-overline-tracking: 0.04em;
+  --ce-text-code-size: var(--ce-font-sm);
+  --ce-text-code-weight: 400;
+  --ce-text-code-leading: var(--ce-lineh-md);
+  --ce-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ce-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 
   // 控件高度五档。值是 em，在「消费该变量的元素」上解析，因此自动等于该控件
   // 自己字号的倍数：同档按钮与输入框等高，进入更小的容器时一起压缩。
@@ -288,20 +341,58 @@ $ce-palette: (
 
   //margin
   //paddings
-  // 0.375 菜单项（下拉/导航/弹出/list/输入框md（需要-1px）/树节点）上下边距
+  // ─── v2 数字间距刻度（与 Tailwind 对齐）────────────────────────────────
+  // 基数是 0.25rem，数字即「几个 0.25rem」：1=4px、2=8px、3=12px、4=16px。
+  // 半档 0.5/1.5/2.5 补 2/6/10px，大档 5/6/8/10/12/16 补 20/24/32/40/48/64px。
+  // 组件内部继续消费下面的语义别名；页面布局 / 新组件优先用数字刻度。
+  --ce-space-0: 0;
+  --ce-space-0-5: 0.125rem; //  2px
+  --ce-space-1: 0.25rem; //  4px
+  --ce-space-1-5: 0.375rem; //  6px
+  --ce-space-2: 0.5rem; //  8px
+  --ce-space-2-5: 0.625rem; // 10px
+  --ce-space-3: 0.75rem; // 12px
+  --ce-space-4: 1rem; // 16px
+  --ce-space-5: 1.25rem; // 20px
+  --ce-space-6: 1.5rem; // 24px
+  --ce-space-8: 2rem; // 32px
+  --ce-space-10: 2.5rem; // 40px
+  --ce-space-12: 3rem; // 48px
+  --ce-space-16: 4rem; // 64px
+
+  // 语义别名（兼容层）：0.375 菜单项（下拉/导航/弹出/list/输入框md（需要-1px）/树节点）上下边距
   // 0.125 小型卡片内边距，如弹出菜单项间距及容器间距
   // 1 左侧导航面板内边距
-  --ce-spacing-xxs: 0.125rem;
-  --ce-spacing-xs: 0.25rem;
-  --ce-spacing-sm: 0.375rem;
-  --ce-spacing-md: 0.5rem;
-  --ce-spacing-lg: 0.75rem;
-  --ce-spacing-xl: 1rem;
+  --ce-spacing-xxs: var(--ce-space-0-5);
+  --ce-spacing-xs: var(--ce-space-1);
+  --ce-spacing-sm: var(--ce-space-1-5);
+  --ce-spacing-md: var(--ce-space-2);
+  --ce-spacing-lg: var(--ce-space-3);
+  --ce-spacing-xl: var(--ce-space-4);
 
   //透明度（原 --appearance-*，收编至统一前缀）
   --ce-opacity-underlay: 0.1;
   --ce-opacity-overlay: 0.1;
-  --ce-opacity-hover: 0.05;
+  --ce-opacity-hover: 0.08;
+  // 禁用衰减量：原先只写在 base/appearance.scss 的 :host 里，而组件宿主样式表
+  // 并不总包含那张表，变量解析不到时 `opacity: var(--x)` 会回落到初始值 1，
+  // 表现为「禁用与正常完全一样」。放到根上，任何组件都能解析。
+  --ce-disabled-opacity: 0.25;
+
+  // ─── v2 动效 / 焦点 / 状态层 ───────────────────────────────────────────
+  // 时长三档：120 微交互 / 200 默认 / 300 展开收起。
+  // 状态层统一用「叠加透明度」，不要为每个组件发明新的 hover 色。
+  --ce-motion-duration-fast: 120ms;
+  --ce-motion-duration-base: 200ms;
+  --ce-motion-duration-slow: 300ms;
+  --ce-motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ce-motion-ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ce-focus-ring-width: 2px;
+  --ce-focus-ring-offset: 2px;
+  --ce-focus-ring-color: var(--ce-color-primary);
+  --ce-state-hover-opacity: var(--ce-opacity-hover);
+  --ce-state-pressed-opacity: 0.1;
+  --ce-state-selected-opacity: 0.12;
 
   //zindex
   // 标尺：notice < overlay(弹层/对话框) < loader < tooltip < toast
@@ -349,6 +440,22 @@ $ce-palette: (
   --ce-color-disabled: rgb(var(--ce-color-disabled-rgb));
   --ce-color-border-rgb: 55 65 81; // gray-700
   --ce-color-border: rgb(var(--ce-color-border-rgb));
+  // 控件边界在暗色下同样要 ≥3:1：gray-700 压在 gray-900 上只有 1.72，
+  // 输入框/选择框会糊进背景，所以单独给强边框一档（3.67）。
+  --ce-color-border-strong: rgb(107 114 128); // gray-500
+  --ce-color-border-control: rgb(107 114 128); // gray-500，暗底 3.67:1
+  // 暗底上的前景色单独提亮：亮色主题的深蓝/深红压在 gray-900 上只有 3 左右。
+  --ce-color-primary-fg: rgb(147 197 253); // blue-300，暗底 9.84:1
+  --ce-color-error-fg: rgb(252 165 165); // red-300，暗底 9.35:1
+  --ce-color-text-active: rgb(56 189 248); // sky-400，暗底 8.28:1
+  // 成对色的暗色版本：浅底在暗色下必须换成深底 + 浅前景，否则「浅底浅字」。
+  --ce-color-primary-bg: rgb(30 58 138); // blue-900
+  --ce-color-error-bg: rgb(127 29 29); // red-900
+  --ce-color-success-bg: rgb(20 83 45); // green-900
+  --ce-color-warning-bg: rgb(120 53 15); // amber-900
+  --ce-color-success-fg: rgb(134 239 172); // green-300
+  --ce-color-warning-fg: rgb(252 211 77); // amber-300
+  --ce-color-on-info: rgb(255 255 255); // 主色 blue-600（rgb(37 99 235)），白字 5.17:1
   --ce-color-border-secondary-rgb: 31 41 55; // gray-800
   --ce-color-border-secondary: rgb(var(--ce-color-border-secondary-rgb));
   --ce-color-border-tertiary-rgb: 31 41 55;
@@ -356,10 +463,7 @@ $ce-palette: (
   --ce-color-border-active-rgb: 96 165 250; // blue-400
   --ce-color-border-active: rgb(var(--ce-color-border-active-rgb));
   --ce-timeline-tail-color: var(--ce-color-gray-500);
-  // 深色主题下 text 与 info 都变成浅色（text = gray-200、宿主常把主色提亮），
-  // 白字落上去只有 1.47 / 2.4:1 —— 实心表面的前景必须反相为深色。
-  --ce-color-on-info-rgb: 17 24 39; // gray-900
-  --ce-color-on-info: rgb(var(--ce-color-on-info-rgb));
+  // 深色主题下 text 变浅（gray-200），白字落上去只有 1.47:1 —— 实心表面的前景必须反相为深色。
   --ce-color-on-text-rgb: 17 24 39;
   --ce-color-on-text: rgb(var(--ce-color-on-text-rgb));
   // 提示气泡在深色主题下提亮一档，与 gray-900 级页面底拉开层级

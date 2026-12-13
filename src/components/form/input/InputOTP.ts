@@ -38,8 +38,10 @@ export class InputOTP extends ControlBox {
   @prop({ type: [String, Number], model: true }) value: string | number = ''
   @prop length = 6
   @prop password = false
-  @prop({ type: [String, Number] }) gap: string | number = '.5rem'
+  @prop({ type: [String, Number] }) gap: string | number = 'var(--ce-space-2)'
   @state valueAry: string[] = []
+  /** 最近一次对外提交的紧凑值，用于过滤"输入了相同字符"这类空变更 */
+  __lastValue = ''
 
   @csscope(Csscope.GLOBAL)
   static get globalCss() {
@@ -62,10 +64,14 @@ export class InputOTP extends ControlBox {
     // valueAry 按「格位」存值（长度恒为 length），value 只是它的紧凑拼接。
     // 内部回写时两者一致，此时不能重建数组，否则字符会被挤到前面的格位，
     // 与屏幕上实际所在的格对不上。
-    if (str === join(this.valueAry, '') && this.valueAry.length === this.length) return
+    if (str === join(this.valueAry, '') && this.valueAry.length === this.length) {
+      this.__lastValue = str
+      return
+    }
     const ary: string[] = Array.from(str)
     while (ary.length < this.length) ary.push('')
     this.valueAry = ary.slice(0, this.length)
+    this.__lastValue = join(this.valueAry, '')
   }
 
   //////////////////////////////////// lifecycles
@@ -168,8 +174,11 @@ export class InputOTP extends ControlBox {
         }
 
         this.nextTick(() => {
-          this.value = join(this.valueAry, '')
-          this.emit('change', { value: this.value })
+          const next = join(this.valueAry, '')
+          const changed = next !== this.__lastValue
+          this.value = next
+          this.__lastValue = next
+          if (changed) this.emit('change', { value: next })
         })
 
         return
@@ -182,12 +191,15 @@ export class InputOTP extends ControlBox {
       target.nextElementSibling.focus()
     }
     this.nextTick(() => {
-      this.value = join(this.valueAry, '')
+      const next = join(this.valueAry, '')
+      const changed = next !== this.__lastValue
+      this.value = next
+      this.__lastValue = next
       if (compact(this.valueAry).length === this.length) {
-        this.emit('finish', { value: this.value })
-      } else {
+        this.emit('finish', { value: next })
+      } else if (changed) {
         this.nextTick(() => {
-          this.emit('change', { value: this.value })
+          this.emit('change', { value: next })
         })
       }
     })
@@ -208,8 +220,11 @@ export class InputOTP extends ControlBox {
     })
     if (dirty) {
       this.nextTick(() => {
-        this.value = join(this.valueAry, '')
-        this.emit('change', { value: this.value })
+        const next = join(this.valueAry, '')
+        const changed = next !== this.__lastValue
+        this.value = next
+        this.__lastValue = next
+        if (changed) this.emit('change', { value: next })
       })
     }
   }

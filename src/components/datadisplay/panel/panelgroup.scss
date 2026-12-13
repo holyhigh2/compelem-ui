@@ -11,7 +11,7 @@ ce-panel-group {
     0 1px 1px 0 rgba(0, 0, 0, 0.14), 0 1px 3px 0 rgba(0, 0, 0, 0.12);
   box-shadow: var(--ce-panel-group-elevation);
   // 阴影随连接/分离形态切换平滑过渡（stagger 展开态会关闭外层阴影）
-  transition: box-shadow 0.3s;
+  transition: box-shadow var(--ce-motion-duration-slow);
 
   > ce-panel {
     display: block;
@@ -20,7 +20,7 @@ ce-panel-group {
     // gapped / popout 等分离形态在下方按需恢复成员阴影
     box-shadow: none;
     // inset / popout / stagger 变体切换时的尺寸过渡（stagger 间隔走 margin-bottom）
-    transition: margin 0.3s, border-radius 0.3s, box-shadow 0.3s;
+    transition: margin var(--ce-motion-duration-slow), border-radius var(--ce-motion-duration-slow), box-shadow var(--ce-motion-duration-slow);
   }
 
   > ce-panel:first-child {
@@ -124,3 +124,4 @@ ce-panel-group {
     }
   }
 }
+

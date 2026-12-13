@@ -5,14 +5,14 @@
   display: block;
   border-radius: var(--ce-panel-radius);
   background-color: var(--ce-panel-bg);
-  transition: all .3s;
+  transition: all var(--ce-motion-duration-slow);
   overflow: hidden;
 }
 
 // 面板组内成员（对齐 vuetify expansion-panels）：去独立阴影、直角、加分隔线
 :host([grouped]) {
   border-radius: 0;
-  border: thin solid var(--ce-panel-group-border, var(--ce-color-border-secondary, #e5e7eb));
+  border: thin solid var(--ce-panel-group-border, var(--ce-color-border-secondary, var(--ce-color-text)));
 
   .ce-panel {
     box-shadow: none !important;
@@ -27,7 +27,7 @@
   translate: 0 -50%;
   cursor: pointer;
   color: var(--ce-color-text-desc);
-  transition: color .2s;
+  transition: color var(--ce-motion-duration-base);
 
   &:hover {
     color: var(--ce-color-text);
@@ -62,7 +62,7 @@
   }
 
   .ce-panel-header {
-    transition: padding-block .3s;
+    transition: padding-block var(--ce-motion-duration-slow);
     padding-block: var(--ce-panel-gap-expanded);
     padding-inline: var(--ce-panel-padding);
     font-size: var(--ce-panel-header-size);
@@ -71,7 +71,7 @@
     position: relative;
     // 头部右下角的关闭按钮占用右侧留白，标题不压到它
     &.ce-has-close {
-      padding-inline-end: calc(var(--ce-panel-padding) + 1.25rem);
+      padding-inline-end: calc(var(--ce-panel-padding) + var(--ce-space-5));
     }
 
     >ce-button {
@@ -79,7 +79,7 @@
       height: auto;
 
       &::part(root) {
-        transition: padding-block .3s;
+        transition: padding-block var(--ce-motion-duration-slow);
         padding-block: var(--ce-panel-gap);
       }
     }
@@ -124,20 +124,20 @@
       display: grid;
       overflow: hidden;
       grid-template-rows: 1fr;
-      transition: all 0.3s;
+      transition: all var(--ce-motion-duration-slow);
     }
 
     .ce-panel-body {
       // 常驻 min-height: 0：grid 项的自动最小尺寸才会归零，
       // 0fr → 1fr 两个方向都能插值（只在折叠态取消最小尺寸会导致展开瞬间跳到内容高度）
       min-height: 0;
-      transition: all 0.3s;
+      transition: all var(--ce-motion-duration-slow);
     }
 
     .ce-panel-arrow {
       // 展开态箭头朝上（对齐 vuetify expansion-panels）
       transform: rotateZ(180deg) !important;
-      transition: transform 0.3s;
+      transition: transform var(--ce-motion-duration-slow);
     }
 
     &.ce-panel-contracted {
@@ -170,3 +170,4 @@
     }
   }
 }
+

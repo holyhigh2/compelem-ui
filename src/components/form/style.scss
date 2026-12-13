@@ -3,19 +3,22 @@
 @use "../../css/_override";
 
 :host {
+  // 通道三元组，只供 rgb(var(--form-item-color)) / fn.color(--form-item-color) 包裹使用。
+  // 不能换成 --ce-color-primary（整色）：包裹后会变成 rgb(rgb(37 99 235)) 这种非法值，
+  // 浏览器把它当无效声明丢掉，边框回落到 initial=currentColor，聚焦时就是「黑框」。
   --form-item-color: var(--ce-color-primary-rgb);
   transition:
-    border 0.1s,
-    border-color 0.2s,
-    outline 0.1s,
-    width 0.2s;
+    border var(--ce-motion-duration-fast),
+    border-color var(--ce-motion-duration-base),
+    outline var(--ce-motion-duration-fast),
+    width var(--ce-motion-duration-base);
 }
 
 // 表单项整行排列（display / 间距）由 ce-form-item 自身 :host(.ce-form-layout-*) 控制：
 // ::slotted(ce-form-item) 的特异性低于组件内 :host{display:block}，无法覆盖，故不下发 display。
 
 :host([space="loose"]) {
-  min-height: calc(var(--input-height) + 8px);
+  min-height: calc(var(--input-height) + var(--ce-space-2));
 }
 
 :host([space="default"]) {
@@ -23,7 +26,7 @@
 }
 
 :host([space="compact"]) {
-  min-height: calc(var(--input-height) - 8px);
+  min-height: calc(var(--input-height) - var(--ce-space-2));
 }
 
 .ce-form {
@@ -58,7 +61,7 @@
       .ce-form-form-item-label {
         display: block;
         // vertical 布局 label 与控件之间需要间隙（主流 4~8px）
-        margin-bottom: 0.375rem;
+        margin-bottom: var(--ce-space-1-5);
       }
     }
 
@@ -110,8 +113,8 @@
     >textarea {
       outline: none;
       border: none;
-      // padding-left: 0.5rem;
-      padding-right: 0.25rem;
+      // padding-left: var(--ce-space-2);
+      padding-right: var(--ce-space-1);
       // line-height: 1.45;
     }
 
@@ -121,7 +124,8 @@
 
     .is-round-right {
       @include mixins.round-right;
-      padding-right: 0.5rem;
+      padding-right: var(--ce-space-2);
     }
   }
 }
+

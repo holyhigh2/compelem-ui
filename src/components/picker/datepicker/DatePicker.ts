@@ -211,8 +211,8 @@ export class DatePicker extends AppearanceElem {
       <header class="ce-date-picker-control">
         <div style="display: flex;">
           <ce-button appearance="subtle" @click="${this.onOpenYMPane}">${formatDate(this.renderDateObj.y + "/" + this.renderDateObj.m + "/" + this.renderDateObj.d, 'yyyy年MM' + this.monthUnit)}</ce-button>
-          <ce-button appearance="subtle" .icon="${CaretUp}" color="var(--ce-color-text-desc-rgb)" @click="${this.prevMonth}"></ce-button>
-          <ce-button appearance="subtle" .icon="${CaretDown}" color="var(--ce-color-text-desc-rgb)" @click="${this.nextMonth}"></ce-button>
+          <ce-button appearance="subtle" .icon="${CaretUp}" color="var(--ce-color-text-desc)" @click="${this.prevMonth}"></ce-button>
+          <ce-button appearance="subtle" .icon="${CaretDown}" color="var(--ce-color-text-desc)" @click="${this.nextMonth}"></ce-button>
         </div>
         <slot name="header"></slot>
       </header>
@@ -308,10 +308,15 @@ export class DatePicker extends AppearanceElem {
     this.renderDate = date
     this.renderDateObj = { y: year, m: month, d: 1 }
     this.selectedDate = formatDate(date, 'yyyy-MM-dd')
-    this.value = formatDate(date, this.valuePattern)
-    this.nextTick(() => {
-      this.emit('change', { value: this.value })
-    })
+    const next = formatDate(date, this.valuePattern)
+    // 选中的年月和当前值一致时不发 change（面板重开、点当前年月等）
+    const changed = next !== this.value
+    this.value = next
+    if (changed) {
+      this.nextTick(() => {
+        this.emit('change', { value: this.value })
+      })
+    }
   }
   //////////////////////////////////// methods
   /**

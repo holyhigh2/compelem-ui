@@ -116,9 +116,9 @@
       opacity: 0;
       position: relative;
       transition:
-        opacity 0.2s ease-out,
-        transform 0.2s ease-out,
-        margin 0.2s ease-out;
+        opacity var(--ce-motion-duration-base) var(--ce-motion-ease-standard),
+        transform var(--ce-motion-duration-base) var(--ce-motion-ease-standard),
+        margin var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
 
       &.ce-toast-toasted {
         opacity: 1;

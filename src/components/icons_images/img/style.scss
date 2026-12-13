@@ -13,16 +13,16 @@ i {
 
   >img {
     position: absolute;
-    top: 0px;
-    left: 0px;
+    top: 0;
+    left: 0;
     height: 100%;
     width: 100%;
   }
 
   .ce-img-placeholder {
     position: absolute;
-    top: 0px;
-    left: 0px;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
   }
@@ -66,7 +66,7 @@ i {
   max-height: 90vh;
   // 缩放/旋转围绕中心，避免放大后往右下角跑
   transform-origin: center center;
-  transition: transform 0.2s ease;
+  transition: transform var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
   cursor: default;
   user-select: none;
 

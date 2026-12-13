@@ -115,7 +115,7 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
   render(): Template {
     return h`
     <section class="ce-year-month" @resize.debounce:200="${this.onResize}">
-      <ce-scroller wheel-step="80" .s-height="${this.vScrollHeight}" @scroll="${this.onScroll}" style="min-width:260px" show-track="false">
+      <ce-scroller wheel-step="80" .s-height="${this.vScrollHeight}" @scroll="${this.onScroll}" show-track="false">
         <div class="ce-date-picker-year-container" virtualized @mutate.child.debounce:100="${this.onListReady}" @click="${this.changeYear}" @dblclick="${this.onDblClick}">
           <div id="vpillar"></div>
           ${forEach(range(this.vCachedRows), (row, i) => i, (row, i) => h`
@@ -130,8 +130,8 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
         </div>
       </ce-scroller>
       ${ifTrue(this.showMonth, () => h`
-        <ce-divider vertical style="margin-inline:var(--ce-spacing-xs)"></ce-divider>
-        <ce-grid style="min-width:10em" @click="${this.changeMonth}">
+        <ce-divider vertical style="margin-inline: var(--ce-spacing-xs)"></ce-divider>
+        <ce-grid @click="${this.changeMonth}">
           ${forEach(range(1, this.maxRow), r => `m-r-${r}`, (r) => h`
             <ce-row>
               ${forEach(range(1, this.maxCol), c => `m-c-${c}`, (c) => h`
@@ -276,3 +276,4 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     }
   }
 }
+

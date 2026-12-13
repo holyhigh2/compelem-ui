@@ -10,6 +10,6 @@
   opacity: 0.1;
   transform: scale(0);
   transition:
-    transform 0.3s ease-out,
-    opacity 0.15s ease-out;
+    transform var(--ce-motion-duration-slow) var(--ce-motion-ease-standard),
+    opacity var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
 }

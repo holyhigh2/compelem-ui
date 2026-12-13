@@ -59,21 +59,21 @@ export class TimerPicker extends AppearanceElem {
   render(): Template {
     return h`
     <ce-card class="ce-time-picker">
-      <ce-row gap="0" style="height: 14rem;overflow: hidden;" @mutate.child.debounce:100="${this.onColChange}">
+      <ce-row gap="0" style="height: calc(var(--ce-space-16) * 3.5);overflow: hidden;" @mutate.child.debounce:100="${this.onColChange}">
         <ce-col>
-          <ce-loop-list ref="${this.hourListEl}" .data="${this.hourList}" style="width: 3.5rem;padding: 0 var(--ce-spacing-xs) 0 0" gap="5" row-height="32" ${model(this.selectedHour, 'select')}></ce-loop-list>
+          <ce-loop-list ref="${this.hourListEl}" .data="${this.hourList}" style="width: calc(var(--ce-space-16) * 0.875);padding: 0 var(--ce-spacing-xs) 0 0" gap="5" row-height="32" ${model(this.selectedHour, 'select')}></ce-loop-list>
         </ce-col>
         <ce-col>
-          <ce-loop-list ref="${this.minListEl}" class="ce-time-picker-min-list" .data="${this.minList}" style="width: 3.5rem;padding: 0" gap="5" row-height="32" ${model(this.selectedMin, 'select')}></ce-loop-list>
+          <ce-loop-list ref="${this.minListEl}" class="ce-time-picker-min-list" .data="${this.minList}" style="width: calc(var(--ce-space-16) * 0.875);padding: 0" gap="5" row-height="32" ${model(this.selectedMin, 'select')}></ce-loop-list>
         </ce-col>
         ${ifTrue(!this.hideSeconds, () => h`
           <ce-col>
-            <ce-loop-list ref="${this.secListEl}" class="ce-time-picker-sec-list" .data="${this.minList}" style="width: 3.5rem;padding: 0 0 0 var(--ce-spacing-xs)" gap="5" row-height="32" ${model(this.selectedSec, 'select')}></ce-loop-list>
+            <ce-loop-list ref="${this.secListEl}" class="ce-time-picker-sec-list" .data="${this.minList}" style="width: calc(var(--ce-space-16) * 0.875);padding: 0 0 0 var(--ce-spacing-xs)" gap="5" row-height="32" ${model(this.selectedSec, 'select')}></ce-loop-list>
           </ce-col>
         `)}
       </ce-row>
       <ce-divider></ce-divider>
-      <footer slot="actions" style="gap: 1rem;display: flex;justify-content: flex-end;align-items: center;">
+      <footer slot="actions" style="gap: var(--ce-space-4);display: flex;justify-content: flex-end;align-items: center;">
         <ce-button appearance="subtle" @click="${this.selectNow}">此刻</ce-button>
         <slot name="footer"></slot>
       </footer>
