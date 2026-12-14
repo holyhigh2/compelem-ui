@@ -59,6 +59,24 @@ export class Panel extends AppearanceElem {
   }
 
   //////////////////////////////////// lifecycles
+  connectedCallback() {
+    super.connectedCallback()
+    // 首帧抑制过渡（见 style.scss 的 `:host([booting])`）。
+    // `collapsible` 与 `expanded` 由 PanelGroup 在 **mounted** 阶段才补写/同步：
+    // 面板首帧先按「不可折叠 + defaultExpanded(true)」渲染，紧接着被加上
+    // `.ce-panel-collapsible` 与折叠态，`grid-template-rows: 1fr → 0fr` 就会走
+    // `--ce-motion-duration-slow`，表现为切换路由时整页面板「自己收缩一次」。
+    // 这不是用户动作，必须瞬时到位；两帧后放开，之后所有交互照常有动画。
+    this.setAttribute('booting', '')
+    // 非浏览器环境（jsdom 未开 pretendToBeVisual）没有 rAF：直接放开，不阻塞属性清理
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(() => this.removeAttribute('booting')))
+    } else {
+      this.removeAttribute('booting')
+    }
+  }
+
+  //////////////////////////////////// lifecycles
   render(): Template {
     return h`
       <div

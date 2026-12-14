@@ -71,7 +71,6 @@
   }
   &.is-disabled {
     cursor: not-allowed;
-    color: fn.color(--ce-color-placeholder-rgb);
 
     .ce-form-slider-control {
       pointer-events: none;

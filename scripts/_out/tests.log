@@ -1,0 +1,452 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mF:/github/compelem-ui[39m
+
+[90mstdout[2m | test/calendar.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/menu.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/tree.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/tree-picker.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/upload.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/input-number-step.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/form.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/cascader.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/select.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/combobox.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/popconfirm.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/menu.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/tree.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/tree-picker.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/calendar.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/popconfirm.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/cascader.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/select.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/ui-audit-fixes.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/ui-audit-fixes.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/emit-map-lifecycle.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/component-gaps.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/tabs.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/input-mask.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/menu-slot.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/menu-slot.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/slot-emit-owner.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/progress-segments.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/button.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstderr[2m | test/slot-emit-owner.test.ts[2m > [22m[2m插槽路径的登记表归属[2m > [22m[2m修饰符-only 事件的子组件反复重建后不污染节点
+[22m[39m[CompElem] component event "close": prevent/stop/self have no effect on component events (no DOM event is dispatched)
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/command-palette.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/command-palette.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstderr[2m | test/slot-emit-owner.test.ts[2m > [22m[2m插槽路径的登记表归属[2m > [22m[2m修饰符-only 事件的子组件反复重建后不污染节点
+[22m[39m[CompElem] component event "close": prevent/stop/self have no effect on component events (no DOM event is dispatched)
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstderr[2m | test/slot-emit-owner.test.ts[2m > [22m[2m插槽路径的登记表归属[2m > [22m[2m修饰符-only 事件的子组件反复重建后不污染节点
+[22m[39m[CompElem] component event "close": prevent/stop/self have no effect on component events (no DOM event is dispatched)
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstderr[2m | test/slot-emit-owner.test.ts[2m > [22m[2m插槽路径的登记表归属[2m > [22m[2m修饰符-only 事件的子组件反复重建后不污染节点
+[22m[39m[CompElem] component event "close": prevent/stop/self have no effect on component events (no DOM event is dispatched)
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstderr[2m | test/slot-emit-owner.test.ts[2m > [22m[2m插槽路径的登记表归属[2m > [22m[2m修饰符-only 事件的子组件反复重建后不污染节点
+[22m[39m[CompElem] component event "close": prevent/stop/self have no effect on component events (no DOM event is dispatched)
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/steps.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/input-clear.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/contextmenu.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/face.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/breadcrumb.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/contextmenu.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/input-clear.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/img-preview-group.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/lifecycle.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/dropdown-search.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[90mstdout[2m | test/input-date-type.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/dropdown-search.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/input-date-type.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstderr[2m | test/lifecycle.test.ts[2m > [22m[2m销毁链的异常隔离[2m > [22m[2mbeforeDestroyed 抛错不中断释放，DOM 与挂载态一并落定
+[22m[39m[CompElem] <test-throw-before> beforeDestroyed() Error: boom-before
+    at ThrowBefore.beforeDestroyed (F:/github/compelem-ui/test/lifecycle.test.ts:67:11)
+    at ThrowBefore.__freeze (F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:4070:10)
+    at ThrowBefore.destroy (F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:4184:9)
+    at F:/github/compelem-ui/test/lifecycle.test.ts:122:21
+    at Proxy.assertThrows [90m(file:///F:/github/compelem-ui/[39mnode_modules/[4mchai[24m/index.js:2877:5[90m)[39m
+    at Proxy.methodWrapper [90m(file:///F:/github/compelem-ui/[39mnode_modules/[4mchai[24m/index.js:1737:25[90m)[39m
+    at Proxy.<anonymous> [90m(file:///F:/github/compelem-ui/[39mnode_modules/[4mvitest[24m/dist/chunks/index.D5jWOaqm.js:1707:12[90m)[39m
+    at Proxy.overwritingMethodWrapper [90m(file:///F:/github/compelem-ui/[39mnode_modules/[4mchai[24m/index.js:1796:33[90m)[39m
+    at Proxy.<anonymous> [90m(file:///F:/github/compelem-ui/[39mnode_modules/[4mvitest[24m/dist/chunks/index.D5jWOaqm.js:2004:114[90m)[39m
+    at Proxy.<anonymous> [90m(file:///F:/github/compelem-ui/[39mnode_modules/[4mvitest[24m/dist/chunks/index.D5jWOaqm.js:1659:14[90m)[39m
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/input-otp.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstderr[2m | test/lifecycle.test.ts[2m > [22m[2m销毁链的异常隔离[2m > [22m[2m批量移除时单个节点抛错，其余节点仍被摘除
+[22m[39m[CompElem] node removal Error: boom-batch
+    at BatchBad.destroyed (F:/github/compelem-ui/test/lifecycle.test.ts:92:23)
+    at BatchBad.__finalize (F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:4178:9)
+    at BatchBad.destroy (F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:4188:10)
+    at F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:5878:34
+    at each [90m(file:///F:/github/compelem-ui/[39mnode_modules/[4mmyfx[24m/dist/index.esm.mjs:360:47[90m)[39m
+    at finalizeRemove (F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:5874:2)
+    at commitRemove (F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:5871:2)
+    at detachSubView (F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:6026:2)
+    at execCond (F:/github/compelem-ui/node_modules/[4mcompelem[24m/dist-dev/index.esm.js:6142:4)
+    at EffectNodeImpl.fn (F:/github/compelem-ui/test/lifecycle.test.ts:365:39)
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/list-hoverable.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/list-hoverable.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/toggle.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[90mstdout[2m | test/new-components.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/emit-direct.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[90mstdout[2m | test/list-append-hover.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/list-append-hover.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/color-picker.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/color-picker.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/portal-columns.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[90mstdout[2m | test/new-components.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/stat.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/pagination.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/icon.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/list-picker-track.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/list-picker-track.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/config-provider.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/card-grid.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/dropdown-focus.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[90mstdout[2m | test/dropdown-focus.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/a11y.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/input-color-clear.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/resize-observer-release.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[90mstdout[2m | test/event-modifier.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/emit-payload.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/card-grid.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[90mstdout[2m | test/query-once.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/input-color-clear.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[90mstdout[2m | test/toolbar.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/scroller-drag.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/scroller-drag.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/locale.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/toast.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/card.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/skeleton.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/table-export.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/grid.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/table-export.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/table-render.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[90mstdout[2m | test/table-render.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/modals.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/menu-subpos.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/menu-subpos.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[33m[39m[32m·[39m[90mstdout[2m | test/vocabulary.test.ts
+[22m[39m Compelem  本页使用了开发版 compelem，但未检测到 Compelem DevTools 扩展。
+安装后可获得组件树、状态检查、依赖分析与更新追踪：
+https://github.com/holyhigh2/compelem-devtools
+
+[90mstdout[2m | test/vocabulary.test.ts
+[22m[39m   Uiik - UI interactions kit | v1.5.1    💎 https://github.com/holyhigh2/uiik
+
+[33m[39m[32m·[39m
+
+[2m Test Files [22m [1m[32m80 passed[39m[22m[90m (80)[39m
+[2m      Tests [22m [1m[32m627 passed[39m[22m[90m (627)[39m
+[2m   Start at [22m 21:24:48
+[2m   Duration [22m 32.77s[2m (environment 44%, tests 43%, transform 8%, import 4%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 80 times[39m[2m · 136.14s total, 44% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+

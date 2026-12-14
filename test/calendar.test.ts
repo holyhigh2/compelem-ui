@@ -18,8 +18,26 @@ const createCalendar = async () => {
   return el
 }
 
+/** 不绑定 month 的日历：由组件内部维护月份，用于验证年月面板跳转 */
+const createFreeCalendar = async () => {
+  const el = document.createElement('ce-calendar') as any
+  el.setAttribute('value', '2026-11-30')
+  el.setAttribute('today', '2026-11-30')
+  el.setAttribute('emit-native', '')
+  document.body.append(el)
+  await flush()
+  return el
+}
+
+/** 年月面板被 overlay 搬进 body 下的共享容器，直接在全文档找 */
+const queryYearMonthPanel = () => document.querySelector('ce-year-month-panel') as any
+
 describe('ce-calendar', () => {
-  afterEach(() => { document.body.innerHTML = '' })
+  afterEach(() => {
+    document.body.querySelectorAll('ce-calendar').forEach(el => el.remove())
+    // .ce-overlay-container 是 Overlay 的模块级单例：整棵清掉会让 BodyEl 指向游离节点
+    document.querySelectorAll('.ce-overlay-container .ce-overlay').forEach(el => el.remove())
+  })
 
   it('固定周一开头并渲染完整六周日期', async () => {
     const el = await createCalendar()
@@ -178,5 +196,72 @@ describe('ce-calendar', () => {
     expect(cell.getAttribute('aria-disabled')).toBe('true')
     expect(dayclick).toBeUndefined()
     expect(el.value).toBe('2026-11-30')
+  })
+
+  it('点击头部年月打开年月面板并标记展开态', async () => {
+    const el = await createFreeCalendar()
+
+    el.shadowRoot.querySelector('.ce-calendar-title-btn').click()
+    await flush()
+
+    const button = el.shadowRoot.querySelector('.ce-calendar-title-btn') as HTMLElement
+    expect(el.ymOpen).toBe(true)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+
+    // 年月面板是「单列年列表 + 月份网格」：每行只有 1 个年份格
+    const panel = queryYearMonthPanel()
+    expect(panel).toBeTruthy()
+    expect(panel.shadowRoot.querySelector('.ce-year-month.is-single')).toBeTruthy()
+    const row = panel.shadowRoot.querySelector('.ce-date-picker-v-wrapper')
+    expect(row.querySelectorAll('.ce-date-picker-year-cell')).toHaveLength(1)
+  })
+
+  it('面板选月后切换月份并关闭', async () => {
+    const el = await createFreeCalendar()
+    let monthchange: any
+    el.addEventListener('monthchange', (event: CustomEvent) => { monthchange = event.detail })
+    el.shadowRoot.querySelector('.ce-calendar-title-btn').click()
+    await flush()
+
+    const panel = queryYearMonthPanel()
+    panel.shadowRoot.querySelector('.ce-date-picker-month-cell[data-month="5"]').click()
+    await flush()
+
+    expect(monthchange.value).toBe('2026-05')
+    expect(el.shadowRoot.querySelector('.ce-calendar-title-btn').textContent.trim()).toBe('2026年05月')
+    expect(el.ymOpen).toBe(false)
+  })
+
+  it('面板选年只切上下文，不跳月也不关闭', async () => {
+    const el = await createFreeCalendar()
+    let monthchange: any
+    el.addEventListener('monthchange', (event: CustomEvent) => { monthchange = event.detail })
+    el.shadowRoot.querySelector('.ce-calendar-title-btn').click()
+    await flush()
+
+    const panel = queryYearMonthPanel()
+    panel.shadowRoot.querySelector('.ce-date-picker-year-cell[data-year="2027"]').click()
+    await flush()
+
+    expect(panel.selectedyear).toBe(2027)
+    expect(el.selectedYear).toBe('2027')
+    expect(monthchange).toBeUndefined()
+    expect(el.ymOpen).toBe(true)
+
+    el.ymPanel.close()
+    await flush()
+  })
+
+  it('双击年份区关闭面板', async () => {
+    const el = await createFreeCalendar()
+    el.shadowRoot.querySelector('.ce-calendar-title-btn').click()
+    await flush()
+
+    const panel = queryYearMonthPanel()
+    panel.shadowRoot.querySelector('.ce-date-picker-year-container')
+      .dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true }))
+    await flush()
+
+    expect(el.ymOpen).toBe(false)
   })
 })

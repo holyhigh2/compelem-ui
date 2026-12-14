@@ -33,6 +33,13 @@ ce-panel-group {
     border-bottom-right-radius: var(--ce-panel-group-radius, 8px);
   }
 
+  // 首次挂载的两帧内禁用过渡（见 PanelGroup.connectedCallback）：变体属性在
+  // mounted 后才落值，首帧若带过渡，整组阴影与成员间隔会自己动一次。
+  &[booting],
+  &[booting] > ce-panel {
+    transition: none !important;
+  }
+
   > ce-panel + ce-panel {
     margin-top: -1px;
   }

@@ -32,7 +32,6 @@
 
   &.is-disabled .ce-form-select-caret {
     background-color: fn.color(--ce-color-disabled-rgb);
-    color: fn.color(--ce-color-placeholder-rgb) !important;
   }
 
   ce-input[active] .ce-form-select-caret,

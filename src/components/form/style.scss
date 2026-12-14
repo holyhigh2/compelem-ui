@@ -4,7 +4,7 @@
 
 :host {
   // 通道三元组，只供 rgb(var(--form-item-color)) / fn.color(--form-item-color) 包裹使用。
-  // 不能换成 --ce-color-primary（整色）：包裹后会变成 rgb(rgb(37 99 235)) 这种非法值，
+  // 不能换成 --ce-color-primary（整色）：包裹后会变成 rgb(rgb(59 130 246)) 这种非法值，
   // 浏览器把它当无效声明丢掉，边框回落到 initial=currentColor，聚焦时就是「黑框」。
   --form-item-color: var(--ce-color-primary-rgb);
   transition:

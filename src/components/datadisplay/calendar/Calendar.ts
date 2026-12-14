@@ -1,7 +1,10 @@
-import { classes, computed, csscope, Csscope, emits, forEach, h, ifTrue, prop, state, tag, watch, type Template } from "compelem";
+import { classes, computed, csscope, Csscope, emits, forEach, h, ifTrue, prop, query, state, tag, watch, type Template } from "compelem";
 import { formatDate, identity, isBlank } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
 import { ChevronLeft, ChevronRight } from "../../../icons/icons";
+import { Overlay } from "../../overlays/overlay/Overlay";
+// 年月面板在本组件的模板里以标签形式渲染，导入以登记标签
+import "../../picker/datepicker/YearMonthPanel";
 import style from "./style.scss?tmpl";
 
 export interface CalendarDay {
@@ -50,6 +53,7 @@ function dateKey(date: Date): string {
  *  events {array} 日程事件，按开始/结束日期跨日连续显示
  *  max-events {number} 每个日期最多占用的行数（含 +N 入口），默认3
  *  scrollable {boolean} 事件区改为格内滚动，不折叠 +N，默认false
+ *  点击头部年月可打开年月面板快速跳转（复用 ce-year-month-panel）
  * @cssvars
  *  --ce-calendar-cell-height 日期格高度，默认7rem
  *  --ce-calendar-cell-padding 日期格内边距，默认0.25rem；跨日色条的出血量以此为基数
@@ -87,6 +91,14 @@ export class Calendar extends AppearanceElem {
 
   @state currentMonth = "";
   @state focusedDate = "";
+  @state selectedYear = "";
+  @state selectedMonth = "";
+  /** 年月面板是否打开，供头部按钮表达展开态 */
+  @state ymOpen = false;
+
+  @query(".ce-calendar-ym-panel") ymPanel: Overlay;
+  /** 面板最近一次由指针手势关闭的时刻：同一次点击里已收起，click 不再重开 */
+  private __ymClosedAt = 0;
 
   @csscope(Csscope.INNER)
   static get css() {
@@ -273,7 +285,7 @@ export class Calendar extends AppearanceElem {
         <header class="ce-calendar-head" part="header">
           <div class="ce-calendar-title">
             <ce-button appearance="subtle" size="sm" .icon="${ChevronLeft}" aria-label="上个月" @click="${this.prevMonth}"></ce-button>
-            <strong>${formatDate(this.viewDate, "yyyy年MM月")}</strong>
+            <ce-button class="ce-calendar-title-btn" appearance="subtle" size="sm" aria-label="选择年月" aria-haspopup="dialog" aria-expanded="${this.ymOpen}" @click="${this.onOpenYMPane}">${formatDate(this.viewDate, "yyyy年MM月")}</ce-button>
             <ce-button appearance="subtle" size="sm" .icon="${ChevronRight}" aria-label="下个月" @click="${this.nextMonth}"></ce-button>
           </div>
           <slot name="header"></slot>
@@ -288,6 +300,11 @@ export class Calendar extends AppearanceElem {
             </div>
           `)}
         </div>
+        <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="ce-calendar-ym-panel" @close="${this.onYMPanelClose}">
+          <ce-card class="ce-calendar-ym-card" style="padding: var(--ce-spacing-sm);">
+            <ce-year-month-panel .year="${this.selectedYear}" .month="${this.selectedMonth}" columns="1" show-month @change="${this.onYearMonthChange}" @dblclick="${this.closeYMPanel}"></ce-year-month-panel>
+          </ce-card>
+        </ce-overlay>
       </section>
     `;
   }
@@ -387,6 +404,43 @@ export class Calendar extends AppearanceElem {
     this.focusedDate = next.date;
     if (!next.inMonth) this.navigate(next.date.slice(0, 7));
     this.nextTick(() => this.renderRoot?.querySelector<HTMLElement>(`[date="${this.focusedDate}"]`)?.focus());
+  }
+
+  onOpenYMPane(event: any) {
+    // 面板打开时再点同一按钮：mousedown 已被 close-on-click 收起，这次点击是「收起」，不再重开
+    if (Date.now() - this.__ymClosedAt < 200) {
+      this.__ymClosedAt = 0
+      return
+    }
+    const view = this.viewDate;
+    this.selectedYear = String(view.getFullYear());
+    this.selectedMonth = String(view.getMonth() + 1);
+    this.ymOpen = true;
+    this.ymPanel?.openBy(event?.target as HTMLElement);
+  }
+
+  /** 面板关闭：复位展开态；由指针关闭的记下时刻，交给 onOpenYMPane 判切换 */
+  onYMPanelClose(obj: Record<string, any>) {
+    this.ymOpen = false;
+    if (obj?.from) this.__ymClosedAt = Date.now();
+  }
+
+  onYearMonthChange(obj: { value?: string; type?: string }) {
+    const pair = String(obj?.value || "").split("-");
+    const year = parseInt(pair[0], 10);
+    if (!year) return;
+    const month = pair[1] ? parseInt(pair[1], 10) : (parseInt(this.selectedMonth, 10) || 1);
+    this.selectedYear = String(year);
+    this.selectedMonth = String(month);
+    // 选年只切换面板上下文；选月才跳转并关闭
+    if (obj?.type === "m") {
+      this.navigate(`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`);
+      this.ymPanel?.close();
+    }
+  }
+
+  closeYMPanel() {
+    this.ymPanel?.close();
   }
 
   prevMonth() {

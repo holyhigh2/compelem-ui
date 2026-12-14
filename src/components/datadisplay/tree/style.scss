@@ -115,8 +115,7 @@
 
       .ce-tree-node-content {
         pointer-events: none;
-        // --ce-color-disabled 是 gray-50，作文字色几乎不可见
-        color: var(--ce-color-text-desc);
+        color: var(--ce-color-text-disabled);
       }
     }
 

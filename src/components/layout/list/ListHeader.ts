@@ -1,5 +1,5 @@
 import { classes, h, prop, tag, Template, csscope, Csscope } from "compelem";
-import { closest, isBoolean } from "myfx";
+import { closest, isBoolean, isEmpty } from "myfx";
 import { AppearanceElem, AppearanceSpace } from "../../../base/Appearance";
 
 import { List } from "./List";
@@ -10,7 +10,10 @@ import style from "./style-header.scss?tmpl";
  *  inset {boolean|string} 嵌入模式，分割线长度会减小，默认4rem
  * @slots
  *  - 标题内容
- *  
+ *  append 标题右侧操作区（图标按钮等）；为空时不占位，单标题场景视觉不变
+ * @parts
+ *  title 标题容器（inset 的缩进只作用于它）
+ *  append 右侧操作区容器
  *
  * @author holyhigh2
  */
@@ -44,7 +47,11 @@ export class ListHeader extends AppearanceElem {
     return h`<header class="ce-list-header" ${classes({
       [`ce-list-size-` + this.size]: true
     })} space="${this.space}">
-        <slot></slot>
+        <span class="ce-list-header-title" part="title"><slot></slot></span>
+        <!-- 无条件渲染：<slot> 不在 shadow 里时 slots 映射收不到内容；
+             空态用 is-empty 隐藏（见 style-header.scss） -->
+        <span class="ce-list-header-append" part="append"
+          ${classes({ "is-empty": isEmpty(this.slots.append) })}><slot name="append"></slot></span>
     </header> `;
   }
 

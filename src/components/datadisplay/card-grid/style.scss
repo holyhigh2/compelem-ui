@@ -123,10 +123,11 @@
 
   ce-list-item {
     // 卡片字段行是「标签+值」的两行项，走紧凑档而非通用列表的 default 档
-    // （default 16px/12px 是为 ce-list 通用两行项设计的，卡片网格里三字段就把卡片撑到 350px+）。
+    // （default 12px/2px 是为 ce-list 通用两行项设计的，卡片网格里三字段就把卡片撑到 300px+）。
     // 走 ListItem 预留的公开 token 覆盖口，cssVars 的 fallback 链会消费这两个值。
+    // 主副间距与 list 默认档一致取 2px：卡片行内是「标签 + 值」，比通用列表更该贴着。
     --ce-list-item-padding-block: var(--ce-spacing-sm);
-    --ce-list-item-subtitle-gap: var(--ce-spacing-xs);
+    --ce-list-item-subtitle-gap: var(--ce-spacing-xxs);
     padding-inline: var(--ce-spacing-md);
     margin-top: var(--ce-space-1);
   }

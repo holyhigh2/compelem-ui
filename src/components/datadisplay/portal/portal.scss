@@ -175,7 +175,7 @@ ce-aside.ce-portal-palette {
   }
 
   &:disabled {
-    opacity: 0.35;
+    opacity: var(--ce-disabled-opacity);
     cursor: default;
   }
 }
@@ -187,8 +187,14 @@ ce-aside.ce-portal-palette {
 }
 
 .ce-portal-palette-label {
-  font-size: 11px; // font-allow 调色板标注，装饰性（契约第 3 条）
-  color: var(--ce-color-text-desc);
+  // 与选择器组头、菜单 section 同一语义角色（分组标签），走同一套 overline 三件套 +
+  // --ce-color-text-group。此前是 11px / 继承 400 / text-desc(gray-600)，比其他两处更小更深，
+  // 同一角色在调色板里反而比条目更抢眼。
+  font-size: var(--ce-text-overline-size);
+  font-weight: var(--ce-text-overline-weight);
+  line-height: var(--ce-text-overline-leading);
+  letter-spacing: var(--ce-text-overline-tracking);
+  color: var(--ce-color-text-group);
   padding: 0 var(--ce-space-0-5);
 }
 
@@ -212,7 +218,7 @@ ce-aside.ce-portal-palette {
   }
 
   &.is-disabled {
-    opacity: 0.45;
+    opacity: var(--ce-disabled-opacity);
     cursor: not-allowed;
   }
 

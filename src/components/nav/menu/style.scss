@@ -28,7 +28,7 @@
   --menu-border: rgb(var(--ce-color-border-rgb) / 0.6);
   --menu-fg: var(--ce-color-text);
   --menu-fg-muted: var(--ce-color-text-secondary);
-  --menu-fg-disabled: var(--ce-color-text-desc);
+  --menu-fg-disabled: var(--ce-color-text-disabled);
   --menu-bg-hover: rgb(var(--ce-color-text-rgb) / 0.08);
   --menu-shadow: 0 0 0 1px var(--menu-border), 0 4px 4px rgba(0, 0, 0, 0.04),
     0 10px 8px rgba(0, 0, 0, 0.05), 0 20px 24px rgba(0, 0, 0, 0.08);
@@ -45,11 +45,18 @@
   --menu-label-gap: 0;
   /** description 第二行默认单行省略；设为 normal 时按 label 列宽换行 */
   --menu-desc-white-space: nowrap;
-  --menu-section-font-size: var(--ce-font-xs);
-  --menu-section-line-height: 1.5;
-  --menu-section-letter-spacing: normal;
-  // 分组标题要比菜单项更淡，否则与可点项抢视觉层级（secondary 只比 text 浅一档，几乎看不出）
-  --menu-section-color: rgb(var(--ce-color-text-secondary-rgb) / 0.72);
+  // 分组标题完整走 overline 角色三件套（字号 / 字重 / 行高 / 字距），与选择器候选面板的组头、
+  // Portal 调色板分组同源。此前字号取 --ce-font-xs、行高写 1.5、字重继承 400，同一个语义角色
+  // 在三处有四种写法。
+  --menu-section-font-size: var(--ce-text-overline-size);
+  --menu-section-line-height: var(--ce-text-overline-leading);
+  --menu-section-font-weight: var(--ce-text-overline-weight);
+  --menu-section-letter-spacing: var(--ce-text-overline-tracking);
+  // 分组标题要比菜单项更淡，否则与可点项抢视觉层级。
+  // 走共用的 --ce-color-text-group：与选择器候选面板的组头同色（同一语义角色就该同色），
+  // 且随主题翻转——此前用 secondary 72% 透明度，亮底合成后只有 3.72:1、12px 小字不达 AA，
+  // 暗色又要单独换成 55% 白，两套口径。
+  --menu-section-color: var(--ce-color-text-group);
   --menu-section-py: 4px;
   --menu-section-pt: var(--menu-section-py, 4px);
   --menu-section-pb: var(--menu-section-py, 4px);
@@ -85,7 +92,9 @@
   --menu-fg-muted: rgba(255, 255, 255, 0.55);
   --menu-fg-disabled: var(--ce-color-text-disabled);
   --menu-bg-hover: rgba(255, 255, 255, 0.1);
-  // 暗色下 55% 白本身已足够淡，沿用语义色即可
+  // 独立深色皮肤：不跟随全局主题，因此不能用 --ce-color-text-group
+  // （全局亮色时它是 gray-500，压在此皮肤的 rgba(30,34,41) 底上只剩 3.9:1）。
+  // 55% 白在此底上约 6:1。
   --menu-section-color: var(--menu-fg-muted);
 }
 
@@ -354,6 +363,15 @@
   &.is-disabled {
     color: var(--menu-fg-disabled);
 
+    // 快捷键 / 描述 / 子菜单箭头默认取 muted（gray-600），比正文只浅一档；
+    // 禁用行里若保持原色，会出现「标签淡了、右侧快捷键还深」的割裂感，故一并跟随。
+    .ce-menu__cell--shortcut,
+    .ce-menu__cell--extra,
+    .ce-menu__desc,
+    .ce-menu__caret {
+      color: inherit;
+    }
+
     .ce-menu__row {
       cursor: default;
     }
@@ -404,9 +422,10 @@
       min-height: var(--menu-section-min-height, 0);
       overflow: hidden;
       padding: var(--menu-section-pt, var(--menu-section-py, 4px)) var(--menu-section-px, var(--ce-space-1)) var(--menu-section-pb, var(--menu-section-py, 4px));
-      line-height: var(--menu-section-line-height, 1.5);
-      font-size: var(--menu-section-font-size, var(--ce-font-xs));
-      letter-spacing: var(--menu-section-letter-spacing, normal);
+      line-height: var(--menu-section-line-height, var(--ce-text-overline-leading));
+      font-size: var(--menu-section-font-size, var(--ce-text-overline-size));
+      font-weight: var(--menu-section-font-weight, var(--ce-text-overline-weight));
+      letter-spacing: var(--menu-section-letter-spacing, var(--ce-text-overline-tracking));
       color: var(--menu-section-color, var(--menu-fg-muted));
       white-space: normal;
     }

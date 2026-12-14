@@ -1,6 +1,6 @@
 {
   "name": "compelem-ui",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A UI component library built with compelem, myfx and uiik",
   "keywords": [
     "web components",
@@ -23,7 +23,8 @@
     "./dist/ce-*.es.js",
     "./dist/register.es.js",
     "./dist/theme.es.js",
-    "./dist/index.css"
+    "./dist/index.css",
+    "./dist/*.js"
   ],
   "main": "./dist/compelem-ui.es.js",
   "module": "./dist/compelem-ui.es.js",

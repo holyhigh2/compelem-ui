@@ -21,16 +21,22 @@ import { FADE_CSS } from "../../../css/transition";
  * 需要整体抬高行高（如设置面板卡片行）用公开 token `--ce-list-item-min-height`，
  * 不要覆盖 min-height 属性。
  *
- * Default 的 16px/12px 与官网文档一致。若要改 Card（`ce-card flush`）与
- * `ce-list` + `ce-list-item` 的组合间距，**先**改这里。
+ * 主副间距（第二项）统一收到 2–4px：主流两行列表（WinUI 3 ListViewItem 14/12、
+ * MD3 two-line 16/14）都**不加额外间距**，视觉分组靠 line-height 的半行距自然产生；
+ * 标题 24.3px 行高自带上下各 3.15px、副标题 17.5px 行高自带 1.75px，无 margin 时
+ * 字面间隔已有约 4.9px。旧值 default 12px 会让「组内间距 12 : 组间内距 16」= 1:1.33，
+ * 两者接近到无法分层，标题与副标题会被读成两个独立条目。
+ *
+ * 现在的档位差异只体现在**内距**（呼吸感），间距几乎恒定：
+ * compact 4/2、default 12/2、loose 16/4 → 组内:组间 = 1:2 / 1:6 / 1:4。
+ * 三档条目实测高 51.8 / 67.8 / 77.8px，default 落在 MD3 的 72dp 与 WinUI 48px 之间。
+ *
+ * 若要改 Card（`ce-card flush`）与 `ce-list` + `ce-list-item` 的组合间距，**先**改这里。
  */
 const TWO_LINE_SPACING: Record<string, [string, string]> = {
-  [AppearanceSpace.Compact]: ['var(--ce-spacing-sm)', 'var(--ce-spacing-xs)'],
-  [AppearanceSpace.Default]: ['var(--ce-spacing-xl)', 'var(--ce-spacing-lg)'],
-  [AppearanceSpace.Loose]: [
-    'calc(var(--ce-spacing-xl) + var(--ce-spacing-xs))',
-    'var(--ce-spacing-xl)',
-  ],
+  [AppearanceSpace.Compact]: ['var(--ce-spacing-xs)', 'var(--ce-spacing-xxs)'],
+  [AppearanceSpace.Default]: ['var(--ce-spacing-lg)', 'var(--ce-spacing-xxs)'],
+  [AppearanceSpace.Loose]: ['var(--ce-spacing-xl)', 'var(--ce-spacing-xs)'],
 };
 /**
  * 列表项组件，可以单独使用
@@ -64,6 +70,8 @@ const TWO_LINE_SPACING: Record<string, [string, string]> = {
  *  heading 主标题
  *  subheading 次标题
  *  append 右侧容器
+ *  append-hover 悬浮操作区容器（与 append 同格叠放）
+ *  extra 附加行容器
  * @cssvars
  *  --ce-list-item-heading-size 主标题字号，默认 --ce-font-lg-em（两行项）/ 1em（单行项）
  *  --ce-list-item-heading-color 主标题色，默认 --ce-color-text（单行项默认继承条目色）
@@ -75,6 +83,8 @@ const TWO_LINE_SPACING: Record<string, [string, string]> = {
  *  --ce-list-item-padding-inline / --ce-list-item-padding-block / --ce-list-item-subtitle-gap 行内/行间内距与主副间距
  *  --ce-list-item-min-height 行高下限，覆盖 space 档位（compact 24 / default 32 / loose 40）
  *  --ce-list-item-extra-gap 附加行与副标题的间距，默认 8px
+ *  --ce-list-item-append-transition-duration append / append-hover 互斥切换时长，
+ *        默认 var(--ce-motion-duration-fast)（120ms），缓动固定 --ce-motion-ease-standard
  *  --ce-list-item-hover-transition-duration hover 底色渐变时长，默认 .3s；
  *        折叠几何动画走列表侧的 --ce-list-transition-duration（见 ce-list），两者互不牵连
  * @slots
@@ -82,6 +92,9 @@ const TWO_LINE_SPACING: Record<string, [string, string]> = {
  *  subheading 次标题内容
  *  prepend 左侧内容
  *  append 右侧内容
+ *  append-hover 悬浮操作区内容：条目被悬浮（非 disabled）/ `active` / 含焦点时替换 append 显示。
+ *        与 append 叠在同一格、右端对齐，列宽取两者最大值（切换时标题可用宽度不变，不会抖）；
+ *        未提供时 append 行为与以前完全一致。槽内点击不冒泡到行选择。
  *  extra 附加行内容（主/副标题**下方**的整行区域，宽度 = 内容列 100%。
  *        用于设置面板这类"描述在上、宽控件独占一行"的条目；行内普通控件仍走 append。
  *        槽内子元素默认拉满行宽（width:100%），不需要的自行覆盖）
@@ -233,8 +246,17 @@ export class ListItem extends AppearanceElem implements IActivatable {
           <slot name="extra"></slot>
         </div>
       </div>
-      <div part="append" class="ce-list-append">
-        <slot name="append"></slot>
+      <div part="append" class="ce-list-append"
+        ${classes({ 'has-hover': !isEmpty(this.slots['append-hover']) })}>
+        <div class="ce-list-append-base" ${classes({ "is-empty": isEmpty(this.slots.append) })}>
+          <slot name="append"></slot>
+        </div>
+        <!-- 与 extra 同理：<slot> 必须无条件渲染，框架的 slots 映射只认 shadow 里已存在的槽；
+             空态靠 is-empty 隐藏，显隐规则见 style-item.scss 的 .has-hover -->
+        <div class="ce-list-append-hover" part="append-hover"
+          ${classes({ "is-empty": isEmpty(this.slots['append-hover']) })}>
+          <slot name="append-hover"></slot>
+        </div>
       </div>
     </div>
     ${html(APPEARANCE_LAYER)}
@@ -243,11 +265,27 @@ export class ListItem extends AppearanceElem implements IActivatable {
 
   //////////////////////////////////// methods
   /**
+   * 该事件是否命中 append-hover 区域。
+   *
+   * 点操作图标不应顺带选中 / 跳转整行，但**不能**在槽内容处 stopPropagation：
+   * 框架的 `@click` 绑定走组件级事件分发（元素上没有原生监听），一旦在槽内容
+   * 截断冒泡，使用者写在操作按钮上的回调就永远收不到事件。所以只在这里按
+   * `composedPath()` 认领这段区域，由 `onClick` 与 `ce-list` 的选中逻辑各自跳过。
+   *
+   * `append`（常态位）不受影响：点计数徽标仍然选中该行。
+   */
+  isAppendHoverEvent(ev?: Event): boolean {
+    if (!ev || typeof ev.composedPath !== 'function') return false
+    return ev.composedPath().some(n => (n as Element)?.classList?.contains?.('ce-list-append-hover'))
+  }
+  /**
    * 列表项跳转：`href` 是文档承诺的能力，实现上补齐导航。
    * `#` 开头走页内锚点，其余按 `target` 打开（默认新窗口且不交出 opener）。
    * `disabled` 时不跳转；作为可选列表项（`selectable`）时仍由 ce-list 负责选中。
    */
-  async onClick() {
+  async onClick(ev?: Event) {
+    // 行内操作区的点击只属于那几个按钮，不是「打开这一行」
+    if (this.isAppendHoverEvent(ev)) return
     if (!this.href || this.disabled) return
     if (this.href.startsWith('#')) {
       // 只认页内锚点：`href="#"` 这类占位链接滚动到顶部（与 <a href="#"> 一致），

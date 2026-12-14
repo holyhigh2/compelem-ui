@@ -69,7 +69,7 @@ $ce-palette: (
   "sky-400": 56 189 248,
   "sky-500": 14 165 233,
   "sky-700": 3 105 161,
-  "info": 37 99 235,
+  "info": 59 130 246,
   "success": 76 175 80,
   "warning": 255 179 0,
   "error": 220 38 38,
@@ -136,6 +136,13 @@ $ce-palette: (
   --ce-color-text-desc-rgb: var(--ce-color-gray-600-rgb);
   --ce-color-text-disabled: var(--ce-color-gray-400);
   --ce-color-text-disabled-rgb: var(--ce-color-gray-400-rgb);
+  // 分组标签（选择器候选面板的组头、菜单的 section 标题）：非交互、非选项，
+  // 要读起来比选项文字浅一档、又比禁用色深一档。亮色 gray-500 白底 4.83:1、
+  // 暗色 gray-400 暗底 7.0:1，12px 小字仍过 AA。
+  // 不要直接写 rgb(var(--ce-color-gray-500-rgb))：灰阶只在亮色根定义、不随主题翻转，
+  // 暗底上会掉到 3.68:1。
+  --ce-color-text-group: var(--ce-color-gray-500);
+  --ce-color-text-group-rgb: var(--ce-color-gray-500-rgb);
   --ce-color-disabled: var(--ce-color-gray-50);
   --ce-color-disabled-rgb: var(--ce-color-gray-50-rgb);
   --ce-color-placeholder: var(--ce-color-gray-600);
@@ -164,8 +171,9 @@ $ce-palette: (
 
   // ─── 成对语义色（v4）──────────────────────────────────────────────
   // 规则：浅色底上只能用配对的 -fg，不得拿 --ce-color-<semantic> 直接写字。
-  // 依据：success 2.78:1、warning 1.79:1 当文字都不达 4.5；primary 填充改为
-  // blue-600（白字 5.17:1）后虽已达标，浅底正文仍取深一档 blue-700（6.16:1）。
+  // 依据：success 2.78:1、warning 1.79:1 当文字都不达 4.5；primary 填充为
+  // blue-500（白字 3.68:1）—— 大面积色块取轻盈观感，凡以主色「写字」（链接、选中态
+  // 文字、浅底正文）一律退回 primary-fg 的 blue-700（白底 6.70:1）。
   --ce-color-primary-bg: var(--ce-color-blue-50);
   --ce-color-primary-fg: var(--ce-color-blue-700); // rgb(29 78 216)，浅蓝底 6.16:1、白底 6.70:1
   --ce-color-error-bg: var(--ce-color-red-50);
@@ -252,7 +260,10 @@ $ce-palette: (
   --ce-text-caption-weight: 400;
   --ce-text-caption-leading: var(--ce-lineh-sm);
   --ce-text-overline-size: var(--ce-font-xs);
-  --ce-text-overline-weight: 600;
+  // 500 而非 600：overline 在本库里唯一的用途是中文分组标题（选择器组头 / 菜单 section /
+  // Portal 调色板分组），12px 中文在 600 下笔画粘连、读起来像表头抢视觉；500 加 0.04em 字距
+  // 已足够与正文分开。改这一处三处同时生效（单一真源），不要再在组件里写死字重。
+  --ce-text-overline-weight: 500;
   --ce-text-overline-leading: var(--ce-lineh-sm);
   --ce-text-overline-tracking: 0.04em;
   --ce-text-code-size: var(--ce-font-sm);
@@ -377,7 +388,8 @@ $ce-palette: (
   // 禁用衰减量：原先只写在 base/appearance.scss 的 :host 里，而组件宿主样式表
   // 并不总包含那张表，变量解析不到时 `opacity: var(--x)` 会回落到初始值 1，
   // 表现为「禁用与正常完全一样」。放到根上，任何组件都能解析。
-  --ce-disabled-opacity: 0.25;
+  // 0.25 时主按钮禁用后文字几乎糊掉，取 0.4：仍明显弱于正常态，但内容可辨。
+  --ce-disabled-opacity: 0.4;
 
   // ─── v2 动效 / 焦点 / 状态层 ───────────────────────────────────────────
   // 时长三档：120 微交互 / 200 默认 / 300 展开收起。
@@ -434,6 +446,10 @@ $ce-palette: (
   --ce-color-text-desc: rgb(var(--ce-color-text-desc-rgb));
   --ce-color-text-disabled-rgb: 107 114 128; // gray-500
   --ce-color-text-disabled: rgb(var(--ce-color-text-disabled-rgb));
+  // 分组标签在暗底上要提亮一档（gray-400，暗底 7.0:1）；灰阶本身不随主题翻转，
+  // 直接复用 gray-500 会掉到 3.68:1
+  --ce-color-text-group-rgb: 156 163 175; // gray-400
+  --ce-color-text-group: rgb(var(--ce-color-text-group-rgb));
   --ce-color-placeholder-rgb: 156 163 175;
   --ce-color-placeholder: rgb(var(--ce-color-placeholder-rgb));
   --ce-color-disabled-rgb: 31 41 55; // gray-800
@@ -455,7 +471,7 @@ $ce-palette: (
   --ce-color-warning-bg: rgb(120 53 15); // amber-900
   --ce-color-success-fg: rgb(134 239 172); // green-300
   --ce-color-warning-fg: rgb(252 211 77); // amber-300
-  --ce-color-on-info: rgb(255 255 255); // 主色 blue-600（rgb(37 99 235)），白字 5.17:1
+  --ce-color-on-info: rgb(255 255 255); // 主色 blue-500（rgb(59 130 246)），白字 3.68:1
   --ce-color-border-secondary-rgb: 31 41 55; // gray-800
   --ce-color-border-secondary: rgb(var(--ce-color-border-secondary-rgb));
   --ce-color-border-tertiary-rgb: 31 41 55;

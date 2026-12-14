@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * 契约与债务检查：contracts / props / fonts / colors / spacing / geometry 六个步骤的统一入口。
+ * 契约与债务检查：contracts / props / fonts / grouplabel / colors / spacing / geometry 七个步骤的统一入口。
  *
  * 用法：
- *   node scripts/check.mjs [contracts|props|fonts|colors|spacing|geometry|all] [--json] [--strict] [--update]
- *   - 默认 all；all 时依次执行六项，任一失败最终退出码 1
+ *   node scripts/check.mjs [contracts|props|fonts|grouplabel|colors|spacing|geometry|all] [--json] [--strict] [--update]
+ *   - 默认 all；all 时依次执行七项，任一失败最终退出码 1
  *   - --json   只对 props 生效（机器可读输出）
  *   - --strict 对 colors / spacing / geometry 生效（债务高于基线或出现硬性违规即失败）
  *   - --update 对 colors / spacing / geometry 生效（用当前扫描结果重写基线）
  *   - --all    只对 contracts 生效（连 R2/R3 一起阻断，兼容旧参数）
- *   - --verbose 只对 fonts 生效（逐条列出命中）
+ *   - --verbose 对 fonts / grouplabel 生效（逐条列出命中）
  *
  * 各步骤的规则、白名单与输出信息与合并前的独立脚本保持一致。
  */
@@ -850,6 +850,83 @@ function runSpacing({ strict = false, update = false } = {}) {
   return 0
 }
 
+///////////////////////////////////////// group label
+
+/**
+ * 分组标签排版校验（docs/design-rules.md §7.3 与文字角色表）。
+ *
+ * 分组标签 = 不可交互、只用来给下一组分节的小号标题。全库三处：选择器组头
+ * （.ce-picker-group）、菜单 section（.ce-menu__cell--label）、Portal 调色板分组
+ * （.ce-portal-palette-label）。同一语义角色必须共用 overline 角色与
+ * --ce-color-text-group，否则会出现「一处更小更深、另一处更大更浅」。
+ *
+ * 规则：
+ *   T1 overline 四件套取值 = (--ce-font-xs / 500 / --ce-lineh-sm / 0.04em)
+ *      字重是 500 而非 600：12px 中文在 600 下笔画粘连，读起来像表头抢视觉。
+ *      历史偏差：picker 用过 --ce-font-nav(13px)；menu 从未写字重（继承 400）；
+ *      portal 用过 11px + text-desc(gray-600)，比另两处都更小、更深。
+ *   T2 三个消费方文件必须各自引用 size / weight / leading / tracking 与
+ *      --ce-color-text-group，不许在组件里另写一套字重、行高或颜色。
+ *
+ * 只判机械可判的两件事：令牌取值、引用完整性。字号契约（R1–R5）只查 font-size，
+ * 上面那三种偏差全都过得了它 —— 所以这里补的是「同角色同排版」这一层。
+ */
+const OVERLINE_CONTRACT = {
+  '--ce-text-overline-size': 'var(--ce-font-xs)',
+  '--ce-text-overline-weight': '500',
+  '--ce-text-overline-leading': 'var(--ce-lineh-sm)',
+  '--ce-text-overline-tracking': '0.04em',
+}
+
+const GROUP_LABEL_CONSUMERS = [
+  'src/components/picker/picker-panel/panel.scss',
+  'src/components/nav/menu/style.scss',
+  'src/components/datadisplay/portal/portal.scss',
+]
+
+const GROUP_LABEL_TOKENS = [
+  '--ce-text-overline-size',
+  '--ce-text-overline-weight',
+  '--ce-text-overline-leading',
+  '--ce-text-overline-tracking',
+  '--ce-color-text-group',
+]
+
+function runGroupLabel({ verbose = false } = {}) {
+  const problems = []
+
+  const rootScss = readFileSync(join(root, 'src/css/root.scss'), 'utf8')
+  for (const [token, expect] of Object.entries(OVERLINE_CONTRACT)) {
+    const m = rootScss.match(new RegExp(`${token}\\s*:\\s*([^;]+);`))
+    const got = m ? m[1].trim() : null
+    if (got !== expect) {
+      problems.push(`src/css/root.scss  ${token} = ${got ?? '(未定义)'}  ← 契约要求 ${expect}`)
+    }
+  }
+
+  for (const rel of GROUP_LABEL_CONSUMERS) {
+    const file = join(root, rel)
+    if (!existsSync(file)) {
+      problems.push(`${rel}  文件不存在（分组标签消费方清单已过期）`)
+      continue
+    }
+    const src = readFileSync(file, 'utf8')
+    for (const token of GROUP_LABEL_TOKENS) {
+      if (!src.includes(`var(${token}`)) problems.push(`${rel}  未引用 ${token}`)
+    }
+    if (verbose) console.log(`  ok ${rel}  ${GROUP_LABEL_TOKENS.length} 个令牌全引用`)
+  }
+
+  if (problems.length) {
+    for (const p of problems) console.error(`[check-grouplabel] ${p}`)
+    console.error(`[check-grouplabel] ${problems.length} 处分组标签偏离 overline 角色，见 docs/design-rules.md §7.3`)
+    return 1
+  }
+
+  console.log('[check-grouplabel] OK（overline 四件套 + text-group，3 处消费方一致）')
+  return 0
+}
+
 ///////////////////////////////////////// geometry
 
 /**
@@ -1101,7 +1178,7 @@ const verbose = argv.includes('--verbose')
 
 if (unknownFlags.length) {
   console.error(`[check] 未知参数: ${unknownFlags.join(', ')}`)
-  console.error('用法: node scripts/check.mjs [contracts|props|fonts|colors|spacing|geometry|all] [--json] [--strict] [--update]')
+  console.error('用法: node scripts/check.mjs [contracts|props|fonts|grouplabel|colors|spacing|geometry|all] [--json] [--strict] [--update]')
   process.exit(1)
 }
 
@@ -1113,13 +1190,14 @@ const CHECKS = {
   fonts: () => runFonts({ verbose }),
   colors: () => runColors({ strict, update }),
   spacing: () => runSpacing({ strict, update }),
-  geometry: () => runGeometry({ strict, update })
+  geometry: () => runGeometry({ strict, update }),
+  grouplabel: () => runGroupLabel({ verbose })
 }
 
 const unknownTargets = requested.filter(t => t !== 'all' && !CHECKS[t])
 if (unknownTargets.length) {
   console.error(`[check] 未知目标: ${unknownTargets.join(', ')}`)
-  console.error('用法: node scripts/check.mjs [contracts|props|fonts|colors|spacing|geometry|all] [--json] [--strict] [--update]')
+  console.error('用法: node scripts/check.mjs [contracts|props|fonts|grouplabel|colors|spacing|geometry|all] [--json] [--strict] [--update]')
   process.exit(1)
 }
 

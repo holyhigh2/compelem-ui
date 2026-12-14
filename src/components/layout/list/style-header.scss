@@ -9,9 +9,10 @@
 }
 
 .ce-list-header {
-  // display: flex;
-  // align-items: center;
-  text-indent: var(--list-header-inset);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ce-spacing-sm);
   padding-inline: var(--ce-spacing-md);
   color: inherit;
   font-size: inherit;
@@ -28,5 +29,23 @@
   }
   &[space="compact"] {
     min-height: calc(var(--list-item-height) - var(--ce-space-2));
+  }
+}
+
+/* inset 只缩进标题：右侧操作区贴右边缘，不该跟着缩进 */
+.ce-list-header-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-indent: var(--list-header-inset);
+}
+
+.ce-list-header-append {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--ce-spacing-xs);
+
+  &.is-empty {
+    display: none;
   }
 }

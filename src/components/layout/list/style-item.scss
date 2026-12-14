@@ -17,7 +17,7 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
   // 行内内距：公开 token，可被外层卡片组合 / 主题覆盖
   padding-inline: var(--ce-list-item-padding-inline, var(--ce-spacing-xl));
   // 行间内距：由 ListItem 在「两行列表项」（有副标题）时注入
-  // --list-item-padding-block: var(--ce-list-item-padding-block, 1rem)，
+  // --list-item-padding-block: var(--ce-list-item-padding-block, 0.75rem)，
   // 单行项保持 0，避免影响表格/卡片网格工具栏、下拉菜单等紧凑场景
   padding-block: var(--list-item-padding-block, 0);
   min-height: var(--ce-list-item-min-height, var(--list-item-min-height, auto));
@@ -159,11 +159,51 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
 
   .ce-list-append {
     transition: all $_lt;
-    // overflow: hidden;
     grid-area: append;
     @include row.cell;
 
+    // 常态位与悬浮位同格叠放：列宽 = 两者最大值，切换时标题可用宽度不变。
+    // 用 inline-grid 而不是 flex，是为了让两份内容占据同一个网格单元（flex 会并排）。
+    display: inline-grid;
+    align-items: center;
+    justify-items: end;
     width: fit-content;
+    white-space: nowrap;
+
+    > * {
+      grid-area: 1 / 1;
+      min-width: 0;
+    }
+  }
+
+  // 常态位：时间戳之类
+  .ce-list-append-base {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    transition: opacity var(--ce-list-item-append-transition-duration, var(--ce-motion-duration-fast))
+      var(--ce-motion-ease-standard);
+
+    &.is-empty {
+      display: none;
+    }
+  }
+
+  // 悬浮位：操作按钮组
+  .ce-list-append-hover {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ce-spacing-xs);
+    // 不点击、不被读屏读到，但仍占位（visibility 保留布局宽度）
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--ce-list-item-append-transition-duration, var(--ce-motion-duration-fast))
+      var(--ce-motion-ease-standard);
+
+    &.is-empty {
+      display: none;
+    }
   }
 
   .ce-list-heading {
@@ -187,7 +227,8 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
     font-size: var(--ce-list-item-subheading-size, var(--ce-font-sm-em));
     -webkit-line-clamp: var(--list-item-webkit-line-clamp);
     // 与主标题的间距走单侧 margin-top（用 padding-block 时下方那份会多撑一行高），
-    // 行高只由标题+间距+副标题决定
+    // 行高只由标题+间距+副标题决定。默认 2px ≈ 主流两行列表的「无额外间距」，
+    // 剩余视觉分隔由标题 1.35 / 副标题 1.25 的行高留白提供。
     margin-top: var(--list-item-subtitle-gap, 0);
     // 次文本色 + 不透明度 1。「继承主标题色再乘 opacity:.6」的方案叠在任意继承色上
     // 都不落到具体色阶（白卡上偏灰、暗色主题下更浅），同一套写法在两种主题下层级不同；
@@ -213,4 +254,27 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
       box-sizing: border-box;
     }
   }
+}
+
+/**
+ * append / append-hover 互斥切换。
+ *
+ * 只在 `.ce-list-append.has-hover`（真的有 append-hover 内容）上生效：
+ * 没写这个槽的条目，`append` 依旧是唯一内容，行为与以前完全一致。
+ *
+ * 用 visibility 而不是 display：隐藏的那一份继续占位，列宽不变 —— 这是
+ * 「切到操作区时标题不抖」的唯一来源，换 display 会让右列宽度在鼠标进出的
+ * 瞬间跳一下。`:focus-within` 兜住「鼠标移开但焦点还在操作按钮上」的中间态。
+ */
+:host(:hover:not([disabled])) .ce-list-append.has-hover .ce-list-append-hover,
+:host([active]) .ce-list-append.has-hover .ce-list-append-hover,
+:host(:focus-within) .ce-list-append.has-hover .ce-list-append-hover {
+  visibility: visible;
+  opacity: 1;
+}
+
+:host(:hover:not([disabled])) .ce-list-append.has-hover .ce-list-append-base,
+:host([active]) .ce-list-append.has-hover .ce-list-append-base {
+  visibility: hidden;
+  opacity: 0;
 }

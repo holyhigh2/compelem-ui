@@ -1,5 +1,5 @@
 import { classes, css, csscope, Csscope, debounced, emits, forEach, h, ifTrue, prop, query, QueryCache, state, tag, Template, watch } from "compelem";
-import { formatDate, identity, isBlank, range, size } from "myfx";
+import { formatDate, identity, isBlank, range } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
 import { Virtualized } from "../../../mixins/Virtualized";
 import { Scroller } from "../../datadisplay/scroller/Scroller";
@@ -7,18 +7,23 @@ import style from "./yearStyle.scss?tmpl";
 import { FADE_CSS } from "../../../css/transition";
 const MIN_YEAR = 1970
 const MAX_YEAR = 2100
+/** 多列网格模式的年份列数，日期选择器的年份面板沿用 */
 const COLUMN_SIZE = 4
+/** 多列网格模式行高：需与月份区的圆形直径协调 */
+const GRID_ROW_H = 60
+/** 单列列表模式行高：240px 面板恰好 8 整行，不会在底边露出半行 */
+const LIST_ROW_H = 30
 /**
  * 年月选择面板
  * @attrs
  *  show-month {boolean} 是否显示月选择，默认false
+ *  columns {number} 年份列数，默认4（多列网格）；1 为单列列表，用于日历的年月浮层
  *  min {string|number} 最小年月，可以是任何合法的年月字符串或年份数字
  *  value {string} 选中的日期，格式为 'yyyy-MM'，受控
  *  pattern {string} 值格式，默认'yyyy-MM'
  *  monthUnit {string} 月单位，默认''
  *  month {string|number} 月
  *  year {string|number} 年
- *  
  * @events
  *  change({value,type}) 日期变更时触发，type值 y/m
  *  dblclick({value,type}) 双击年份时触发
@@ -30,26 +35,16 @@ const COLUMN_SIZE = 4
 @emits('change', 'dblclick')
 @tag("ce-year-month-panel")
 export class YearMonthPanel extends Virtualized(AppearanceElem) {
-  static YEAR_LIST: Array<number[]> = []
-  static {
-    let r = Math.ceil((MAX_YEAR - MIN_YEAR) / COLUMN_SIZE)
-    let sy = MIN_YEAR
-    while (r > 0) {
-      let col = [sy, sy + 1, sy + 2, sy + 3]
-      YearMonthPanel.YEAR_LIST.push(col)
-      sy = sy + COLUMN_SIZE
-      r--
-    }
-  }
-
   //////////////////////////////////// props
   @prop showMonth = false
   @prop pattern = 'yyyy-MM'
   @prop monthUnit = ''
   @prop month = ''
   @prop year = ''
+  /** 年份列数：4 为多列网格（日期选择器），1 为单列列表（日历的年月浮层） */
+  @prop columns = COLUMN_SIZE
 
-  @state vRowHeight = 60
+  @state vRowHeight = GRID_ROW_H
   @state vScrollHeight = 0
   @state selectedyear: number
   @state selectedMon: number
@@ -61,6 +56,8 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
 
   maxRow = 5
   maxCol = 4
+  /** 年份行数据，按当前列数分列；列数变化时清空重建 */
+  __rows: number[][] = []
   /** 选中年的高亮样式表；mounted() 之前为 null（watch 可能先于 mounted 触发） */
   __updatableStyleSelectedyear: CSSStyleSheet | null = null
   //////////////////////////////////// styles
@@ -70,11 +67,34 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
   }
   get cssVars() {
     return {
-      ympRowHeight: `${this.vRowHeight}px`
+      ympRowHeight: `${this.rowH}px`
     }
   }
   //////////////////////////////////// computed
-
+  get colCount(): number {
+    return Math.max(1, Number(this.columns) || COLUMN_SIZE)
+  }
+  get rowH(): number {
+    return this.colCount === 1 ? LIST_ROW_H : GRID_ROW_H
+  }
+  get yearRows(): number[][] {
+    if (this.__rows.length) return this.__rows
+    const cols = this.colCount
+    const rows: number[][] = []
+    for (let y = MIN_YEAR; y <= MAX_YEAR; y += cols) {
+      rows.push(range(y, Math.min(y + cols, MAX_YEAR + 1)))
+    }
+    return (this.__rows = rows)
+  }
+  /** 选中年的高亮规则：按 data-year 命中，避免给每个年份格加 selected 类 */
+  __selectedYearCss(year = this.selectedyear): string {
+    return `
+      .ce-date-picker-year-cell[data-year="${year}"] .ce-date-picker-item{
+        background: var(--ce-color-primary);
+        color: var(--ce-color-on-primary);
+      }
+      `
+  }
   /////////////////////////////////// watches
   @watch(['year', 'month'], { immediate: true })
   watchYearMonth(nv: string, ov: any, src: string) {
@@ -90,37 +110,35 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
   }
 
   @watch('selectedyear')
-  watchSelectedyear(nv: string) {
+  watchSelectedyear(nv: number) {
     // year 的 immediate watch 可能先于 mounted() 触发，此时样式表尚未创建
-    this.__updatableStyleSelectedyear?.replaceSync(`
-      .ce-date-picker-year-cell[data-year="${this.selectedyear}"] .ce-date-picker-item{
-        background: var(--ce-color-text-active);
-        color: #fff;
-        border-radius: 50%;
-      }
-      `)
+    this.__updatableStyleSelectedyear?.replaceSync(this.__selectedYearCss(nv))
+  }
+
+  @watch('columns')
+  watchColumns() {
+    this.__rows = []
+    this.vRowHeight = this.rowH
+    this.updateV(this.yearRows.length, this.renderRoot?.offsetHeight || 0)
+    this.nextTick(() => this.__scrollToSelectedYear())
   }
   //////////////////////////////////// lifecycles
   mounted(): void {
-    this.updateV(size(YearMonthPanel.YEAR_LIST), this.renderRoot!.offsetHeight)
-
-    this.__updatableStyleSelectedyear = this.insertStyleSheet(css`
-      .ce-date-picker-year-cell[data-year="${this.selectedyear}"] .ce-date-picker-item{
-        background: var(--ce-color-text-active);
-        color: #fff;
-        border-radius: 50%;
-      }
-      `)
+    this.vRowHeight = this.rowH
+    this.updateV(this.yearRows.length, this.renderRoot?.offsetHeight || 0)
+    this.__updatableStyleSelectedyear = this.insertStyleSheet(css`${this.__selectedYearCss()}`)
+    // 面板会被浮层搬进自己的 shadow，容器未就绪时定位会落在 1970 那端
+    this.nextTick(() => this.__ensurePositioned())
   }
   render(): Template {
     return h`
-    <section class="ce-year-month" @resize.debounce:200="${this.onResize}">
+    <section ${classes({ 'ce-year-month': true, 'is-single': this.colCount === 1 })} @resize.debounce:200="${this.onResize}">
       <ce-scroller wheel-step="80" .s-height="${this.vScrollHeight}" @scroll="${this.onScroll}" show-track="false">
         <div class="ce-date-picker-year-container" virtualized @mutate.child.debounce:100="${this.onListReady}" @click="${this.changeYear}" @dblclick="${this.onDblClick}">
           <div id="vpillar"></div>
           ${forEach(range(this.vCachedRows), (row, i) => i, (row, i) => h`
             <div class="ce-date-picker-v-wrapper" data-row-index="${i}">
-              ${forEach(range(COLUMN_SIZE), identity, (j) => h`
+              ${forEach(range(this.colCount), identity, (j) => h`
                   <div class="ce-date-picker-year-cell">
                     <div class="ce-date-picker-item"></div>
                   </div>
@@ -155,7 +173,7 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     let roh = this.renderRoot?.offsetHeight!
     if (roh === this.lastOH) return
 
-    this.updateV(size(YearMonthPanel.YEAR_LIST), roh)
+    this.updateV(this.yearRows.length, roh)
     this.lastOH = roh
   }
   onDblClick() {
@@ -167,18 +185,19 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     if (!this.isMounted || this.isDestroyed || !this.container) return;
 
     // 首次打开先定位到选中年份，再按新位置铺行，否则首帧会整屏空白
-    if (!this.__positioned) {
-      this.__positioned = true
-      this.__scrollToSelectedYear()
-    }
+    this.__ensurePositioned()
     this.__primeVisibleRows()
   }
-  __primeVisibleRows() {
+  __primeVisibleRows(forcedTop?: number) {
     if (!this.container) return
     this.vList = Array.from(this.container.querySelectorAll('.ce-date-picker-v-wrapper'))
 
     //1. 查询行号列表
-    let firstRowNoInView = (this.scroller?.y ?? 0) / this.vRowHeight >> 0
+    // 滑块还没量到尺寸时 scroller.y 恒为 0，此时退回定位目标位移，
+    // 否则 mutate 回调会把刚铺好的行又拉回 1970 那端
+    const base = forcedTop ?? (this.scroller?.y || this.__targetTop)
+    const rowH = this.vRowHeight + this.vRowGap
+    let firstRowNoInView = rowH > 0 ? Math.floor(base / rowH) : 0
 
     let rowIndexAry: number[] = []
     this.vList.forEach((row, i) => {
@@ -192,27 +211,45 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     this.__fillCells(this.vList, rowIndexAry)
   }
   __positioned = false
+  /** 目标滚动位移：滑块尺寸未就绪时作为铺行基准，滚动成功后清空 */
+  __targetTop = 0
+  __ensurePositioned() {
+    if (this.__positioned) return
+    this.__positioned = true
+    this.__scrollToSelectedYear()
+  }
   __scrollToSelectedYear() {
     const year = this.selectedyear
     if (!year) return
 
-    const rowIndex = Math.floor((year - MIN_YEAR) / COLUMN_SIZE)
+    const rowIndex = Math.floor((year - MIN_YEAR) / this.colCount)
     const windowHeight = this.renderRoot?.offsetHeight ?? 0
     const maxTop = Math.max(this.vScrollHeight - windowHeight, 0)
+    // 选中年尽量落在可视区中部（上下都留出相邻年份），而不是贴着顶边；
+    // 窗口还没量到高度时不做偏移，按行边界对齐即可
+    const center = windowHeight > this.vRowHeight ? (windowHeight - this.vRowHeight) / 2 : 0
     // 顶边对齐到行边界，保证面板内始终是完整的行
-    const top = Math.min(Math.max(rowIndex * this.vRowHeight, 0), maxTop)
+    const aligned = Math.round((rowIndex * this.vRowHeight - center) / this.vRowHeight) * this.vRowHeight
+    const top = Math.min(Math.max(aligned, 0), maxTop)
+
+    // 先按目标位移铺一次行：面板刚被搬进浮层时滑块尺寸还没量到，
+    // 等 rAF 循环的这几帧里先别停在 1970 那端
+    this.__targetTop = top
+    this.__primeVisibleRows(top)
 
     // scroller 的滑块尺寸在布局完成后才有值，未就绪时顺延几帧再定位
     const tryScroll = (retry: number) => {
       if (!this.isMounted || this.isDestroyed) return
       if (this.scroller && this.scroller.thumbVHeight > 0) {
         this.scroller.scrollYTo(top)
+        this.__targetTop = 0
         this.__primeVisibleRows()
       } else if (retry > 0) {
         requestAnimationFrame(() => tryScroll(retry - 1))
       } else {
-        // 面板在浮层里可能一直量不到滑块尺寸：先把当前窗口的行填上，避免整屏空白年份
-        this.__primeVisibleRows()
+        // 面板在浮层里可能一直量不到滑块尺寸：按目标位移直接铺行，
+        // 避免整屏停在 1970 那端（同 jsdom 之类无布局环境）
+        this.__primeVisibleRows(top)
       }
     }
     tryScroll(60)
@@ -227,13 +264,15 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     }
   }
   _fillRow(rowEl: HTMLElement, rowIndex: number) {
-    const rowData = YearMonthPanel.YEAR_LIST[rowIndex]
+    const rowData = this.yearRows[rowIndex]
     if (!rowData) return
     const cells = rowEl.querySelectorAll('.ce-date-picker-year-cell .ce-date-picker-item')!
-    for (let i = 0; i < COLUMN_SIZE; i++) {
+    for (let i = 0; i < rowData.length; i++) {
+      const cell = cells[i]
+      if (!cell) break
       let year = rowData[i] + ''
-      cells[i].textContent = year
-      cells[i].parentElement?.setAttribute('data-year', year)
+      cell.textContent = year
+      cell.parentElement?.setAttribute('data-year', year)
     }
   }
   changeYear(ev: MouseEvent) {
@@ -267,7 +306,7 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
 
       this.__lastYTo = to;
       this.scrollV(to, (rowEl, rowIndex) => {
-        if (rowIndex < 0 || rowIndex >= YearMonthPanel.YEAR_LIST.length) return;
+        if (rowIndex < 0 || rowIndex >= this.yearRows.length) return;
         rowEl.firstElementChild?.setAttribute('data-row-index', rowIndex + '')
 
         //填充行数据
@@ -276,4 +315,3 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     }
   }
 }
-

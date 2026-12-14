@@ -118,9 +118,6 @@
       cursor: not-allowed;
       background-color: fn.color(--ce-color-disabled-rgb);
 
-      &:hover {
-        color: fn.color(--ce-color-placeholder-rgb) !important;
-      }
     }
   }
 

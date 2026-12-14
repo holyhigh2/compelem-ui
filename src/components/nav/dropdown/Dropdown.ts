@@ -21,6 +21,9 @@ function resolveOriginalItem(items: Array<any>, path: string) {
   return { item, index: segs.length ? Number(segs[segs.length - 1]) : -1 };
 }
 
+/** 指针打开后，首次用这些键才把焦点移进菜单 */
+const FOCUS_ON_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter", " "]);
+
 /**
  * 下拉菜单
  * 基于 ce-menu 实现：分隔线、分组标题、子菜单、键盘导航与 menu/menuitem ARIA 均来自菜单组件
@@ -88,6 +91,8 @@ export class Dropdown extends CompElem {
   openNotified = false
   /** 点触发器收起时吞掉紧随其后的 mousedown/click，避免 Overlay 再次打开 */
   skipTriggerOpen = false
+  /** 本次打开是否由指针触发：指针打开不抢焦点，键盘/程序打开才把焦点移进菜单 */
+  pointerOpened = true
 
   //////////////////////////////////// computed
   /** 过滤后的原始项：select/hover 回查用它，不能用展示项的下标 */
@@ -240,11 +245,13 @@ export class Dropdown extends CompElem {
     document.addEventListener("pointerdown", this.onDocPointerDown, true)
     document.addEventListener("mousedown", this.onDocMouseDown, true)
     document.addEventListener("click", this.onDocClick, true)
+    document.addEventListener("keydown", this.onDocKeydown, true)
   }
   disconnectedCallback(): void {
     document.removeEventListener("pointerdown", this.onDocPointerDown, true)
     document.removeEventListener("mousedown", this.onDocMouseDown, true)
     document.removeEventListener("click", this.onDocClick, true)
+    document.removeEventListener("keydown", this.onDocKeydown, true)
     super.disconnectedCallback()
   }
 
@@ -260,6 +267,8 @@ export class Dropdown extends CompElem {
   onDocPointerDown = (e: PointerEvent) => {
     if (this.trigger !== "click" || !this.#inTrigger(e)) return
     if (!this.overlay.__visible) {
+      // 指针按下先于 click/mousedown 打开：记下输入模态，打开时不抢菜单焦点
+      this.pointerOpened = true
       this.skipTriggerOpen = false
       return
     }
@@ -282,6 +291,27 @@ export class Dropdown extends CompElem {
     }
     this.skipTriggerOpen = false
     e.stopPropagation()
+  }
+  /**
+   * 指针打开后焦点仍留在触发器：此时首次按方向键/回车/空格才把焦点移进菜单。
+   * 不能删掉这层延迟聚焦，否则键盘用户无法用方向键操作鼠标打开的菜单。
+   */
+  onDocKeydown = (e: KeyboardEvent) => {
+    if (this.trigger !== "click" || !this.#inTrigger(e)) return
+    // 未打开时：Enter/空格是键盘激活触发器，先记下输入模态，让 open 时立即聚焦菜单
+    if (!this.overlay?.__visible) {
+      if (e.key === "Enter" || e.key === " ") this.pointerOpened = false
+      return
+    }
+    if (!this.pointerOpened || !FOCUS_ON_KEYS.has(e.key)) return
+    e.preventDefault()
+    this.pointerOpened = false
+    if (this.searchable) {
+      this.focusSearch(0)
+      return
+    }
+    if (e.key === "ArrowUp") this.focusLast(0)
+    else this.focusMenu(0)
   }
   onSearchInput(e: Event) {
     this.query = (e.target as HTMLInputElement).value
@@ -308,8 +338,10 @@ export class Dropdown extends CompElem {
       if (this.trigger !== "hover") this.focusSearch(0)
       return
     }
-    // 键盘/点击打开的（焦点在触发元素内）把焦点移进菜单，方向键/回车/Esc 才能用；
-    // hover 打开保持不聚焦，避免首行出现高亮态。
+    // 指针打开不抢焦点：首行不该在用户还没碰键盘时出现 .is-active/:focus 高亮。
+    // 键盘/程序打开仍立即聚焦菜单，保证方向键/回车能接着用。
+    // 指针打开后的首次方向键/回车由 onDocKeydown 延迟聚焦，见该方法注释。
+    if (this.pointerOpened) return
     const trigger = obj?.trigger as HTMLElement | undefined
     const active = document.activeElement
     if (!trigger || !active || !(trigger === active || trigger.contains(active))) return
@@ -324,6 +356,15 @@ export class Dropdown extends CompElem {
     }
     menu.focusFirst()
   }
+  focusLast(attempt: number) {
+    const menu = this.overlay?.renderRoot?.querySelector('ce-menu') as Menu | null
+    const items = menu?.renderRoot?.querySelectorAll('ul.ce-menu__list--root > li.ce-menu__item')
+    if (!menu || !items?.length) {
+      if (attempt < 20) setTimeout(() => this.focusLast(attempt + 1), 50)
+      return
+    }
+    menu.focusLast()
+  }
   onOverlayClose() {
     if (this.searchable) {
       this.query = ""
@@ -335,6 +376,7 @@ export class Dropdown extends CompElem {
     const menu = this.overlay?.renderRoot?.querySelector('ce-menu') as Menu | null
     if (menu) menu.setItems(menu.getItems())
     this.openNotified = false
+    this.pointerOpened = true
     this.emit('close', {})
   }
   onEscape() {

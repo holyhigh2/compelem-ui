@@ -54,12 +54,15 @@
   height: var(--ce-picker-group-height, calc(var(--ce-font-base) * 1.75));
   padding: 0 var(--ce-spacing-sm);
   // 组名是分组标签、不可交互，要读起来像"分隔标题"而不是候选项：
-  // 字号比选项低一档（16 → 13），颜色浅一档（gray-700 → gray-500）。
+  // 完整走 overline 角色三件套（字号 / 字重 / 字距 / 行高），与菜单 section、
+  // Portal 调色板分组同源，改 root.scss 一处三处同步。
   // 不用 text-disabled（gray-400）：那是禁用项的语义色，且组头与禁用项同时出现时
-  // 会同色混淆；gray-500 落在两者之间，浅底 4.6:1、深底 3.4:1 都还能读。
-  color: rgb(var(--ce-color-gray-500-rgb));
+  // 会同色混淆。走共用的 --ce-color-text-group，随主题翻转
+  // （亮色 gray-500 白底 4.83:1，暗色 gray-400 暗底 7.0:1）。
+  color: var(--ce-color-text-group);
   font-size: var(--ce-text-overline-size);
   font-weight: var(--ce-text-overline-weight);
+  line-height: var(--ce-text-overline-leading);
   letter-spacing: var(--ce-text-overline-tracking);
   overflow: hidden;
   white-space: nowrap;
@@ -99,9 +102,9 @@
 }
 
 .ce-picker-option.is-disabled {
-  color: var(--ce-color-text-desc);
+  // 只用颜色表达禁用；再叠加 opacity 会与 gray-400 相乘，白底降到 1.7:1
+  color: var(--ce-color-text-disabled);
   cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .ce-picker-option__label {

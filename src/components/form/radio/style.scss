@@ -111,11 +111,6 @@
   &.is-disabled {
     cursor: not-allowed;
 
-    .ce-form-radio-label {
-      // 与 ce-input disabled 文本同色（--ce-color-text-secondary，灰阶 600），
-      // 原 placeholder 色过浅，禁用态几乎看不清
-      color: fn.color(--ce-color-text-secondary-rgb);
-    }
 
     .ce-form-radio-box {
       input {
@@ -188,5 +183,5 @@
 // 自定义属性会沿 DOM 继承，叶子控件必须显式恢复自身衰减值，
 // 否则 ce-radio（作为 group 的 light DOM 子节点）会继承到 group 的 1 而完全不衰减
 :host(ce-radio) {
-  --ce-disabled-opacity: 0.25;
+  --ce-disabled-opacity: 0.4;
 }

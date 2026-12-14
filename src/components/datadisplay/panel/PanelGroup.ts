@@ -81,6 +81,20 @@ export class PanelGroup extends CompElem<null> {
   }
 
   //////////////////////////////////// lifecycles
+  connectedCallback() {
+    super.connectedCallback()
+    // 首帧抑制过渡：stagger / gapped / inset / popout / has-expanded 这些变体属性
+    // 全部由下面的 immediate watch 与 mounted 落值，首帧就带过渡会让整组的圆角、
+    // 阴影与成员间隔在加载/切路由时自己动一次。两帧后放开。
+    this.setAttribute('booting', '')
+    // 非浏览器环境（jsdom 未开 pretendToBeVisual）没有 rAF：直接放开
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(() => this.removeAttribute('booting')))
+    } else {
+      this.removeAttribute('booting')
+    }
+  }
+
   mounted(): void {
     // 先登记兜底再执行首次同步：首次同步抛异常时兜底不会被跳过
     customElements.whenDefined('ce-panel').then(() => {

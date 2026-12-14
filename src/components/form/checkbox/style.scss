@@ -96,9 +96,6 @@
   &.is-disabled {
     cursor: not-allowed;
 
-    .ce-form-checkbox-label {
-      color: fn.color(--ce-color-placeholder-rgb);
-    }
 
     .ce-form-checkbox-container {
       input {
@@ -112,9 +109,6 @@
           filter: opacity(0.5);
         }
 
-        &:hover {
-          color: fn.color(--ce-color-placeholder-rgb) !important;
-        }
       }
     }
   }
@@ -175,5 +169,5 @@
 // 鑷畾涔夊睘鎬т細娌?DOM 缁ф壙锛屽彾瀛愭帶浠跺繀椤绘樉寮忔仮澶嶈嚜韬“鍑忓€硷紝
 // 鍚﹀垯 ce-checkbox锛堜綔涓?group 鐨?light DOM 瀛愯妭鐐癸級浼氱户鎵垮埌 group 鐨?1 鑰屽畬鍏ㄤ笉琛板噺
 :host(ce-checkbox) {
-  --ce-disabled-opacity: 0.25;
+  --ce-disabled-opacity: 0.4;
 }

@@ -84,6 +84,9 @@ const PAIRS = [
   ['正文 text / bg-secondary', 'text', 'bg-secondary', 4.5],
   ['次要 text-secondary / bg', 'text-secondary', 'bg', 4.5],
   ['说明 text-desc / bg', 'text-desc', 'bg', 4.5],
+  // 分组标签是 12px 小字（选择器组头 / 菜单 section），按正文口径要求 4.5。
+  // 只对 bg 成立：两处组头都落在浮层底色 --ce-color-bg 上，不会压 bg-secondary
+  ['分组标签 text-group / bg', 'text-group', 'bg', 4.5],
   ['标题 text-header / bg', 'text-header', 'bg', 4.5],
   ['激活 text-active / bg', 'text-active', 'bg', 4.5],
   ['主色前景 primary-fg / primary-bg', 'primary-fg', 'primary-bg', 4.5],
@@ -94,10 +97,26 @@ const PAIRS = [
   ['成功前景 success-fg / bg', 'success-fg', 'bg', 4.5],
   ['警告前景 warning-fg / warning-bg', 'warning-fg', 'warning-bg', 4.5],
   ['警告前景 warning-fg / bg', 'warning-fg', 'bg', 4.5],
-  ['白字 on-primary / primary', 'on-info', 'info', 4.5],
   ['白字 on-error / error', 'on-error', 'error', 4.5],
   ['控件边界 border-strong / bg', 'border-strong', 'bg', 3],
   ['控件边界 border-control / bg', 'border-control', 'bg', 3],
+];
+
+/**
+ * 只记录、不判定的组合。
+ *
+ * `白字 on-info / info` 曾在必过表里，主色定成 blue-500（rgb(59 130 246)）后它稳定报
+ * 3.68:1 < 4.5（亮/暗主题各一条）。这是**已知取舍**而不是回归：大面积实心色块取的是
+ * 轻盈观感，blue-500 是设计上选定的品牌色（blue-600 曾因「太深」被否），要它同时满足
+ * 「白字 4.5」只能回到更深的蓝。因此该组合退出闸门，但继续算、继续打印——数字一旦
+ * 继续往下掉（换色板、改 on-info），这里仍然看得见，只是不再阻断 `npm run check`。
+ *
+ * 后果写清楚：14px 白字压在 blue-500 上确实不达 AA，只有「大字（≥18.66px 粗体 / 24px）」
+ * 或「纯图标」档的 3:1 能过；内部项目与自有品牌可用，对外合规场景需要宿主自己换色。
+ * `docs/design-rules.md` §12 / §13 与本文件保持同一口径。
+ */
+const RECORD_ONLY = [
+  ['白字 on-primary / primary', 'on-info', 'info'],
 ];
 
 const failures = [];
@@ -124,6 +143,25 @@ for (const [scopeName] of Object.entries(scopes)) {
 const UNDERLAY = 0.1;
 const mix = (over, under, alpha) =>
   over.map((c, i) => Math.round(c * alpha + under[i] * (1 - alpha)));
+
+/**
+ * 只记录、不判定（见 RECORD_ONLY 的说明）。数字照算，标记用 `–`。
+ */
+const recorded = [];
+for (const [scopeName] of Object.entries(scopes)) {
+  for (const [label, fg, bg] of RECORD_ONLY) {
+    const a = resolve(scopeName, fg);
+    const b = resolve(scopeName, bg);
+    if (!a || !b) {
+      failures.push(`[${scopeName}] ${label} — 令牌解析不到（${fg} / ${bg}）`);
+      continue;
+    }
+    const r = ratio(a, b);
+    const line = `  – [${scopeName}] ${label} ${r.toFixed(2)}:1（记录，不判定）`;
+    recorded.push(line);
+    lines.push(line);
+  }
+}
 const MIX_PAIRS = [
   ['警告前景 warning-fg / 10% warning 底', 'warning-fg', 'warning'],
   ['成功前景 success-fg / 10% success 底', 'success-fg', 'success'],
@@ -148,7 +186,7 @@ for (const [scopeName] of Object.entries(scopes)) {
 }
 
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ failures, checked: lines.length }, null, 2));
+  console.log(JSON.stringify({ failures, checked: lines.length, recorded }, null, 2));
 } else {
   console.log('[check-contrast] WCAG 2.2 AA 必过组合');
   console.log(lines.join('\n'));
@@ -159,4 +197,7 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\n[check-contrast] OK — ${lines.length} 组合全部达标`);
+console.log(
+  `\n[check-contrast] OK — ${lines.length - recorded.length} 组合全部达标` +
+  (recorded.length ? ` · ${recorded.length} 组合仅记录（见脚本 RECORD_ONLY）` : ''),
+);

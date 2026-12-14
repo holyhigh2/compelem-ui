@@ -33,7 +33,11 @@
     width: 100%;
   }
 
-  &.is-disabled,
+  &.is-disabled {
+    cursor: not-allowed;
+    opacity: var(--ce-disabled-opacity);
+  }
+
   &.is-readonly {
     cursor: not-allowed;
     opacity: 0.6;
@@ -104,8 +108,12 @@
     font-weight: 500;
   }
 
+  // 仅「单个选项禁用」用文字色；整组禁用已由宿主 opacity 衰减，不再叠加
+  .ce-segmented:not(.is-disabled, .is-readonly) &.is-disabled {
+    color: var(--ce-color-text-disabled);
+  }
+
   &.is-disabled {
-    color: fn.color(--ce-color-placeholder-rgb);
     cursor: not-allowed;
   }
 

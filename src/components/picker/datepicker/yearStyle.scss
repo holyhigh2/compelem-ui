@@ -6,8 +6,13 @@
   // 限制在容器宽度内，内部年份/月份区再按比例收缩
   max-width: 100%;
   min-width: 0;
-  // 面板高度需为年份行高（60px）的整数倍，否则底部行总被裁掉一截
+  // 面板高度需为年份行高的整数倍，否则底部行总被裁掉一截
   height: 240px;
+}
+
+// 单列列表模式（日历的年月浮层）：15rem = 5rem 年份条 + 分隔线 + 10rem 月份网格
+:host([columns="1"]) {
+  width: 15rem;
 }
 
 .ce-year-month {
@@ -34,6 +39,17 @@
     flex: 0 1 auto;
     width: 160px;
     min-width: 0;
+  }
+
+  // 单列年份条：年份收窄，剩余宽度留给月份网格
+  &.is-single {
+    > ce-scroller {
+      width: 5rem;
+    }
+
+    > ce-grid {
+      width: 10rem;
+    }
   }
 }
 
@@ -88,6 +104,7 @@
   //   font-size: 0.875em;
   word-break: keep-all;
   font-weight: lighter;
+  border-radius: var(--ce-round-circle);
 }
 
 // 年份圆直径跟随轨道宽度，但不超过行高，避免宽容器里把行撑破
@@ -98,9 +115,8 @@
 
 .ce-date-picker-month-cell.selected .ce-date-picker-item,
 .ce-date-picker-year-cell.selected .ce-date-picker-item {
-  background: var(--ce-color-text-active);
+  background: var(--ce-color-primary);
   color: var(--ce-color-on-primary);
-  border-radius: 50%;
 }
 
 // hover 高亮比选中圆大一圈（每边 3px），用伪元素铺在方形项下方：
@@ -117,4 +133,31 @@
 
 .ce-date-picker-v-wrapper {
   height: var(--ymp-row-height);
+}
+
+// ===== 单列列表模式 =====
+// 年份是整行填充的圆角条（不是圆）：多列网格的圆在单列下会变成两侧留白的大圆点，
+// 既看不出「一行就是一个年份」，也难命中点击。
+.ce-year-month.is-single {
+  .ce-date-picker-year-container .ce-date-picker-v-wrapper {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ce-date-picker-year-cell {
+    padding: 2px var(--ce-spacing-xs);
+  }
+
+  .ce-date-picker-year-cell .ce-date-picker-item {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: var(--ce-round-control);
+    font-weight: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ce-date-picker-year-cell:not(.selected):hover .ce-date-picker-item::before {
+    border-radius: var(--ce-round-control);
+  }
 }

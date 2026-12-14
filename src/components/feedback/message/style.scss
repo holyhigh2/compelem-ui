@@ -61,11 +61,12 @@
     }
 
     .ce-message-title {
-      color: fn.color(--ce-color-info-rgb);
+      // blue-50 底上 blue-500 只有 3.5，文字退回深一档
+      color: var(--ce-color-primary-fg);
     }
 
     .ce-message-descr {
-      color: fn.color(--ce-color-info-rgb);
+      color: var(--ce-color-primary-fg);
     }
 
     &.ce-message-bordered {

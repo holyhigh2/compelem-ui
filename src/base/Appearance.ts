@@ -179,7 +179,7 @@ export class AppearanceElem extends CompElem implements ILoadable, IColorable, I
      */
     @watch("disabled", { immediate: true })
     __watchDisabled(nv: boolean) {
-        this.style.opacity = nv ? "var(--ce-disabled-opacity, 0.25)" : ""
+        this.style.opacity = nv ? "var(--ce-disabled-opacity, 0.4)" : ""
         this.style.cursor = nv ? "not-allowed" : ""
     }
     @watch(["width", 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight'], { immediate: true })

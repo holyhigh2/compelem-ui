@@ -21,26 +21,13 @@ ce-link {
 
   &[disabled] {
     cursor: not-allowed;
-
-    &[type="info"] {
-      color: fn.color(--ce-color-info-light-rgb);
-    }
-
-    &[type="success"] {
-      color: fn.color(--ce-color-success-light-rgb);
-    }
-
-    &[type="warning"] {
-      color: fn.color(--ce-color-warning-light-rgb);
-    }
-
-    &[type="error"] {
-      color: fn.color(--ce-color-error-light-rgb);
-    }
+    // 统一禁用文字色：此前按语义色取 -light（如 blue-50），白底上几乎不可见
+    color: var(--ce-color-text-disabled);
   }
 
   &[type="info"] {
-    color: fn.color(--ce-color-info-rgb);
+    // 主色是 blue-500（白字/白底 3.68），纯文字场景退回深一档 blue-700（6.70）
+    color: var(--ce-color-primary-fg);
   }
 
   &[type="success"] {

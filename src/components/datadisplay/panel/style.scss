@@ -9,6 +9,16 @@
   overflow: hidden;
 }
 
+// 首次挂载的两帧内禁用过渡：`collapsible` / `expanded` 由 PanelGroup 在 mounted
+// 阶段才落值，若首帧就带过渡，页面加载或切换路由时所有面板会「自己收缩一次」
+// （grid-template-rows 1fr → 0fr）。覆盖范围含宿主（组样式表在宿主上写的
+// margin / border-radius / box-shadow 过渡）与 shadow 内全部节点。
+// 用 !important 是因为外部 `ce-panel-group > ce-panel` 规则的特异性高于 :host()。
+:host([booting]),
+:host([booting]) * {
+  transition: none !important;
+}
+
 // 面板组内成员（对齐 vuetify expansion-panels）：去独立阴影、直角、加分隔线
 :host([grouped]) {
   border-radius: 0;

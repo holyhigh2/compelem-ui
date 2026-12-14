@@ -6,7 +6,7 @@
   // 禁用态衰减量。抽出为变量后，"状态下发型容器"（如 ce-radio-group）可声明为 1，
   // 避免容器与叶子控件同时应用衰减导致 opacity 父子相乘
   // （0.25 × 0.25 = 0.0625，禁用态几乎不可见）
-  --ce-disabled-opacity: 0.25;
+  --ce-disabled-opacity: 0.4;
 }
 
 .ce-appearance-overlay,

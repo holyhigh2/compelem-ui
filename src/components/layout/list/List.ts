@@ -257,6 +257,8 @@ export class List extends AppearanceElem {
 
     if (t instanceof ListItem) {
       if (t.disabled) return
+      // 行内操作区（append-hover）里的按钮不算「选了这一行」
+      if (t.isAppendHoverEvent(ev)) return
       this._toggleSelect(t)
     }
   }

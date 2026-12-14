@@ -34,9 +34,8 @@
   gap: var(--ce-spacing-xs);
 }
 
-.ce-calendar-title strong {
+.ce-calendar-title-btn {
   min-width: 8em;
-  text-align: center;
   font-size: var(--ce-font-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -131,7 +130,7 @@
 
   &.is-disabled {
     cursor: not-allowed;
-    opacity: .45;
+    color: var(--ce-color-text-disabled);
   }
 }
 
