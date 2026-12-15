@@ -80,8 +80,9 @@
 
 /* 语义色分两档：
    --color     = 调色板原色，只用于「填充」（实底底色、悬浮底、进度环）；
-   --color-fg  = 压在白底/浅底上仍达标的深色变体，用于文字与图标。
-   warning 原色 rgb(255 179 0) 当文字只有 1.79:1，success 2.78:1，都不能直接用。 */
+   --color-fg  = 文字档。success / warning / error 用深色变体（warning 原色
+   rgb(255 179 0) 当文字只有 1.79:1，success 2.78:1，都不能直接用）；
+   主色例外：全库唯一一档蓝 blue-500，文字也用原色（产品决策，见 root.scss）。 */
 :host([color="info"]) {
   --color: var(--ce-color-info);
   --color-fg: var(--ce-color-primary-fg);
@@ -142,7 +143,7 @@
 /* outlined：base/appearance.scss 里的基础规则没有进入组件宿主样式表，
    导致描边按钮实际 border-width 为 0（只剩文字）。这里按同一取值链补上。 */
 :host(ce-button[appearance="outlined"]) {
-  // 文字走 --color-fg 链（深色变体）；边框只走 --ce-button-border-color，
+  // 文字走 --color-fg 链（主色原色 / 其余语义色深色变体）；边框只走 --ce-button-border-color，
   // 三态都不跟随语义色，留给使用方统一自定义描边风格。
   color: var(--color-fg, var(--color, var(--ce-color-text)));
   // 有边界就必须有底色（§6）：否则描边落在未知背景上，暗色/彩色底不可预期。
@@ -183,6 +184,9 @@
 
 :host(ce-button[appearance="pale"]) {
   --color: var(--ce-color-info);
+  // 未传 color 时 --color-fg 为空，文字会退回 info 原色（blue-500，白底 3.68:1 且高饱和显刺眼）。
+  // 默认补齐成 info 的深色档，与 [color="info"] 一致；显式 color 由 ColorHelper 内联覆盖。
+  --color-fg: var(--ce-color-primary-fg);
   color: var(--color-fg, var(--color, var(--ce-color-text)));
 
   &::part(__underlay) {

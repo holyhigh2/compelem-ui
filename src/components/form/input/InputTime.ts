@@ -94,7 +94,7 @@ export class InputTime extends BaseInput {
       .clearable="${this.clearable}" .required="${this.required}" .label="${this.label}" 
       @input="${this.onInput}"
       @focus="${this.onFocus}"
-      ?readonly="${this.readonly}" ?disabled="${this.disabled}" .error="${this.error}" @blur="${this.onBlur}" .error-message="${this.errorMessage}" .hint="${this.hint}" .hide-hint="${this.hideHint}"
+      ?readonly="${this.readonly}" ?disabled="${this.disabled}" style="--ce-disabled-opacity: 1" .error="${this.error}" @blur="${this.onBlur}" .error-message="${this.errorMessage}" .hint="${this.hint}" .hide-hint="${this.hideHint}"
       .value="${this.__innerValue}" ${bind(merge({
       appearance: this.appearance,
       space: this.space,

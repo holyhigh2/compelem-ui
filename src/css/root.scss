@@ -130,8 +130,9 @@ $ce-palette: (
   --ce-color-text-header-rgb: var(--ce-color-gray-900-rgb);
   --ce-color-text-secondary: var(--ce-color-gray-600);
   --ce-color-text-secondary-rgb: var(--ce-color-gray-600-rgb);
-  --ce-color-text-active: var(--ce-color-sky-700);
-  --ce-color-text-active-rgb: var(--ce-color-sky-700-rgb);
+  // 选中 / 激活态文字跟随主色（原 sky-700 是独立色系，与主色蓝并置时发青）。
+  --ce-color-text-active: var(--ce-color-primary);
+  --ce-color-text-active-rgb: var(--ce-color-primary-rgb);
   --ce-color-text-desc: var(--ce-color-gray-600);
   --ce-color-text-desc-rgb: var(--ce-color-gray-600-rgb);
   --ce-color-text-disabled: var(--ce-color-gray-400);
@@ -171,11 +172,13 @@ $ce-palette: (
 
   // ─── 成对语义色（v4）──────────────────────────────────────────────
   // 规则：浅色底上只能用配对的 -fg，不得拿 --ce-color-<semantic> 直接写字。
-  // 依据：success 2.78:1、warning 1.79:1 当文字都不达 4.5；primary 填充为
-  // blue-500（白字 3.68:1）—— 大面积色块取轻盈观感，凡以主色「写字」（链接、选中态
-  // 文字、浅底正文）一律退回 primary-fg 的 blue-700（白底 6.70:1）。
+  // 依据：success 2.78:1、warning 1.79:1 当文字都不达 4.5。
+  // 主色例外（产品决策）：全库只保留一档主色蓝 blue-500，凡以主色「写字」
+  // （pale 按钮、信息链接、message info、选中态）都用原色，不再另设 blue-700
+  // 深墨档 —— 白底 3.68:1 低于 AA 4.5，是为品牌一致性接受的代价；暗色仍提亮
+  // 到 blue-300 保证暗底可读（见下）。
   --ce-color-primary-bg: var(--ce-color-blue-50);
-  --ce-color-primary-fg: var(--ce-color-blue-700); // rgb(29 78 216)，浅蓝底 6.16:1、白底 6.70:1
+  --ce-color-primary-fg: var(--ce-color-primary); // 浅色 = 主色原色 blue-500（白底 3.68:1，产品决策）
   --ce-color-error-bg: var(--ce-color-red-50);
   --ce-color-error-fg: rgb(185 28 28); // 浅红底 5.91:1、白底 6.47:1
   --ce-color-success-bg: var(--ce-color-green-50);
@@ -463,7 +466,8 @@ $ce-palette: (
   // 暗底上的前景色单独提亮：亮色主题的深蓝/深红压在 gray-900 上只有 3 左右。
   --ce-color-primary-fg: rgb(147 197 253); // blue-300，暗底 9.84:1
   --ce-color-error-fg: rgb(252 165 165); // red-300，暗底 9.35:1
-  --ce-color-text-active: rgb(56 189 248); // sky-400，暗底 8.28:1
+  --ce-color-text-active: var(--ce-color-blue-300); // 暗底 9.84:1，与 primary-fg 同档
+  --ce-color-text-active-rgb: var(--ce-color-blue-300-rgb);
   // 成对色的暗色版本：浅底在暗色下必须换成深底 + 浅前景，否则「浅底浅字」。
   --ce-color-primary-bg: rgb(30 58 138); // blue-900
   --ce-color-error-bg: rgb(127 29 29); // red-900

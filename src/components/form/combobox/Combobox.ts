@@ -200,6 +200,7 @@ export class Combobox extends ControlBox {
           ?clearable="${this.clearable}"
           ?autoselect="${this.autoselect}"
           ?disabled="${this.disabled || this.loading}"
+          style="--ce-disabled-opacity: 1"
           ?readonly="${this.readonly}"
           .value="${this.displayText}"
           placeholder="${toString(this.placeholder)}"

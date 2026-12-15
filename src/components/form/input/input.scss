@@ -43,6 +43,14 @@
   border-color: fn.color(--ce-color-border-rgb);
 }
 
+// 禁用态边框加深：默认 gray-300 在浅色只读背景（如 #f7f8fa）上对比度过低，
+// 几乎看不见；与 ce-checkbox / ce-radio 的 disabled 轮廓用同一档令牌。
+// 只加深颜色，不改边框宽度 —— 禁用控件不应比可编辑态更抢眼。
+:host(ce-input[disabled][appearance=""]),
+:host(ce-input[disabled][appearance="default"]) {
+  border-color: var(--ce-color-border-control);
+}
+
 :host(ce-input[appearance="underlined"]) {
   border: 0;
   border-width: 0;
@@ -263,6 +271,22 @@
 
   .ce-input-prepend {
     grid-area: prepend;
+  }
+
+  // 禁用态光标：Appearance.ts 只在宿主写了 inline `cursor: not-allowed`，
+  // 但原生 disabled <input>/<textarea> 有 UA 的 `cursor: default`，
+  // 且 prepend 区显式 `cursor: text`（下拉框的标签显示区会继承它），
+  // 导致光标落到控件内部就变回默认/文本光标。这里在禁用态整块恢复，
+  // 只覆盖子元素，宿主边框外圈本来就已是 not-allowed。
+  // readonly 不在此列：只读仍可选中文本，保持 text 光标。
+  :host(ce-input[disabled]) & {
+    .ce-input-prepend,
+    .ce-input-prepend-inside,
+    .ce-input-eye,
+    input,
+    textarea {
+      cursor: not-allowed;
+    }
   }
 
   .ce-input-append,

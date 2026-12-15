@@ -143,7 +143,7 @@
   ce-list-item[active][available] {
     &::part(__overlay) {
       background-color: var(--ce-color-primary) !important;
-      opacity: calc(var(--ce-opacity-overlay) * 2);
+      opacity: var(--ce-opacity-overlay);
     }
   }
 

@@ -119,8 +119,26 @@ const RECORD_ONLY = [
   ['白字 on-primary / primary', 'on-info', 'info'],
 ];
 
+/**
+ * 浅色主色文字：已知取舍，只记录不判定（暗色同组合仍必过）。
+ *
+ * 产品决策：全库只保留一档主色蓝 blue-500，凡以主色写字（pale 按钮、信息链接、
+ * message info、tree/级联选中态）都用原色，废除 blue-700 深墨档。代价是亮色下
+ * 主色文字白底 3.68:1、blue-50 底约 3.5:1、10% 主色底约 3.3:1，均低于 AA 4.5。
+ * 与 RECORD_ONLY 的白字组合同一性质：数字照算照打印，换色板时仍看得见，只是
+ * 不再阻断 npm run check。暗色 primary-fg / text-active 提亮到 blue-300
+ * （9.84:1），继续走必过闸门。docs/design-rules.md §13 与本文件同一口径。
+ */
+const RECORDED_IN_LIGHT = new Set([
+  '激活 text-active / bg',
+  '主色前景 primary-fg / primary-bg',
+  '主色前景 primary-fg / bg',
+  '主色前景 primary-fg / 10% info 底',
+]);
+
 const failures = [];
 const lines = [];
+const recorded = [];
 for (const [scopeName] of Object.entries(scopes)) {
   for (const [label, fg, bg, min] of PAIRS) {
     const a = resolve(scopeName, fg);
@@ -130,6 +148,12 @@ for (const [scopeName] of Object.entries(scopes)) {
       continue;
     }
     const r = ratio(a, b);
+    if (scopeName === '亮色' && RECORDED_IN_LIGHT.has(label)) {
+      const line = `  – [${scopeName}] ${label} ${r.toFixed(2)}:1（记录，不判定）`;
+      recorded.push(line);
+      lines.push(line);
+      continue;
+    }
     const ok = r >= min;
     if (!ok) failures.push(`[${scopeName}] ${label} = ${r.toFixed(2)}:1 < ${min}:1`);
     lines.push(`  ${ok ? '✓' : '✗'} [${scopeName}] ${label} ${r.toFixed(2)}:1 (≥${min})`);
@@ -147,7 +171,6 @@ const mix = (over, under, alpha) =>
 /**
  * 只记录、不判定（见 RECORD_ONLY 的说明）。数字照算，标记用 `–`。
  */
-const recorded = [];
 for (const [scopeName] of Object.entries(scopes)) {
   for (const [label, fg, bg] of RECORD_ONLY) {
     const a = resolve(scopeName, fg);
@@ -179,6 +202,12 @@ for (const [scopeName] of Object.entries(scopes)) {
     }
     const b = mix(over, surface, UNDERLAY);
     const r = ratio(a, b);
+    if (scopeName === '亮色' && RECORDED_IN_LIGHT.has(label)) {
+      const line = `  – [${scopeName}] ${label} ${r.toFixed(2)}:1（记录，不判定）`;
+      recorded.push(line);
+      lines.push(line);
+      continue;
+    }
     const ok = r >= 4.5;
     if (!ok) failures.push(`[${scopeName}] ${label} = ${r.toFixed(2)}:1 < 4.5:1`);
     lines.push(`  ${ok ? '✓' : '✗'} [${scopeName}] ${label} ${r.toFixed(2)}:1 (≥4.5)`);

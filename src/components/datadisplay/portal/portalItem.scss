@@ -16,7 +16,7 @@
 
 :host(.is-resizing) {
   border-color: var(--ce-color-primary, var(--ce-color-primary));
-  box-shadow: 0 0 0 2px rgba(47, 155, 255, 0.16);
+  box-shadow: 0 0 0 2px rgb(var(--ce-color-primary-rgb) / 0.16);
 }
 
 .ce-portal-item-bar {

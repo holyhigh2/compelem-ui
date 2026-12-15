@@ -339,6 +339,7 @@ export class InputMask extends ControlBox {
         @input="${this.onInput}"
         .value="${this.__innerValue}"
         ?readonly="${this.readonly}" ?disabled="${this.disabled}"
+        style="--ce-disabled-opacity: 1"
         @focus="${this.onFocus}"
         @blur="${this.onBlur}"
         @clear="${this.onClear}"

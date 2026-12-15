@@ -25,7 +25,8 @@
   flex-direction: column;
   --hover-color: var(--ce-color-gray-100);
   --active-color: var(--ce-color-text-active);
-  --active-bg-color: var(--ce-color-sky-100);
+  // 选中底与按钮 pale 同族同密度：主色 @10%（原 sky-100 是独立色系）。
+  --active-bg-color: rgb(var(--ce-color-primary-rgb) / 0.1);
 }
 
 .ce-tree {

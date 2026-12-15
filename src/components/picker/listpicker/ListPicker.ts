@@ -65,7 +65,10 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   }) value!: string | Array<string>;
   //单项列表/分组列表数据
   @prop({ type: [Array, Object] }) data: Record<string, any>[] | Record<string, Record<string, any>[]> = [];
-  activeColor = '#2196f3'
+  // 空值 = 不往 ce-list-item 写内联 --active-color，回落组件默认的主色。
+  // 历史上硬编码 '#2196f3'（Material 蓝）不在调色板内，且 ColorHelper 以
+  // !important 写内联，外部 CSS 无法覆盖，故废除。
+  activeColor = ''
 
   //已选中标签
   @state selectLabelAry: Array<string> = [];

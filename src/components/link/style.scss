@@ -5,7 +5,9 @@ ce-link {
   position: relative;
   cursor: pointer;
   outline: none;
-  color: -webkit-link;
+  // 默认链接跟全库唯一主色（亮 blue-500 / 暗 blue-300，与 type="info" 同源）；
+  // 下划线默认 always 承担「是可点」识别（产品决策 2026-12-16，取代 UA 蓝 -webkit-link）
+  color: var(--ce-color-primary-fg);
 
   &[underline="always"] {
     text-decoration: underline;
@@ -26,7 +28,7 @@ ce-link {
   }
 
   &[type="info"] {
-    // 主色是 blue-500（白字/白底 3.68），纯文字场景退回深一档 blue-700（6.70）
+    // 主色文字用原色 blue-500（全库唯一一档蓝，产品决策；白底 3.68 低于 AA 为已接受代价）
     color: var(--ce-color-primary-fg);
   }
 

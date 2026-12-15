@@ -154,6 +154,13 @@
   }
 }
 
+// 禁用态光标：图标自身显式 pointer 会覆盖宿主继承的 not-allowed，
+// 禁用时整块日期控件（含日历图标）都应是禁用光标。
+:host(ce-input-date[disabled]) .ce-input-calendar,
+:host(ce-input-date-range[disabled]) .ce-range-input ce-icon.ce-input-calendar {
+  cursor: not-allowed;
+}
+
 //以下三个组件模板中的类名为 ce- 前缀（历史 c->ce 重命名），
 //必须与模板一致才能命中；勿放回上方 .c{} 嵌套内
 .ce-input-otp {

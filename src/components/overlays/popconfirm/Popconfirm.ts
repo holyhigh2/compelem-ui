@@ -83,15 +83,17 @@ export class Popconfirm extends CompElem {
         @update:visible="${this.onOverlayUpdate}"
       >
         <slot name="trigger" slot="trigger"></slot>
-        <div class="ce-popconfirm__panel" role="alertdialog" aria-label="${this.title}" ${styles(offsetStyle)}>
-          <div class="ce-popconfirm__body">
-            ${ifTrue(!!this.title, () => h`<div class="ce-popconfirm__title">${this.title}</div>`)}
-            ${ifTrue(!!this.description, () => h`<div class="ce-popconfirm__description">${this.description}</div>`)}
-            <slot name="content"></slot>
-          </div>
-          <div class="ce-popconfirm__actions">
-            <ce-button size="sm" appearance="subtle" color="text" @click="${this.onCancel}">${this.cancelText}</ce-button>
-            <ce-button size="sm" appearance="pale" color="${this.confirmColor}" @click="${this.onConfirm}">${this.confirmText}</ce-button>
+        <div class="ce-popconfirm__wrap" ${styles(offsetStyle)}>
+          <div class="ce-popconfirm__panel" role="alertdialog" aria-label="${this.title}">
+            <div class="ce-popconfirm__body">
+              ${ifTrue(!!this.title, () => h`<div class="ce-popconfirm__title">${this.title}</div>`)}
+              ${ifTrue(!!this.description, () => h`<div class="ce-popconfirm__description">${this.description}</div>`)}
+              <slot name="content"></slot>
+            </div>
+            <div class="ce-popconfirm__actions">
+              <ce-button size="sm" appearance="subtle" color="text" @click="${this.onCancel}">${this.cancelText}</ce-button>
+              <ce-button size="sm" appearance="pale" color="${this.confirmColor}" @click="${this.onConfirm}">${this.confirmText}</ce-button>
+            </div>
           </div>
         </div>
       </ce-overlay>

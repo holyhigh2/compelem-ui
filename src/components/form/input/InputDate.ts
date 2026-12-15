@@ -197,7 +197,7 @@ export class InputDate extends ControlBox implements IInputRange {
       <ce-input-mask border="${this.border}" align="${this.align}" class="ce-input-date" part="input" .mask="${this.inputMask}" .blocks="${this.inputBlocks}" placeholder-char="-" 
       .clearable="${this.clearable}" .required="${this.required}" .label="${this.label}" .placeholder="${this.placeholder}"
       inside="${this.inside}"
-      ?readonly="${this.readonly}" ?disabled="${this.disabled}"  .error="${this.error}" 
+      ?readonly="${this.readonly}" ?disabled="${this.disabled}" style="--ce-disabled-opacity: 1" .error="${this.error}" 
       @focus="${this.onFocus}" @blur="${this.onBlur}" @clear="${this.onClear}" 
       .error-message="${this.errorMessage}" .hint="${this.hint}" .hide-hint="${this.hideHint}"
       .value="${this.__innerValue}" ${bind(merge({

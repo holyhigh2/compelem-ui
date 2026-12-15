@@ -164,7 +164,8 @@ export function HSV2RGB(h: number, s: number, v: number) {
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)]
 }
 
-/** 语义色的「可读文字档」：原色只作填充，文字必须用深色变体（warning 原色仅 1.79:1）。 */
+/** 语义色的「文字档」：success / warning / error 用深色变体（warning 原色仅 1.79:1）；
+ *  主色例外——全库唯一一档蓝，文字用原色（产品决策，见 root.scss 成对语义色注释）。 */
 const FG_BY_NAME: Record<string, string> = {
   info: 'var(--ce-color-primary-fg)',
   success: 'var(--ce-color-success-fg)',

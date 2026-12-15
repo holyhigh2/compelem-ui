@@ -133,7 +133,7 @@ export class InputNumber extends ControlBox implements IInputRange {
       border="${this.border}" align="${this.align}"
       .clearable="${this.clearable}" .required="${this.required}" .label="${this.label}" .placeholder="${this.placeholder}"
       inside="${this.inside}" 
-      ?readonly="${this.readonly}" ?disabled="${this.disabled}" .error="${this.error}" .error-message="${this.errorMessage}" .hint="${this.hint}" .hide-hint="${this.hideHint}"
+      ?readonly="${this.readonly}" ?disabled="${this.disabled}" style="--ce-disabled-opacity: 1" .error="${this.error}" .error-message="${this.errorMessage}" .hint="${this.hint}" .hide-hint="${this.hideHint}"
       .value="${this.__innerValue ?? ''}" ${bind(merge({
       appearance: this.appearance,
       space: this.space,

@@ -61,7 +61,7 @@
   // 否则光标在已选链上移动时看不出变化。
   &.is-active {
     color: var(--ce-color-primary);
-    background-color: var(--ce-color-sky-100);
+    background-color: rgb(var(--ce-color-primary-rgb) / 0.1);
     font-weight: 600;
   }
 
@@ -70,7 +70,7 @@
   }
 
   &.is-active.is-cursor {
-    background-color: var(--ce-color-sky-100);
+    background-color: rgb(var(--ce-color-primary-rgb) / 0.1);
     outline: 1px solid var(--ce-color-primary);
     outline-offset: -1px;
   }

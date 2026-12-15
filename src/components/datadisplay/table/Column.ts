@@ -53,7 +53,7 @@ import { ColumnProp, ColumnType, DataSelectionOption } from "./types";
  *  colorable {boolean} 是否可填色，默认false。影响config及TableBar
  *  config {boolean} 是否开启列配置面板，默认false。开启后会在表头可点击，点击后会弹出配置面板，可对列进行排序、冻结、隐藏、分组等操作。
  *  link {string} 内容显示为连接。当dataType为tag/user/image时无效
- *  linkOptions {object} 连接选项 {target: _self, defaultColor: -webkit-link, }
+ *  linkOptions {object} 连接选项 {target: _self, defaultColor: var(--ce-color-primary-fg), }
  *  header-icon {string} 列头图标，支持svg图标名称
  *  silent {boolean} 设置列静止，不响应列操作。可用于占位符
  *  sameSpan {boolean} 相同内容会自动合并为一个单元格
@@ -126,7 +126,9 @@ export class Column extends Field {
    */
   @prop({ type: Boolean }) picker = false;
   @prop({ type: String }) link: string;
-  @prop({ type: Object }) linkOptions: Record<string, any> = { target: '_self', defaultColor: '-webkit-link' }
+  // 默认色注入 CSS 变量（暗色自动翻 blue-300）；getColumnLinkStyle 以 color: 声明落值，
+  // 缺省会让回退行 color: blue 生效，故必须显式给值
+  @prop({ type: Object }) linkOptions: Record<string, any> = { target: '_self', defaultColor: 'var(--ce-color-primary-fg)' }
 
   @state renderWidth: number = this.width;
   @state headerHeight = '100%';

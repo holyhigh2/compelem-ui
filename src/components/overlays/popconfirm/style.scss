@@ -1,3 +1,11 @@
+/* 间距层：与触发元素之间的 offset（placement=top* 时 padding-bottom，bottom* 时 padding-top）。
+   必须独立于 .ce-popconfirm__panel 之外：之前把 padding 直接写在面板上，面板的白底/阴影
+   把这 8px 也包进去 ⇒ 气泡底部（或顶部）白边比左右明显宽。 */
+.ce-popconfirm__wrap {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .ce-popconfirm__panel {
   width: 100%;
   max-width: 100%;

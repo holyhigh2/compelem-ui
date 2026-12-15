@@ -175,7 +175,7 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
   /** 栈顶按 ESC 的回调（统一由 layerHost 分发） */
   private __onEsc = (e: KeyboardEvent) => {
     if (this.esc) this.close(e);
-    else this.renderRoot?.classList.add('ce-overlay-shake');
+    else this.shake();
   };
 
   closeTimer: any
@@ -916,6 +916,19 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
   onAnimationEnd() {
     this.renderRoot?.classList.remove("ce-overlay-shake");
   }
+  /**
+   * 「点遮罩 / 按 ESC 不关闭」的弹簧反馈。必须显式重启动画：
+   * renderRoot 被搬去 body 级容器后，模板委托的 animationend 不再命中，
+   * 类会残留；对已存在的类重复 classList.add 不会重跑 CSS 动画（仅首次抖）。
+   * 先移除 + 强制回流再添加，保证每次触发都播放。
+   */
+  shake() {
+    const el = this.renderRoot as HTMLElement | null;
+    if (!el) return;
+    el.classList.remove("ce-overlay-shake");
+    void el.offsetWidth;
+    el.classList.add("ce-overlay-shake");
+  }
   onClickTrigger() {
     if (this.triggerMode !== TriggerMode.CLICK) return;
     this.__visible = true
@@ -1020,7 +1033,7 @@ document.addEventListener("mousedown", function (e) {
     if (isInContent) {
     } else {
       //todo 这里不能直接设置动画，需要通知transition进行动画
-      visibleOverlay.renderRoot?.classList.add("ce-overlay-shake");
+      visibleOverlay.shake();
     }
   }
 

@@ -32,6 +32,13 @@
   background: var(--ce-color-bg);
 }
 
+// 禁用态边框加深，与 ce-input / ce-checkbox / ce-radio 对齐：默认 gray-300
+// 在浅色只读背景上几乎看不见（ce-select 的内层就是 ce-input-tag）。
+:host(ce-input-tag[disabled][appearance=""]),
+:host(ce-input-tag[disabled][appearance="default"]) {
+  border-color: var(--ce-color-border-control);
+}
+
 :host(ce-input-tag[appearance="underlined"]) {
   border-width: 0 0 var(--border-size, var(--ce-border-md));
   border-style: solid;

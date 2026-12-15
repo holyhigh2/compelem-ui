@@ -31,13 +31,16 @@
 :host([appearance][active]) {
   &::part(__overlay) {
     background-color: currentColor;
-    opacity: calc(var(--ce-opacity-overlay) * 2);
+    // 状态底统一 10%（产品决策 2026-12-16）：与 pale / tree / 级联同密度，
+    // 不再 ×2（旧 20%）；list 选中行、listpicker 选中行同跟
+    opacity: var(--ce-opacity-overlay);
   }
 }
 
 [appearance][hoverable][active]:not([disabled], [loading]):hover::part(__overlay),
 [appearance][hoverable][active]:not([disabled], [loading]):focus-visible::part(__overlay) {
-  opacity: calc(var(--ce-opacity-overlay) * 2.75);
+  // 选中上悬浮 = 状态底 + hover 叠加，与 flat 选中悬浮同公式
+  opacity: calc(var(--ce-opacity-overlay) + var(--ce-opacity-hover));
 }
 
 :host([pill]) {

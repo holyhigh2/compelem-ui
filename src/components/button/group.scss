@@ -23,7 +23,7 @@ ce-button-group {
   /* 相邻描边按钮的交界线只由「左邻居的右边框」画一次：
      后一个按钮去掉左边框（宽度置 0），不做负边距重叠。重叠写法虽然几何上是 1px，
      但两条边框在非整数像素上叠加会叠出 2 个物理像素的深色缝，悬浮/选中时尤其明显。
-     组内也不再用边框色表达状态（选中改由 12% 主色底 + 主色文字表达），
+     组内也不再用边框色表达状态（选中改由 10% 主色底 + 主色文字表达，与全库状态底同密度），
      这样任何状态下交界处都只有一次绘制，不会变粗。 */
   [appearance="outlined"]:not(:first-child) {
     border-inline-start-width: 0;
@@ -34,7 +34,7 @@ ce-button-group {
 
     &::part(__underlay) {
       background: var(--ce-color-primary);
-      opacity: var(--ce-opacity-selected, .12);
+      opacity: var(--ce-opacity-selected, var(--ce-opacity-overlay));
     }
   }
 

@@ -31,12 +31,13 @@ export class Confirm extends Modal {
         .esc="${(this.esc)}"
         ${model(this.visible, 'visible')}
       >
-        <ce-card title="${this._title}" style="width:100%;box-sizing:border-box;--ce-card-header-size:var(--ce-font-xl)">
-          ${ifTrue(!!this.message, () => h`<div style="padding-block: var(--ce-space-4);">${this.message}</div>`)}
-          <slot></slot>
-          <ce-button slot="actions" appearance="pale" @click="${this.onConfirmClick}">${(this.confirmBtnText)}</ce-button>
-          <ce-button slot="actions" color="text" appearance="subtle" @click="${this.onCancelClick}">${(this.cancelBtnText)}</ce-button>
-        </ce-card>
+        ${ifTrue(!!this._title, () => h`<div class="ce-modal-title" style="--ce-modal-title-size: var(--ce-font-xl);">${this._title}</div>`)}
+        ${ifTrue(!!this.message, () => h`<div class="ce-modal-body">${this.message}</div>`)}
+        <slot></slot>
+        <div class="ce-modal-actions">
+          <ce-button appearance="pale" @click="${this.onConfirmClick}">${(this.confirmBtnText)}</ce-button>
+          <ce-button color="text" appearance="subtle" @click="${this.onCancelClick}">${(this.cancelBtnText)}</ce-button>
+        </div>
       </ce-dialog>
     `;
   }

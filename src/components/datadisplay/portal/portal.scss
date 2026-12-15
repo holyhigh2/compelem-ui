@@ -82,11 +82,11 @@
   pointer-events: none;
   border: 1px dashed var(--ce-color-primary, var(--ce-color-primary));
   border-radius: var(--ce-role-radius, var(--ce-round-panel));
-  background-color: rgba(47, 155, 255, 0.12);
+  background-color: rgb(var(--ce-color-primary-rgb) / 0.12);
 
   &.is-invalid {
     border-color: var(--ce-color-red-500);
-    background-color: rgba(240, 68, 56, 0.12);
+    background-color: rgb(var(--ce-color-error-rgb) / 0.12);
   }
 }
 

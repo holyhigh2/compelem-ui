@@ -388,7 +388,7 @@ export class Select extends ControlBox {
           readonly
           align="${this.align}"
           ?active="${this.opened}"
-          style="user-select: none;"
+          style="user-select: none; --ce-disabled-opacity: 1;"
           ?hide-input="${!this.multiple}"
           ?clearable="${this.clearable}"
           ?disabled="${this.disabled || this.loading}"

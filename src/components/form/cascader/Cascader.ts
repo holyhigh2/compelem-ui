@@ -476,6 +476,7 @@ export class Cascader extends PickerBase {
           ?active="${this.opened}"
           ?clearable="${this.clearable}"
           ?disabled="${this.disabled || this.loading}"
+          style="--ce-disabled-opacity: 1"
           ?readonly="${this.readonly || !this.filterable}"
           align="${this.align}"
           placeholder="${String(this.placeholder ?? '')}"
