@@ -93,6 +93,7 @@ export class Rate extends CompElem implements IColorable, IActivatable, IClearab
   }
   //////////////////////////////////// methods
   onMouseEnterIcon(ev: MouseEvent) {
+    if (this.readOnly) return
     let t = ev.target as Element
     let icon = t.closest('svg.ce-rate[n]')
 
@@ -106,6 +107,7 @@ export class Rate extends CompElem implements IColorable, IActivatable, IClearab
     }
   }
   onClick(ev: MouseEvent) {
+    if (this.readOnly) return
     let t = ev.target as Element
     let icon = t.closest('svg.ce-rate[n]')
     if (!icon) return

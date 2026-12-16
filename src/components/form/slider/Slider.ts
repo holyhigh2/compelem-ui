@@ -145,7 +145,7 @@ export class Slider extends FormControl {
    *
    * 为什么需要：`@watch('value')` 可能在挂载期就触发，那时轨道尚未布局
    * （offsetWidth/offsetHeight === 0）⇒ 位置 = 0 × ratio = 0，thumb 被钉在
-   * 轨道起点；而此后 value  prop 不再变化、watch 不再触发，thumb 永远
+   * 轨道起点；而之后 value prop 不变、watch 不触发，thumb 永远
    * 停在 0%。
    *
    * 刻意不走 watchValue / _moveThumb：那两个结尾会 emit
@@ -355,7 +355,6 @@ export class Slider extends FormControl {
 
     this._applyPerc(perc)
 
-    //计算value
     this.__innerValue = parseFloat(toFixed(lerp(this.min, this.max, perc / 100), 1))
     this.emit('update:value', { value: this.__innerValue })
   }

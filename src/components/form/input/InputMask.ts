@@ -1,4 +1,4 @@
-import { clone, compact, each, find, findIndex, first, get, isBlank, isNil, isObject, isString, last, map, merge, range, repeat, size, slice, some, startsWith, trim } from "myfx";
+import { clone, compact, each, first, get, isBlank, isNil, isObject, isString, last, map, merge, range, size, some, startsWith, trim } from "myfx";
 
 import { bind, csscope, Csscope, debounced, emits, h, prop, query, state, tag, Template, watch } from "compelem";
 import { ControlBox } from "../../../base/ControlBox";
@@ -107,7 +107,6 @@ export class InputMask extends ControlBox {
   __lastPass: boolean = false;
   __staticCharSet: Set<string> = new Set<string>()
   __staticCharRegExp: RegExp
-  // __minLen = 0
   __minBitInBlock: number[] = [];
   __maxBitInBlock: number[] = [];
   __blocks: string[] = [];
@@ -150,7 +149,6 @@ export class InputMask extends ControlBox {
       } else {
         this.nextTick(() => {
           this._maskValue(nv, 0);
-          // this._matchValue(nv, 0)
         })
       }
       this.__innerValue = nv
@@ -163,7 +161,6 @@ export class InputMask extends ControlBox {
     let unitStr = "";
     let inUnit = false;
     let inRange = false;
-    let rangeDivided = false;
     let rangeStart = 0;
     let rangeEnd = 1;
     let rangeStr = "";
@@ -234,13 +231,12 @@ export class InputMask extends ControlBox {
           return;
         case PatternChar.RANGE_DIVIDER:
           lastCharHandled = false;
-          rangeDivided = true;
           rangeStart = parseInt(rangeStr);
           rangeStr = "";
           return;
         case PatternChar.RANGE_END:
           lastCharHandled = false;
-          rangeDivided = inRange = false;
+          inRange = false;
           rangeEnd = parseInt(rangeStr);
           let bit = maskBitList.pop();
           if (!bit || !bit.exp) return;
@@ -307,7 +303,6 @@ export class InputMask extends ControlBox {
       }
     })
 
-    //maskholder
     let startIndex = 0;
     this.__maskHolder = map(this.__maskBitList, (bit, i) => {
       if (bit.char && i == startIndex) {
@@ -392,7 +387,6 @@ export class InputMask extends ControlBox {
     let valueIndex = 0
     let maxValueIndex = value.length - 1
     let maskedValue = ''
-    let buffers = []
     bitMatchBuffer = []
     for (let bitIndex = 0; bitIndex < this.__maskBitList.length; bitIndex++) {
       const mb = this.__maskBitList[bitIndex];
@@ -404,16 +398,14 @@ export class InputMask extends ControlBox {
         if (mb.exp.test(v)) {
           bitMatchBuffer.push(v)
         } else {
-          //todo mb的nextBitIndex属性可以不用
           if (mb.optional) {
             continue
           } else {
-            //todo 如果内容不匹配直接跳过，检测下一个字符
+            // 内容不匹配时跳过当前字符，检测下一个
             valueIndex++
             bitIndex--
             if (curPoint >= valueIndex)
               bitIndex--
-            // curPoint--
             continue
           }
         }
@@ -431,14 +423,9 @@ export class InputMask extends ControlBox {
         }
       }
       valueIndex++
-      // buffers.push()
-      // maskedValue += bitMatchBuffer.join('')
     }
     if (this.input) this.input.inputRef.current!.value = maskedValue;
     this.__innerValue = maskedValue
-    // if (maskedValue.length > curPoint) {
-    //   curPoint = maskedValue.length
-    // }
     this._setCaret(curPoint)
   }
   _checkRange(range: Range, value: string) {
@@ -468,7 +455,7 @@ export class InputMask extends ControlBox {
    * 按掩码重排。
    *
    * @param enforce 是否兑现 blocks 范围约束。输入阶段传 `false`：只做格式排布，
-   *   不把越界值改成边界值（时间输入 25 点会被当场改成 23，用户还没输完）。
+   *   不把越界值夹到边界（时间输入 25 会被当场夹成 23，用户还没输完）。
    *   越界只做记账（`__rangeDirty`），由失焦时的重排统一改写。
    */
   _maskValue(value: string, curPoint: number, isDel: boolean = false, enforce = true) {
@@ -492,17 +479,12 @@ export class InputMask extends ControlBox {
     let lastMaskedBlockStr = ''
 
     value = value.replaceAll(this.placeholderChar, '')
-    let lastV = last(value)
 
     while (maskIndex < mbll) {
       let bit = this.__maskBitList[maskIndex++];
       if (valueIndex > value.length - 1) {
-        if (bit && bit.char) {
-          // this.__maskedValue += bit.char
-          if (isDel) {
-          } else {
-            curPoint++
-          }
+        if (bit && bit.char && !isDel) {
+          curPoint++
         }
         break
       }
@@ -640,7 +622,6 @@ export class InputMask extends ControlBox {
     let compactedBlocks = compact(blocks)
     let validBlockSize = compactedBlocks.length
 
-    let hyphenLen = 0
     let blockSizeChanged = this.__lastValidBlockSize - validBlockSize
     let newMaskValue = map(compactedBlocks, (block, i) => {
       if (compactedBlocks[i + 1] || (block.length === this.__maxBitInBlock[i]) || some(this.__maskBlockDividerList, d => d[0] === last(value))) {
@@ -657,9 +638,6 @@ export class InputMask extends ControlBox {
             hyphen = this.__maskBlockDividerList[i] ?? ''
           }
         }
-        if (!isDel)
-          hyphenLen = hyphen.length
-
         return block + hyphen
       }
       return block || maskedBlocks[i]
@@ -700,11 +678,9 @@ export class InputMask extends ControlBox {
     // 光标 = 最后一枚被消费的原始字符在输出串中的后一位；
     // 未命中（光标位于输入末尾之后）时回落到输出末尾
     let currentCIndex = caretOut ?? this.__maskedValue.length
-    //fix cursor pos
     if (currentCIndex < this.__startStaticValue.length) {
       currentCIndex = this.__startStaticValue.length
     }
-    //skip placeholder
     let maskBit = this.__maskBitList[currentCIndex]
     if (maskBit && maskBit.char && this.greedy) {
     }
@@ -746,13 +722,10 @@ export class InputMask extends ControlBox {
       if (valueIndex > value.length - 1) {
         if (bit && bit.char) {
           this.__maskedValue += bit.char
-          // maskedBlocks.push(lastMaskedBlockStr)
-          // blocks.push(lastBlockStr)
         } else if (this.guide && bit) {
           this.__maskedValue += this.placeholderChar
         }
         continue
-        // break
       }
       let v = value[valueIndex++];
 
@@ -816,7 +789,6 @@ export class InputMask extends ControlBox {
         }
         // 光标记账（同 _maskValue）
         lock()
-        // }
       } else { continue }
     }
 
@@ -896,7 +868,6 @@ export class InputMask extends ControlBox {
     if (currentCIndex < this.__startStaticValue.length) {
       currentCIndex = this.__startStaticValue.length
     }
-    // //skip placeholder
     let maskBit = this.__maskBitList[currentCIndex]
     if (maskBit && maskBit.char && this.greedy) {
       for (let i = currentCIndex; i < this.__maskBitList.length; i++) {
@@ -908,21 +879,6 @@ export class InputMask extends ControlBox {
       }
     }
     this._setCaret(currentCIndex)
-  }
-  _getNextDivider(maskIndex: number) {
-    let i = findIndex(this.__maskBlockStartBitList, b => maskIndex < b)
-    if (i < 0) return ''
-    return this.__maskBlockDividerList[i - 1]
-  }
-  _getNextExpBit(index: number) {
-    let bit: MaskBit | undefined
-    each(this.__maskBitList, (b, i) => {
-      if (i >= index && b.exp) {
-        bit = b
-        return false
-      }
-    })
-    return bit
   }
   @debounced(100)
   _refreshCloseTag() {
@@ -946,12 +902,11 @@ export class InputMask extends ControlBox {
   // 段选中相关内部状态（对组件实例隐藏）
   private _segMouseBound = false
   private _lastArrowKey = ''
-  private _prevCaret = 0
   private _prevSelStart = 0
   private _prevSelEnd = 0
   onKeydown(obj: Record<string, any>) {
     let val = obj.target.value
-    let { selectionText, selectionStart, selectionEnd, event } = obj
+    let { selectionStart, selectionEnd, event } = obj
     if (event.key === 'Control') return
     if (event.key === 'Shift') return
     if (event.key === 'Alt') return
@@ -959,7 +914,6 @@ export class InputMask extends ControlBox {
     // 段选中：记录方向键与按键前的选区，供 onKeyup 判断「是否跨过分隔符进入新段」。
     if (this.selectSegment && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       this._lastArrowKey = event.key;
-      this._prevCaret = selectionStart ?? 0;
       this._prevSelStart = selectionStart ?? 0;
       this._prevSelEnd = selectionEnd ?? 0;
     }
@@ -1065,7 +1019,6 @@ export class InputMask extends ControlBox {
           p -= p - startP + 1
         }
       }
-      // this._matchValue(value, p)
       this._maskValue(value, p, isDel, false);
     }
 
@@ -1085,7 +1038,6 @@ export class InputMask extends ControlBox {
       // 范围修正改变了提交值，但 allPassed / lastPass 都没变，内部不会重发 change
       if (this.__maskedValue !== before) this.emit('change', { value: this.__maskedValue })
     }
-    //check valid
     let allPassed = true
     this.__blocks.forEach((block, i) => {
       let minLen = this.__minBitInBlock[i]
@@ -1228,12 +1180,6 @@ export class InputMask extends ControlBox {
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => this._selectSegment(caret, heading));
     }
-  }
-  _getMaskValue(startIndex: number) {
-    let value = map(slice(this.__maskBitList, startIndex), (bit, i) => {
-      return bit.char || this.placeholderChar;
-    }).join("");
-    return value;
   }
   getUnmaskedValue() {
     return this.__maskedValue.replace(this.__staticCharRegExp, '').replaceAll(this.placeholderChar, '')

@@ -49,7 +49,7 @@
 
 /**
  * 横线画在整行上，不画在格子上：格子背景（is-outside 灰底）不参与横线绘制，
- * 一行 1px 可以贯通全宽；横线只留这一道，格内不再有 border-bottom。
+ * 一行 1px 可以贯通全宽；横线只保留这一道，格内不画 border-bottom。
  * overflow: hidden 只裁纵向（事件条多于格高时裁在行底），横向让跨日色条穿格而过。
  */
 .ce-calendar-week {

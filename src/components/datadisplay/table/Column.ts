@@ -333,14 +333,12 @@ export class Column extends Field {
     }
 
     setTimeout(() => {
-      // this.tableRef._updateScrollWidth()
     }, 100)
 
     // renderRoot / tableRef 在列挂载阶段可能尚未就绪（挂载时序问题），未就绪时跳过分隔条绑定，待列接入表格后由 Report/Table 重新补设样式
     if (!this.renderRoot || !this.tableRef) return;
     let handleEl = this.renderRoot.querySelector(".uiik-resizable-handle") as HTMLElement
     if (!handleEl) return;
-    //bind splitter
     let deviationX = 0;
     uii.newDraggable(
       handleEl,
@@ -400,7 +398,6 @@ export class Column extends Field {
   }
   //////////////////////////////////// table cbk
   __setColumnAlign() {
-    //设置列样式
     if (!this.tableRef) return;
     if (this.prop) {
       this.tableRef.style.setProperty('--column-align-' + kebabCase(this.prop.replaceAll('.', '-')), this.align ?? 'initial')
@@ -425,7 +422,6 @@ export class Column extends Field {
     if (!this.tableRef) return;
     if (this.prop) {
       this.tableRef.style.setProperty('--column-width-' + kebabCase(this.prop.replaceAll('.', '-')), (isUndefined(this.renderWidth) || this.hasChild ? (this.rootWidth ? this.rootWidth + 'px' : 'auto') : (this.renderWidth ? this.renderWidth + 'px' : 'auto')))
-      // this.tableRef.style.setProperty('--column-min-width-' + kebabCase(this.prop.replaceAll('.', '-')), (this.minWidth ?? 'initial') + '')
     }
   }
   _onSortChange(orders: { prop: string, sort: string }[]) {
@@ -468,7 +464,6 @@ export class Column extends Field {
     })
     this.rootWidth = w
 
-    // this.tableRef._updateScrollWidth()
   }
   checkAll({ checked }: { checked: boolean }) {
     this.tableRef.toggleRowSelectionAll(checked)

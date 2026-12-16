@@ -183,7 +183,7 @@ export function resolveHorizontalSubPos(
 type LevelMeta = RowColumnFlags;
 /**
  * 扁平化层级条目：一个菜单层（root 或某个已展开的 sub）。
- * 子菜单不再是 li 的后代，而是 `.ce-menu` 的直属子层 —— 行模板因此只需一份。
+ * 子菜单是 `.ce-menu` 的直属子层（非 li 后代）—— 行模板因此只需一份。
  */
 interface LevelEntry {
   /** 路径键：root 为 ""，sub 为 "0-1-2"（与 li 的 data-path 同构） */
@@ -301,9 +301,9 @@ export type MenuEntry = MenuItem | null
  *  - `extra`：右侧定制操作区（如输入框）。字符串按 HTML 片段渲染（走 html()
  *    通道）；传 Element（或返回 Element 的函数）时，组件在渲染后把它挂进该行的
  *    `.ce-menu__extra`，宿主自持引用即可直接操作真组件。点击该区域不会触发
- *    `select`，且不再向上冒泡（宿主的 outside-click 不会误关菜单）。
+ *    `select`，且不向上冒泡（宿主的 outside-click 不会误关菜单）。
  *  - `separate`：与 `children` 同时存在时，该项**整行可点击**（触发 select），
- *    子菜单改为**只在鼠标悬浮到最右侧箭头时**展开（仅 hover 模式）。
+ *    子菜单**只在鼠标悬浮到最右侧箭头时**展开（仅 hover 模式）。
  *  theme {string} light/dark，默认 light
  *  round {boolean} 圆角，默认 false
  *  submenuTrigger {string} hover/click，默认 hover
@@ -314,7 +314,7 @@ export type MenuEntry = MenuItem | null
  *  radioStyle {string} dot/check，radio 选中标记用圆点还是勾选图标，默认 dot
  *  checkPosition {string} start/end，选中标记列在行首还是行尾，默认 start
  *  checkIcon {string|function} 勾选图标：已注册的图标名（如 "c-svg-check"）或图标模板函数，默认内置 Check
- *  inline {boolean} 内联模式：宿主不再浮层定位（position:relative），由容器排版，默认 false
+ *  inline {boolean} 内联模式：宿主不浮层定位（position:relative），由容器排版，默认 false
  *  vertical {boolean} 菜单项排列方向，默认 true；false 为顶部水平菜单
  *  collapsed {boolean} 垂直导航收缩态：根层仅显示图标，悬浮显示完整名称，默认 false
  *  navigation {boolean} 页面导航模式：提供 navigation 地标与 aria-current，默认 false
@@ -639,7 +639,7 @@ export class Menu extends CompElem {
     const showCheckEnd = showCheck && checkAtEnd;
     const showDotStart = showDot && !checkAtEnd;
     const showDotEnd = showDot && checkAtEnd;
-    //勾选图标：图标名或模板函数交给 ce-icon 解析（不再接收 HTML 片段）
+    // 勾选图标：图标名或模板函数交给 ce-icon 解析
     const checkIcon = this.checkIcon || Check;
 
     const iconClass = v.iconClass || "";
@@ -822,8 +822,7 @@ export class Menu extends CompElem {
   onMouseLeave() {
     this.#clearExpandTimer();
     // hover 触发时，指针离开整个菜单（子层是 .ce-menu 的后代，移进子层不触发
-    // mouseleave）就该收起全部子菜单。此前只清计时器，横向导航一旦悬浮过就
-    // 再也收不回去。
+    // mouseleave）就收起全部子菜单。
     if (this.submenuTrigger !== "hover") return;
     this.#collapseAll();
   }
@@ -903,8 +902,8 @@ export class Menu extends CompElem {
     const map = { ...this.expandedMap };
     delete map[pathKey];
     this.expandedMap = map;
-    //连带收起更深层：扁平化后深层 ul 是 .ce-menu 的直属子级，不再被父层
-    //display:none 遮罩，必须显式移除其展开态（路径前缀匹配）
+    // 连带收起更深层：扁平化后深层 ul 是 .ce-menu 的直属子级，不受父层
+    // display:none 遮罩，必须显式移除其展开态（路径前缀匹配）
     const prefix = pathKey + "-";
     each(Object.keys(map), (k: string) => {
       if (k.indexOf(prefix) === 0) delete map[k];

@@ -149,7 +149,6 @@ export abstract class FormControl extends AriaElem {
     if (!this.#changeListenerAttached) {
       this.#changeListenerAttached = true;
       let that = this;
-      //监控change
       this.addEventListener('change', (e: Event) => {
         let control = e.target as FormControl;
         // 用户交互路径：把最终值同步给原生表单（checkbox/radio 等不一定走 updateProps）

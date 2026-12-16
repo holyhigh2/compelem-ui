@@ -1,4 +1,4 @@
-import { CompElem, prop, state, tag, watch } from "compelem";
+import { CompElem, prop, tag, watch } from "compelem";
 import { Row } from "./Row";
 /**
  * 格栅布局 - 列
@@ -25,7 +25,6 @@ export class Col extends CompElem<null> {
 
   @prop({ type: Number }) offset = 0
 
-  @state colSpan = 1
   /////////////////////////////////// styles
   /////////////////////////////////// watches
   @watch(['span', 'xxs', 'xs', 'sm', 'md', 'lg', 'xl', 'xxl', 'offset'])

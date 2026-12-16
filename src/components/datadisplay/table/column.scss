@@ -3,6 +3,7 @@
   box-sizing: border-box;
   width: var(--column-width);
   min-width: var(--column-min-width);
+  flex-shrink: 0;
 }
 
 :host(ce-column[hidden]) {
@@ -12,6 +13,7 @@
 :host(ce-column-foot) {
   box-sizing: border-box;
   width: var(--column-width);
+  flex-shrink: 0;
 }
 
 .ce-table-cell {

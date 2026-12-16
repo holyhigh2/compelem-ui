@@ -124,7 +124,6 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
       this.alphaValue = 1
       this.alphaPointerTop = huePointerOff
     }
-    //UI reposition
     this.huePointerTop = h * COLOR_ZONE_HEIGHT + huePointerOff
     let top = this.huePointerTop < 0 ? 0 : this.huePointerTop
     let hueRGB = this.HSLBeltColors[Math.ceil(top)]
@@ -226,7 +225,6 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
   //////////////////////////////////// lifecycles
   constructor() {
     super()
-    //构建hueBelt
     let l = 0.5
     let s = 1
 
@@ -374,7 +372,6 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
       this.colorString = ''
       return
     }
-    //转换RGB
     let [h, s, l] = [this.currentHSL[0], this.currentHSL[1], this.currentHSL[2]]
     let rgb = HSL2RGB(h, s, l)
 
@@ -384,22 +381,15 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
       case 'x': str = toHexString(rgb[0], rgb[1], rgb[2], this.showAlpha ? this.alphaValue : undefined); break;
       case 'h': str = toHSLString(h, s, l, this.showAlpha ? this.alphaValue : undefined); break;
     }
-    //更新颜色提示框
     this.newColor = str
     const next = str.toUpperCase()
     // 颜色没变（重复拖拽、点同一个色块）不发 change / update:value
     if (next === this.colorString) return
     this.colorString = next
-    // if (isBlank(this.value)) {
-    //   this.newColor = this.colorString = ''
-    // }
 
     if (this.gradient) {
       //修改渐变指针颜色，刷新UI
-      // $('.gradientbar .grad-belt i.grad-pointer.actived', cp).attr('color', RGB.toRGBAString());
-      // updateGradientColor();
     } else {
-      //触发事件
     }
     this.emit('change', { value: this.colorString })
     this.emit("update:value", { value: this.colorString })
@@ -411,7 +401,6 @@ export class ColorPicker extends Virtualized(AppearanceElem) {
     if (!colorLayer) return
 
     let rect = getRectInContainer(colorLayer, document.body)
-    //初始化dragger位置
 
     var clw = colorLayer.offsetWidth;
     var clh = colorLayer.offsetHeight;

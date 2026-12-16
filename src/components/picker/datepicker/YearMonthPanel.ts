@@ -192,7 +192,6 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     if (!this.container) return
     this.vList = Array.from(this.container.querySelectorAll('.ce-date-picker-v-wrapper'))
 
-    //1. 查询行号列表
     // 滑块还没量到尺寸时 scroller.y 恒为 0，此时退回定位目标位移，
     // 否则 mutate 回调会把刚铺好的行又拉回 1970 那端
     const base = forcedTop ?? (this.scroller?.y || this.__targetTop)
@@ -256,7 +255,6 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
   }
   @debounced(50)
   __fillCells(rows: HTMLElement[], rowIndexs: number[]) {
-    //填充行数据
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r]
       const rowIndex = rowIndexs[r]

@@ -15,7 +15,7 @@ if (typeof customElements !== 'undefined' && !customElements.get('ce-empty')) {
 /**
  * 门户（只读视图）
  *
- * 按 `layout` 渲染 CSS Grid；未传 `layout` 时按 `widgets` 自动铺排（兼容旧用法）。
+ * 按 `layout` 渲染 CSS Grid；未传 `layout` 时按 `widgets` 自动铺排。
  * 每个挂件首次出现时触发 `append`，宿主向 `el` 写入挂件内容。
  *
  * **挂件节点在 light DOM**：本组件只渲染"壳"（container / main / grid / slot / 空态），
@@ -146,7 +146,7 @@ export class Portal extends ParentPortal {
     if (anyEl.overflow !== this.overflow) anyEl.updateProps?.({ overflow: this.overflow })
     if (anyEl.denied !== denied) anyEl.updateProps?.({ denied })
     if (anyEl.deniedText !== deniedText) anyEl.updateProps?.({ deniedText })
-    // 网格定位：与模板里 styles(__itemStyle) 等价，改为命令式是因为节点不在模板里
+    // 网格定位与模板里的 styles(__itemStyle) 等价；节点不在模板里，只能命令式写样式
     const st = this.__itemStyle(it)
     el.style.gridColumn = st.gridColumn
     el.style.gridRow = st.gridRow

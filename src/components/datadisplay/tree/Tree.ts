@@ -64,7 +64,6 @@ export enum CheckType {
  *  checkType {string} 选择模式，leaf/independent/cascade。默认cascade
  *  showDrag {boolean} 是否可拖动，默认false
  *  caretIcon {string|function} 折叠图标名（c-svg-xxx）或图标工厂，默认内置 CaretRight
- *  accordion {boolean} 手风琴模式，开启后同级只能展开一棵子树。默认false 【未实现】
  *  search {string} 搜索关键字，可过滤显示节点
  *  selectedKey {string|number|null} 受控选中键
  *  checkedKeys {Array<string|number>} 受控勾选键；省略时使用节点 checked 状态
@@ -130,16 +129,15 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
 
   @prop showDrag = false;
   /**
-   * 只允许"拖出"、禁止树内放置（2026-12-13 报表字段树需求）。
+   * 只允许"拖出"、禁止树内放置。
    *
    * 开启后仍保留 `showDrag` 的发起能力（dragstart/dataTransfer 照常），
-   * 但不再响应 dragenter/drap、也不显示落点条 —— 字段只能拖到画布，
+   * 但不响应 dragenter/drop、也不显示落点条 —— 字段只能拖到画布，
    * 拖回树上时既没有插入提示，也不会悄悄改树数据。
    */
   @prop noInternalDrop = false;
   /** 行内容左右内缩（px）：让选中/悬浮底色不顶到容器两边 */
   @prop({ type: Number }) contentInset = 0;
-  @prop accordion = false;
   /**
    * 
    */
@@ -191,7 +189,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   /** 本次拖拽携带的 key 集合（源节点 + 其全部后代），用于拒绝拖入自身子树 */
   draggingNodeIds: string[] = []
 
-  //check
   /**
    * 勾选/半选/禁用集合的键**恒为 `String(nodeKey)`**。
    *
@@ -200,7 +197,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
    */
   _checkedNodeKeys: Set<string> = new Set()
   _indeterminateKeys: Set<string> = new Set()
-  //disable
   _disabledNodeKeys: Set<string> = new Set()
   _disabledCheckboxNodeKeys: Set<string> = new Set()
   /** 程序刷新 checkbox 时其 change 不得被当成用户勾选。 */
@@ -412,7 +408,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   /////////////////////////////////// computed
   @computed
   get renderList() {
-    //seed
     let x = this.refreshRenderSeed;
     let data = this.filterTreeData ?? this.data ?? []
 
@@ -542,7 +537,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.expandedIdMap = nextExpanded
     this.filterTreeData = td
   }
-  //重置展开节点
   resetDefaultExpanded() {
     let lastCollapsedRootId = this.collapsedRootId
     this.collapsedRootId = {}
@@ -566,9 +560,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.nextTick(() => {
       this.resetVirtualList()
     })
-    // setTimeout(() => {
-    // }, 100);
-    // this.resetVirtualList();
   }
   ///////////////////////////////////////////树展开动画
   /** 读取动画时长与曲线，宿主可通过 CSS 变量覆盖。 */
@@ -752,12 +743,10 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   __refreshViewNow(urgent: boolean) {
     if (isEmpty(this.vList)) return;
 
-    //1. 滚动到指定位置
     this.scrollV(this.scroller.y, (rowEl, rowIndex) => {
       if (rowIndex < 0 || rowIndex >= this.renderList.length) return;
       rowEl.firstElementChild?.setAttribute('data-row-index', rowIndex + '')
 
-      //填充行数据
       this.#fillRow(rowEl, rowIndex)
     })
     //2. 刷新数据，不更新位置
@@ -809,7 +798,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
       if (!this.#updateView) return
       this.#updateView = false
       if (!this.scroller) return
-      //如果data长度发生变更
       this.scroller.calcBounding()
       if (this.#animUrgent) {
         // 展开/折叠这轮跳过 100ms 等待与 refreshView 的防抖，内容与几何同帧就位
@@ -874,14 +862,11 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.scroller.calcBounding()
     this.vList = Array.from(this.treeCon.querySelectorAll('.ce-tree-node'))
 
-    //1. 查询行号列表
     let firstRowNoInView = this.scroller.y / this.rowHeight >> 0
 
     this.vList.forEach((row, i) => {
       let rowIndex = firstRowNoInView + i
-      let rowChild = row.firstElementChild as HTMLElement
       row.style.transform = `translateY(${rowIndex * this.rowHeight}px)`
-      // rowChild.dataset.rowIndex = 
       row.dataset.rowIndex = rowIndex + ''
 
       this.#fillRow(row, rowIndex)
@@ -891,7 +876,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     const rowData = this.renderList[rowIndex];
 
     let key = rowData ? rowData[this.nodeKey] : ''
-    //indent
     let level = this.levelMap[key] || 0
     const nodeContent = node.firstElementChild as HTMLElement
     // 行元素可能处于回收/重建窗口（数据切换后 refreshView 仍持有旧引用），无子节点时跳过
@@ -923,7 +907,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     node.classList.toggle('is-active',
       !!rowData && this.activeNodeKey != null && String(key) === String(this.activeNodeKey))
     this.#syncIndentLines(node, rowData ? level : 0)
-    //content
     let content = node.querySelector('.ce-tree-label') as HTMLElement | null
     if (!content) return
 
@@ -951,7 +934,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     else node.removeAttribute('aria-expanded')
 
     let cellFn = this.slotHooks.cell
-    //id
     node.dataset.nodeKey = key
     content.innerHTML = cellFn ? nodesToHTML(this.getSubViewNodes(cellFn, rowData)) : this._setFormat(rowData, rowIndex)
   }
@@ -976,10 +958,8 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
       node.appendChild(line)
     }
   }
-  //更新node样式
   #updateCaret(node: HTMLElement, rowData: Record<string, any>) {
     let icon = node.querySelector('.ce-tree-caret')?.firstElementChild as HTMLElement | null
-    //caret
     if (rowData && !isEmpty(rowData[this.childrenKey])) {
       if (icon) icon.style.display = ''
       // 展开态类由样式表消费（`.ce-tree-node.is-expanded > …`），见 CLASS_EXPAND 注释
@@ -1015,15 +995,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
 
     this.dragBar.style.top = rect.y + "px"
     this.dragBar.style.height = rect.h + 'px'
-  }
-  _getLabel(node: Record<string, any>): string {
-    return get(node, this.labelKey)
-  }
-  _getNodeId(node: Record<string, any>): string {
-    return get(node, this.nodeKey)
-  }
-  _getNodeChildren(node: Record<string, any>): Array<Record<string, any>> {
-    return (get(node, this.childrenKey))
   }
   onContextMenu(e: PointerEvent) {
     if (!this.contextmenu) return;
@@ -1164,8 +1135,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     }
     // 只翻转被点的这一项：Cascade 的子孙扩散、祖先解链与半选重算都在
     // #applyToggle / #reconcileCheckedKeys 内完成。
-    // 此前这里把「当前全部已勾选键 + 本节点」整包丢进 #setCheckedKeys(keys, false)，
-    // 取消一个叶子会连带取消整棵树里所有已勾选项（同分支的兄弟叶子也会掉选）。
+    // 只翻转被点的节点：按单节点增量应用，避免取消一个叶子时连带取消整棵树里其它已勾选项。
     this.#applyToggle([nodeData[this.nodeKey]], !!obj.checked, true)
     this.refreshRenderSeed = Math.random()
     const data = this.renderList[parseInt(nodeEl.dataset.rowIndex!)]
@@ -1187,7 +1157,6 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     // 这里必须读 nodeKey，否则 draggingNodeId 全链路为 undefined（树内排序与 dataTransfer 都失效）。
     this.draggingNodeId = dom.dataset.nodeKey!;
     t.parentElement?.setAttribute('draggable', 'true')
-    // this.dragstart = true;
   }
   /**
    * show-drag 开启时整行内容均可发起拖拽（把手保留为视觉提示）。

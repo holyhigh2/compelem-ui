@@ -15,8 +15,6 @@ import style from "./style.scss?tmpl";
  *  card {boolean} 是否以卡片格式显示，默认false
  *  title {string} 当card属性为true时，作为title显示
  *  subtitle {string} 当card属性为true时，作为subtitle显示
- *  checkedClass {string} 当card属性为true时，card选中时的样式
- * 
  *  其他FormControl属性
  * @slots
  *  - 显示label内容。当card模式开启时显示body内容
@@ -35,7 +33,6 @@ export class Radio extends FormControl {
   @prop card = false;
   @prop title = '';
   @prop subtitle = '';
-  @prop checkedClass = '';
   @prop({ type: String }) value = '';
   @prop({ type: Boolean, model: true }) checked = false;
   @state _label = '';

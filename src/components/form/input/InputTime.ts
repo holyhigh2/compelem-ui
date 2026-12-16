@@ -209,7 +209,6 @@ export class InputTime extends BaseInput {
     this.value = this.selectedHour + ":" + this.selectedMin + (this.hideSeconds ? '' : ':' + this.selectedSec)
   }
   onFocus() {
-    // this.openTimePanel()
   }
   selectNow() {
     let date = new Date()

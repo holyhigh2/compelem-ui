@@ -123,7 +123,6 @@ export class PanelGroup extends CompElem<null> {
       // 组内面板默认可折叠（对齐 vuetify：expansion-panel 天然可展开/收起），
       // 避免成员未声明 collapsible 时 header 不可点、body 恒展开
       panel.setAttribute('collapsible', '')
-      // 用实例订阅监听面板事件
       panel.on('expand', this.onPanelExpand.bind(this))
       panel.on('collapse', this.onPanelCollapse.bind(this))
       // 事件绑定完成才记为已配置：中途失败的面板留待下次重试
@@ -217,7 +216,6 @@ export class PanelGroup extends CompElem<null> {
     if (index > -1) {
       // 如果是强制模式且只剩一个面板，则不允许折叠
       if (this.mandatory && expandedValues.length === 1) {
-        // 重新展开该面板
         const panels = this.getPanels()
         const panel = panels.find(p => (p.value || panels.indexOf(p)) === value)
         if (panel) {

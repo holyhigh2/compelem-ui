@@ -308,7 +308,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       this.wrapperComponent.shadowRoot!.adoptedStyleSheets.includes(OverlaySheet) || (this.wrapperComponent.shadowRoot!.adoptedStyleSheets = [...this.wrapperComponent.shadowRoot!.adoptedStyleSheets, OverlaySheet])
     }
 
-    // this.nextTick(() => {
     let overlay = this.renderRoot!
     overlay.parentNode?.removeChild(overlay);
 
@@ -316,10 +315,8 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     this.slots.default?.forEach((el) => {
       this.contentEl.current?.appendChild(el);
     });
-    // })
 
 
-    //todo transition必须在open之前设置。后期通过transition标签实现
     this.contentEl.current!.style.transform = 'scale(0.95)';
 
     this.watchVisible(this.__visible)
@@ -520,7 +517,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     // 赋值必须早于 bindFollow()，否则首次打开时读到 undefined、祖先链为空，
     // 只绑到 window —— 容器内滚动完全不触发重定位。
     this.triggerEl = trigger
-    //计算位置
     this.adjustedDirection = this.adjustedStartOrEnd = ''
     this.calcPosition(trigger)
     this._append()
@@ -532,7 +528,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       this.closeTimer = null
     }
     let overlay = this.renderRoot!;
-    // overlay.style.zIndex = '0'
     STACK.add(this);
 
 
@@ -784,11 +779,9 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     let conW = this.renderRoot!.offsetWidth
     let oh = this.contentEl.current!.offsetHeight
     let ow = this.contentEl.current!.offsetWidth
-    //watch content mutation
     if (oh < 1 || ow < 1) return
 
     if (trigger && this.direction) {
-      //resize
       //contained：相对 offsetParent 的坐标；非 contained：浮层根节点为 fixed，直接使用触发元素视口矩形。
       //不能经 getRectInContainer(…, document.body) 换算，否则会混入 body margin 造成面板偏移
       let rect = this.contained ?
@@ -797,9 +790,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       let tw = rect.w
       let th = rect.h
 
-      //todo 这里应该放在事件中
-      // this.contentEl.style.height = height + 'px'
-      // this.contentEl.style.width = width + 'px'
 
       let cw = this.contentEl.current!.offsetWidth
       let ch = this.contentEl.current!.offsetHeight
@@ -814,7 +804,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       let scrollLeft = this.offsetParent?.scrollLeft ?? 0
       let startOrEnd = this.adjustedStartOrEnd || this.startOrEnd
       switch (this.adjustedDirection || this.direction) {
-        //top
         case Direction.Top:
           dy = dy - oh;
           if (startOrEnd === 'start') {
@@ -824,7 +813,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
             dx += tw / 2 - cw / 2;
           }
           break;
-        //bottom
         case Direction.Bottom:
           dy = dy + th;
           if (startOrEnd === 'start') {
@@ -834,7 +822,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
             dx += tw / 2 - cw / 2;
           }
           break;
-        //left
         case Direction.Left:
           dx = dx - cw;
           if (startOrEnd === 'start') {
@@ -844,7 +831,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
             dy += th / 2 - ch / 2;
           }
           break;
-        //right
         case Direction.Right:
           dx += tw;
           if (startOrEnd === 'start') {
@@ -856,7 +842,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
 
           break;
       }
-      //check
       if (!this.adjustedDirection && !this.adjustedStartOrEnd && dy < 0) {
         this.adjustedDirection = Direction.Bottom
         this.calcPosition(trigger, relocate ? undefined : true)
@@ -886,7 +871,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
         this.calcPosition(trigger, true)
         return;
       }
-      //apply
       this.contentEl.current!.style.top = dy + 'px'
       this.contentEl.current!.style.left = dx + 'px'
     } else {
@@ -1032,7 +1016,6 @@ document.addEventListener("mousedown", function (e) {
   } else {
     if (isInContent) {
     } else {
-      //todo 这里不能直接设置动画，需要通知transition进行动画
       visibleOverlay.shake();
     }
   }
@@ -1041,8 +1024,6 @@ document.addEventListener("mousedown", function (e) {
     v.triggerPressing = false
     v.contentPressing = false
   })
-  // visibleOverlay.triggerPressing = false
-  // visibleOverlay.contentPressing = false
 }, true);
 
 /**

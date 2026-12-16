@@ -257,7 +257,7 @@ export class LoopList extends VirtualLoop(AppearanceElem) {
       if (!t || this._dragging) return
       t.style.transition = 'transform 0.3s ease-out'
       t.style.transform = 'translateY(-50%)'
-      // 收尾按实际过渡时长，不再与上面那行 0.3s 重复维护一个 300ms
+      // 收尾按实际过渡时长（transitionMsOf），不手写 300ms
       whenTransitionEnds(t, transitionMsOf(t), () => { t.style.transition = '' }, 'transform')
     }, NUDGE_RESET_DELAY)
   }
@@ -285,7 +285,6 @@ export class LoopList extends VirtualLoop(AppearanceElem) {
       let rowEls = this.vList.sort((a, b) => parseFloat(a.style.transform.replace(/translateY\((.*?)\)/, '$1')) - parseFloat(b.style.transform.replace(/translateY\((.*?)\)/, '$1')))
       rowEls.forEach((li: HTMLElement) => {
         let val = this.data[startRowIndex % this.data.length] + ''
-        // li.value = val
         li.setAttribute('value', val)
         li.dataset.rowIndex = val
         li.textContent = val
@@ -309,7 +308,6 @@ export class LoopList extends VirtualLoop(AppearanceElem) {
     }, 50);
   }
 
-  // 更新滑块高度
   private updateThumbHeight() {
     if (!this.showScrollbar) return
     const viewRows = Math.ceil(this.vViewHeight / (this.rowHeight + (this.gap as number)))
@@ -347,7 +345,6 @@ export class LoopList extends VirtualLoop(AppearanceElem) {
       thumb.classList.add('dragging')
     }
 
-    // 计算容器边界
     const containerRect = container?.getBoundingClientRect()
     const minTop = 0
     const maxTop = containerRect ? containerRect.height - this._thumbHeight : 0

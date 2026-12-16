@@ -39,7 +39,6 @@ export function TableExtensionStats<T extends Constructor<any>>(spuerClass: T) {
       this.emit(TableEvents.AfterDoStats, obj)
       //recalc stats of columns
       if (!this._columnFootMap || this._columnFootMap.size < 1) return
-      // obj.selectedCells = clone(this.__selectedCells)
       if (statProp) {
         this._columnFootMap.get(statProp)?._onStats(obj, this as unknown as Table)
       } else {
@@ -71,7 +70,6 @@ export function TableExtensionStats<T extends Constructor<any>>(spuerClass: T) {
         return
       }
 
-      //统计底部
       if (this.grouping) {
         const level = this.groupOrders.length
         walkTree(this.filterTreeData || this.groupedData!, (node, pNode, chain, l) => {
@@ -88,7 +86,6 @@ export function TableExtensionStats<T extends Constructor<any>>(spuerClass: T) {
           }
         })
 
-        //refreshView
         let rowEls = this.vList.sort((a: HTMLElement, b: HTMLElement) => parseFloat(a.style.transform.replace(/translateY\((.*?)\)/, '$1')) - parseFloat(b.style.transform.replace(/translateY\((.*?)\)/, '$1')))
         this.__fillCells(rowEls, rowEls.map((el: HTMLElement) => parseInt(el.dataset.rowIndex!)))
       }

@@ -6,7 +6,6 @@ import style from "./style.scss?tmpl";
 /**
  * 表单框
  * @attrs
- *  asterisk {boolean} 显示星号，默认true
  *  disabled {boolean} 显示禁用
  *  readonly {boolean} 显示制度
  *  plaintext {boolean} 显示文本
@@ -37,7 +36,6 @@ export class Form extends CompElem {
   formItems: Array<FormItem> = [];
   formModel: Record<string, any>;
   //////////////////////////////////// props
-  @prop asterisk = true;
   @prop disabled = false;
   @prop readonly = false;
   @prop plaintext = false;
@@ -207,7 +205,6 @@ export class Form extends CompElem {
     this.#autoWidth = max + 16; // +1rem 呼吸空间
     this._propagateLabelOpts();
   }
-  //变更表单内部控件显示状态
   _changeDisplay(stateName: string, enabled: boolean) {
     each(this.formItems, item => {
       item.changeDisplay(stateName, enabled);

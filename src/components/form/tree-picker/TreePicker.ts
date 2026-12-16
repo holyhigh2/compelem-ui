@@ -1,5 +1,4 @@
 import { csscope, Csscope, emits, prop, tag } from 'compelem'
-import { CheckType } from '../../datadisplay/tree/Tree'
 import { PickerBase, PickerKey, nodePath, pickerEqual, pickerToken } from '../picker/PickerBase'
 import formStyle from '../style.scss?tmpl'
 import style from './style.scss?tmpl'

@@ -162,9 +162,7 @@ export class FormItem extends CompElem {
       rules.push({ required: true })
     }
 
-    //1. 获取control值
     let value = this.control.value;
-    //2. 校验
     for (let index = 0; index < rules.length; index++) {
       const r = rules[index];
       if (r.validator) {
@@ -181,7 +179,6 @@ export class FormItem extends CompElem {
           this._resetValidation()
         }
       } else {
-        //类型标识调用校验器
       }
     }
   }

@@ -1,4 +1,4 @@
-import { bind, classes, createRef, csscope, Csscope, emits, h, html, ifElse, model, prop, query, QueryCache, show, slot, state, styles, tag, Template, watch } from 'compelem'
+import { bind, classes, createRef, csscope, Csscope, h, html, ifElse, model, prop, query, QueryCache, show, slot, state, styles, Template, watch } from 'compelem'
 import { ControlBox } from '../../../base/ControlBox'
 import { ChevronDown } from '../../../icons/icons'
 import { Tree, CheckType } from '../../datadisplay/tree/Tree'

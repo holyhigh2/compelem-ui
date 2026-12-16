@@ -142,7 +142,6 @@ export class ColumnConfigPane extends CompElem {
     let cl = this.filterPane.current?.classList
     let cl2 = this.configPane.current?.classList
     let cl3 = this.statPane.current?.classList
-    // let ks = cl ? Array.from(cl.values()) : null
     let ks = cl?.values() ?? cl2?.values() ?? cl3?.values() ?? []
     Array.from(ks).forEach(k => {
       if (k.indexOf('dt-') > -1) {
@@ -166,7 +165,6 @@ export class ColumnConfigPane extends CompElem {
     if (!this.configPane?.current) return
 
     let ascOrDesc = this.configSortedMap[this.settingsColProp]
-    //dom
     this.configPane.current?.querySelectorAll('ce-list.sort-pane ce-list-item').forEach(li => {
       li.toggleAttribute('active', li.getAttribute('name') === ascOrDesc)
     })
@@ -202,7 +200,6 @@ export class ColumnConfigPane extends CompElem {
   }
   @watch('colFilterFill')
   __watchFilterFill(nv: string, ov: string) {
-    // this.onFilterFill(nv)
   }
 
   @watch('fillColorConditions', { deep: true })
@@ -623,7 +620,6 @@ export class ColumnConfigPane extends CompElem {
         if (this.filterPaneSelectPanel.current && this.filterPaneSelectPanel.current.scroller) this.filterPaneSelectPanel.current.scroller.y = 0
       }
       if (dataType === DataType.Tag || dataType === DataType.User) {
-        //更新选中值
         let conditions = groupBy((table.__tableBar ?? table.__cardGridBar)?.filterList ?? [], v => v.prop)
         if (conditions[prop]) {
           this.filteredTagsOrUsers = compact(split(conditions[prop][0].search, ','))
@@ -643,7 +639,6 @@ export class ColumnConfigPane extends CompElem {
         if (input?.classList.contains('dt-tag')) {
           this.filteredTags = parseJSON<string[]>((filterCondition + '') || '[]')
         } else if (input instanceof Input) {
-          // input.value = filterCondition ?? ''
           this.filterText = filterCondition ?? ''
         } else {
           let inputRangeEl = input?.querySelector('ce-input-number-range,ce-input-date-range') as any
@@ -686,26 +681,22 @@ export class ColumnConfigPane extends CompElem {
         this.fillColorPanel?.openBy(btn)
         break;
     }
-    // this.settingsColProp = ''
     this.nextTick(() => {
       this.forceUpdate()
     })
 
     if (!prop) return
 
-    //首次初始化
     if (!this.configSettingsMap[this.settingsColProp]) {
       this.configSettingsMap[this.settingsColProp] = []
     }
 
-    //初始化sort
     this.configSortedMap = {}
     each(table.sortOrders, ({ prop, sort }) => {
       this.configSortedMap[prop] = sort
     })
     this.sortedSize = table.sortOrders.length
 
-    //初始化分组
     let groupCols = map(table.groupOrders, o => o.prop)
     if (groupCols.length > 0 && includes(groupCols, prop) && !this.configSettingsMap[prop].includes(Operation.Group)) {
       this.configSettingsMap[prop].push(Operation.Group)
@@ -720,14 +711,12 @@ export class ColumnConfigPane extends CompElem {
       })
     }
 
-    //初始化隐藏
     let hiddenCols = table._hiddenFieldList
     if (!includes(hiddenCols, prop) && this.configSettingsMap[prop].includes('hide')) {
       remove(this.configSettingsMap[prop], x => x === Operation.Hide)
       this.configPane.current?.querySelector('.hide-col')?.removeAttribute('active')
     }
 
-    //初始化对齐
     if (table.columnAlign && table.columnAlign[prop]) {
       this.colAlignType = table.columnAlign[prop]!
     } else {
@@ -759,15 +748,11 @@ export class ColumnConfigPane extends CompElem {
     table?._setFilter(this.settingsColProp, FilterType.Time, this.filterCondition)
   }
   _onFilterDateTime(type: string, obj: Record<string, any>) {
-    let filterType = ''
-    if (type === 'm') filterType = 'datetime'
-    if (type === 'd') filterType = 'date'
     let { value } = obj
     let minV = formatDate(value[0], type === 'd' ? 'yyyy/MM/dd' : 'yyyy/MM/dd HH:mm')
     let maxV = formatDate(value[1], type === 'd' ? 'yyyy/MM/dd' : 'yyyy/MM/dd HH:mm')
     if (isBlank(minV) && isBlank(maxV)) {
       this.filterCondition = ''
-      // return
     } else {
       this.filterCondition = `{ min: "${minV}", max: "${maxV}", type: "${type}" } `
     }
@@ -832,7 +817,6 @@ export class ColumnConfigPane extends CompElem {
     let { item } = obj
     let table = this.currentTable
 
-    //todo configSortedMap 需要在监听sort事件中更新
     setTimeout(() => {
       if (this.configSortedMap[this.settingsColProp] != item.value) {
         this.configSortedMap[this.settingsColProp] = item.value
@@ -864,7 +848,6 @@ export class ColumnConfigPane extends CompElem {
       table._fixColumn(this.settingsColProp, clear)
       if (clear) {
         remove(settings, x => x === Operation.Freeze)
-        // this.configSettingsMap[this.settingsColProp] = clone(lastSettings);
       }
     } else if (includes(item.value, Operation.Hide)) {
       table._hideField(this.settingsColProp)
@@ -882,7 +865,6 @@ export class ColumnConfigPane extends CompElem {
   onStat(e?: Record<string, any> | Table) {
     let table = this.currentTable || e
     let statsColStatMap: Record<string, any> | undefined = this.componentStateMap.get(table)
-    //初始化
     if (!statsColStatMap) {
       this.statsColStatMap = statsColStatMap = {}
       this.componentStateMap.set(table, statsColStatMap)
@@ -904,7 +886,6 @@ export class ColumnConfigPane extends CompElem {
       prop = this.settingsColProp
       statsColStatMap[prop] = statType
       // 这里需要直接调用组件的更新props方法，该方法用于在组件原生环境调用时更新props
-      // set(table._columnFootMap.get(prop)!, 'stats', statType)
       table._columnFootMap.get(prop)?.updateProps({ stats: statType })
     }
 

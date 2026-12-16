@@ -1,7 +1,7 @@
 import { Constructor } from "compelem";
 import { clone, each, eachRight, find, isEmpty, range, size, test, throttle, trimStart } from "myfx";
 import { THRESHOLD } from "uiik";
-import { KeyboardKey } from "../../../constants";
+import { FilterType, KeyboardKey } from "../../../constants";
 import { beginDrag } from "../../../utils/dragSession";
 import { ColumnConfigPane } from "./ColumnConfigPane";
 import { getContextMenuItems } from "./contextmenu";
@@ -154,8 +154,11 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       this.toggleRowSelection(rowKeys, true)
     }
     doFilterByCellValue() {
-      // 右键菜单 filterByCellValue 仍挂在这里，但按值筛选尚未实现
-      // this._setFilter(prop, FilterType.Time, this.filterCondition)
+      const colData = this.getRenderColumns()[this.leftSelectedCellColIndex]
+      const row = this.renderList[this.topSelectedCellRowIndex]
+      if (!colData?.prop || !row) return
+      const value = row[colData.prop]
+      this._setFilter(colData.prop, FilterType.Value, JSON.stringify(value === undefined ? null : value))
     }
     doFillColorCol() {
       let colData = this.getRenderColumns()[this.leftSelectedCellColIndex]
@@ -280,11 +283,9 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       let sx = e.clientX, sy = e.clientY
       let posMap: Record<number, number> = {};
       let startPos = this.fixedLeftConHead.previousElementSibling ? this.fixedLeftConHead.previousElementSibling.offsetWidth : 0;
-      // let propMap: Record<number, string> = {}
       let fixedRightCols: any = []
       each(this.getRenderColumns(), (c: Record<string, any>, i: number) => {
         posMap[startPos] = i;
-        // propMap[i] = c.prop
         startPos += c.width ?? c.minWidth;
         if (this._fieldMap.get(c.prop).fixed === 'right') {
           fixedRightCols.push([c, i])
@@ -542,7 +543,6 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       }
     }
     ////////////////////////////////////////// API
-    //获取选中框范围
     getSelectionRange() {
       return {
         topLeft: {

@@ -46,9 +46,15 @@
 
 - **破坏性变更**：移除 `ce-accordion` / `ce-accordion-item`。二者只是把可折叠的 `ce-panel` 纵向堆叠（`ce-accordion` 仅有一个 `gap`），既不共享展开状态也无法用 `value` 受控，实际并不具备手风琴语义；等价能力早已由 `ce-panel-group`（默认手风琴模式，另有 `multiple` / `mandatory` / `max` / `inset` / `popout` / `stagger`）+ `ce-panel` 提供。已同步移除 `src/index.ts` 的导出、`HTMLElementTagNameMap` 中的两个标签映射与 `appearance.scss` 里对应的圆角分组。迁移：`<ce-accordion gap="8">` → `<ce-panel-group gap="8">`，`<ce-accordion-item header="标题">` → `<ce-panel title="标题" value="自定义值">`。
 - **破坏性变更**：移除 `ce-nav`。滑块 / 下划线 / 卡片外观与插槽激活逻辑已内联进 `ce-tabs`（内部样式 `tabs/nav-strip.scss`，只保留 tab / underlined / card 三种外观），并同步删除 `src/index.ts` 导出、`ce-nav` 标签映射与 `appearance.scss` 圆角分组。迁移：页签用 `ce-tabs`；侧边 / 层级导航用 `ce-menu`（`ce-navbar` 已改为复用 `ce-menu`）；原 Nav 的自由插槽导航条暂无等价公开组件。
+- **破坏性变更**：移除以下无引用的公开属性与方法：`ce-form` 的 `asterisk`、`ce-panel` 的 `bodyStyle`、`ce-table-bar` 的 `maxFixedSn`、`ce-radio` 的 `checkedClass`、`ce-input-date` 的 `triggerMode`、`ce-editable` 的 `showRange` / `indicatorStyle`，以及 `ce-input-number` 的 `addStep()` / `subtractStep()`（步进统一走 `__step(dir)`）、`ce-input-date-range` 的 `swapRange()`、`ce-tree` 的 `accordion`、`ce-list-picker` 的 `onFocus` / `onBlur` 公开空方法。同时清理各组件中无引用的内部状态、未使用导入与注释残留。
 
 ### Fixed
 
+- `ce-rate` 的 `readOnly` 未生效：只读态仍响应悬浮与点击并改写 `value`；现只读时禁止交互。
+- `ce-list` 把 `select` 置为 `null` / `undefined` 时不清除已选中的列表项；现清空全部 `active` 与内部选中集。
+- `ce-table` 右键「按单元格值筛选」恢复可用：新增 `FilterType.Value`（`value` 筛选函数，支持字符串、数组与 `null` 匹配），菜单项取左上选中格的列与值生成筛选条件，`ce-table-bar` 的筛选摘要按值展示。
+- `ce-table` 固定列头高度在表头尚未布局（`clientHeight === 0`）时被写成 0，改为仅在已排版时回写 `headerRowHeight`。
+- `ce-table` 拖拽调整列宽后表头列与表体列错位（`fit` 模式尤为明显）：`_updateColumnResize` 中的 `_updateScrollWidth`（防抖 50ms）早于 `_fitWidth`（防抖 100ms）执行，读到的列宽停留在自适应列重分配前的中间态；`_fitWidth` 分配完列宽后未重新同步 `vScrollWidth`。现 `#measureScrollColWidth()` / `#measureFixedWidth()` 优先按列模型（`renderWidth` / `width`，并按 `minWidth` 夹取）求和，仅在列宽未知时回落到 DOM 量取；`_fitWidth` 末尾补 `_updateScrollWidth()`；`ce-column` / `ce-column-foot` 增加 `flex-shrink: 0`，表头列不再被压缩。顺带精简 `Table.ts` 的冗长注释（776 → 423 行，文件 3979 → 3630 行），只保留职责与约束说明。
 - `ce-panel` / `ce-panel-group` 加载或切换路由时会**自己播放一次收缩动画**：`collapsible` 与 `expanded` 由组在 `mounted` 阶段才补写/同步（子面板在模板克隆时可能尚未升级，只能等到 mounted），面板首帧因此按「不可折叠 + `defaultExpanded(true)`」渲染，下一帧才被加上 `.ce-panel-collapsible` 与折叠态，`grid-template-rows: 1fr → 0fr` 与组内 `margin` / `border-radius` / `box-shadow` 全部走 `--ce-motion-duration-slow`。这不是用户动作。现在两者在 `connectedCallback` 挂内部 `[booting]` 属性、双 `requestAnimationFrame` 后移除，样式表在该属性下关掉宿主与 shadow 内的全部过渡：首帧即最终态，之后的点击展开/收起动画不变（实测首屏 body 高度只有 `0` 一种值、点击展开仍为 0→40 的连续插值）。无 `requestAnimationFrame` 的环境（jsdom 未开 `pretendToBeVisual`）直接清理属性。
 - 消费方**生产构建**里组件全部未注册（页面里只剩未升级的空壳元素，dev 正常）：0.5.0 的产物改成哈希命名的共享 chunk（`List-*.js`、`Dropdown-*.js`…），而 `package.json` 的 `sideEffects` 只列了 `./dist/ce-*.es.js` / `register.es.js` / `theme.es.js`，这些 chunk 被 Rollup 当成无副作用，`@tag` 装饰器调用在打包时被丢掉，`defineComponents()` 拿到的注册表是空的。现补上 `./dist/*.js`，注册恢复；未使用的组件仍按入口分包，产物体积不变。
 - `ce-menu` 横排导航的子菜单层级错位：展开位置此前只按 `vertical` 判断，横排时三级及更深的子菜单会一路叠在二级菜单下方（越深越往下堆，横向导航基本没法用）。现在只有一级子菜单是「落在栏目正下方」的下拉，更深层一律贴父项右侧展开。

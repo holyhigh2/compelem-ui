@@ -21,9 +21,7 @@ export class ColumnFoot extends CompElem {
 
   //////////////////////////////////// props
   @prop prop = '';
-  // @prop({ type: Number }) width: number;
   @prop({ type: String }) align: string;
-  @prop hoverSelection = true;
   @prop({ type: [String, Boolean] }) stats: string | boolean = false;
   @prop({ type: String }) dataType: string;
   @prop({ type: String }) pattern: string;
@@ -156,7 +154,6 @@ export class ColumnFoot extends CompElem {
         if (statType === MetricType.None) {
           this.currentStat = ''
         } else if (statType === MetricType.Index) {
-          // this.currentStat = v;
         }
         this.statLabel = labels[prop] ?? ''
 

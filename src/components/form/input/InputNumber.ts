@@ -86,9 +86,6 @@ export class InputNumber extends ControlBox implements IInputRange {
       this.__innerValue = this.pattern ? this.__formatValue : this.__innerValue + '';
     })
   }
-  @watch('pattern')
-  watchPattern(v: string) {
-  }
   /**
    * 外部 `value` → 内部 `__innerValue` 的单向同步。
    *
@@ -297,17 +294,11 @@ export class InputNumber extends ControlBox implements IInputRange {
     }
     this.__step(e.clientY - rect.top < rect.height / 2 ? 1 : -1)
   }
-  addStep() {
-    this.__step(1)
-  }
-  subtractStep() {
-    this.__step(-1)
-  }
   /**
    * 输入阶段只做透传，不做任何裁剪 / 夹取 / 回写。
    *
    * 输入法组合期间改写原生控件的 value 会打断组合、清掉候选串；夹取 min/max
-   * 也会让用户输不到中间态（想输 15，先输 1 就被改成 10）。因此：
+   * 也会让用户输不到中间态（想输 15，先输 1 就被夹成 10）。因此：
    * 原文原样写进 `__innerValue`（与 DOM 保持一致，不触发回写），
    * 约束统一放到 `onBlur`；`value` / model 同样只在提交时更新，
    * 否则父级回写会把尚未输完的文本覆盖掉。

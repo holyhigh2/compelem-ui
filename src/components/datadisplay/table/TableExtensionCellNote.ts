@@ -33,7 +33,6 @@ export function TableExtensionCellNote<T extends Constructor<any>>(spuerClass: T
 
       if (cell) {
         if (cellContent && cellContent.scrollWidth > cellContent.clientWidth) {
-          // cell.setAttribute('title', cellContent.innerText)
         }
         let keyNote = cell.hasAttribute(NOTE_ATTR)
         if (keyNote) {

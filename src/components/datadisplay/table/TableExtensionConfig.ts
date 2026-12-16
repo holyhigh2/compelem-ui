@@ -125,7 +125,6 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
     _clearSort() {
       super._clearSort()
       if (this.groupedData) {
-        //更新分组数据
         this.__groupData()
       }
       this.refreshRenderSeed = Math.random()
@@ -229,7 +228,6 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
       let grouped = groupBy(list, prop)
       const groupedData: typeof this.data = []
       each(grouped, (subList: typeof this.data, key) => {
-        //针对每个分组创建组根节点
         const subGroupedData = size(groupColProps) > 0 ? this.__groupList(subList, concat(groupColProps), rootColProp) : subList
         let id = findTreeNode(this.groupedData!, row => row[rootColProp] === key)?.id
         if (!id) {
@@ -261,7 +259,6 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
           return
         }
       }
-      // if (isEmpty(columns) && isEmpty(this.groupOrders)) return
 
       this.groupOrders = columns
       this.grouping = false

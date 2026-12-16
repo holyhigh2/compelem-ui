@@ -121,7 +121,7 @@ export function widgetKey(def: any): string {
 
 /**
  * 只有挂件清单、没有显式布局时使用：按声明顺序自动铺满网格。
- * 用于 `ce-portal` 的向后兼容（旧用法只传 widgets）。
+ * 用于 `ce-portal` 只传 widgets、不传 layout 的场景。
  */
 export function layoutFromWidgets(widgets: any[], columns: number): LayoutItem[] {
   const cols = clampInt(columns, 1, 48, 12)

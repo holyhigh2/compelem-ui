@@ -1,7 +1,6 @@
 import { classes, CompElem, csscope, Csscope, emits, forEach, h, ifTrue, prop, state, tag, Template } from "compelem";
 import { ChevronLeft, ChevronRight } from "../../../icons/icons";
 import { t } from "../../../locale";
-import { Checkbox } from "../checkbox/Checkbox";
 import style from "./style.scss?tmpl";
 
 export interface TransferItem {

@@ -57,8 +57,8 @@
   }
 }
 
-/* 命令式模态框（Alert / Confirm / Prompt）内容结构：0.5.0 起 surface 自身即面板，
-   模态框不再包 ce-card（否则底色/圆角/内距叠出双层面板）。标题 / 正文 / 动作行
+/* 命令式模态框（Alert / Confirm / Prompt）内容结构：surface 自身即面板，
+   模态框不包 ce-card（否则底色/圆角/内距叠出双层面板）。标题 / 正文 / 动作行
    直接落在 surface 上；内容随 surface 搬到 body 级容器，故同样依赖 GLOBAL 注入。
    间距对齐 ce-card 既有节奏：标题下 / 动作上 = --ce-card-gap，动作间隔 = --ce-space-2。 */
 .ce-modal-title {

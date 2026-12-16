@@ -37,8 +37,7 @@ import {
   take,
   toArray,
   trim,
-  union,
-  upperCase
+  union
 } from "myfx";
 import { getBox } from "uiik";
 
@@ -68,8 +67,7 @@ import {
   DataSelectionOption,
   DynamicMap,
   RowData,
-  SelectorMeta,
-  StyleObject
+  SelectorMeta
 } from "./types";
 import { Menu, MenuEntry, MenuItem } from "../../nav/menu/Menu";
 const MultiSelectionDivider = " ";
@@ -157,10 +155,8 @@ type FillStep = {
  *  data {array} data list
  *  contextmenu {boolean} 是否支持右键菜单，默认true
  *  default-insert-size {number} 默认插入行数，默认5
- *  showRange {boolean} 显示范围输入框
  *  showIndicator {boolean | string} 显示行列标识，默认false。如果为row/column 则为对应行/列标识。复合表头会导致列标识显示异常
  *  trackIndicator {boolean} 在标识列/行上实时显示当前光标所在位置，默认true
- *  indicatorStyle {string|object} 列标识样式，支持css样式或对象
  *  edit-option {object} 编辑选项 dragselect 是否可以拖动多选，默认true；fillable 是否可填充数据（光标），默认true；pastable 是否可粘贴到表格，默认true；copyable 是否可复制，默认true; deletable 清除单元格，默认true
  *  edit-max-width {number} 单元格编辑框宽度自适应上限：最大宽度 = 列宽 × 该系数，默认2。宽度在列宽与该上限之间随内容（最长一行）伸缩，超出表体可视右缘时向内钳制；1 = 固定列宽
  *  keep-selection-on-outside {boolean} 点击表格外部时是否保留选区，默认false。表格类页面点外面就该取消选区；设计器类页面（活动单元格要常驻、右栏属性面板要一直跟着那一格）设 true
@@ -191,7 +187,6 @@ type FillStep = {
 @emits('beforecellactive', 'cellactive', 'cellchange', 'celldeactivate', 'beforecelldeactivate', 'cellpick', 'contextmenu', 'contextmenuinsert', 'change', 'select')
 @tag("ce-editable")
 export class Editable extends Table {
-  //选框
   #el_selector: HTMLElement;
   #el_selector_caret: HTMLElement;
   @query("ce-menu")
@@ -214,7 +209,6 @@ export class Editable extends Table {
   @query('.ce-table-head ce-column[all]')
   headColAll!: Column
 
-  //编辑中
   activeCell: HTMLElement | null;
   focusCell: HTMLElement | null;
   focusCellPos: CellPos
@@ -227,7 +221,6 @@ export class Editable extends Table {
   selectedCellsPos: Array<Array<CellPos>> | null;
   commandStack: Array<{ command: string; data: DynamicMap }> = [];
 
-  //用于selector操作
   #selectorMeta: Partial<SelectorMeta> = {}
   checkedCells: Array<CellPos> = []
 
@@ -235,10 +228,8 @@ export class Editable extends Table {
   cellSelectionMap = new Map<string, Array<string | DynamicMap>>()
   cellSelectionOptionMap = new Map<string, DataSelectionOption>
 
-  //计算公式
   formulaMap: Map<string, string> = new Map
 
-  //当前锁定的单元格位置映射
   lockedPosMap: Record<string, string> = {}
 
   toast = useToast()
@@ -297,10 +288,8 @@ export class Editable extends Table {
   //////////////////////////////////// props
   @prop contextmenu = true;
   @prop defaultInsertSize = 5;
-  @prop showRange = true;
   @prop trackIndicator = true;
   @prop({ type: [Boolean, String] }) showIndicator: boolean | string = false;
-  @prop({ type: [Object, String] }) indicatorStyle: string | StyleObject
   @prop({ type: Object }) editOption = { dragselect: true, fillable: true, pastable: true, copyable: true, deletable: true }
   /**
    * 单元格编辑框的**宽度自适应上限**：最大宽度 = 列宽 × 该系数（默认 2）。
@@ -370,8 +359,6 @@ export class Editable extends Table {
       this.renderRoot!.appendChild(this.snWidthDetector)
 
       if (this.trackIndicator) {
-        // this.tableBody.addEventListener('mouseover', this.onMouseOver.bind(this))
-        // this.addEventListener('mouseover', this.onMouseOverColumn.bind(this))
       }
     }
 
@@ -500,10 +487,8 @@ export class Editable extends Table {
   onDataChange(sizeChanged: boolean) {
     if (!sizeChanged) return;
 
-    // this.refreshView()
 
     this.hideSelector()
-    // clear formula
     this.formulaMap.clear()
   }
   /********* layout **********/
@@ -548,12 +533,10 @@ export class Editable extends Table {
       if (!this._scrolled) {
         return;
       }
-      //修复右侧超出父元素的宽度撑开问题
+      // 右侧超出父元素的宽度会把布局撑开：横向滚动后重置 scrollLeft
       if (this.bodyCon.scrollLeft > 0) {
         this.bodyCon.scrollLeft = 0
       }
-      // this._relocateSelector()
-      // this.locateSelectorCopy()
     }
     if (this.showRowIndicator && this.vList) {
       let maxIndex = 1
@@ -572,9 +555,7 @@ export class Editable extends Table {
   onScrollEnd(obj: ScrollerEndPayload) {
     super.onScrollEnd(obj)
     if (this.showRowIndicator && this.vList) {
-      // setTimeout(() => {
       this.__recalcSnWidth()
-      // }, 50);
     }
   }
   onClickFillHandle() {
@@ -584,7 +565,6 @@ export class Editable extends Table {
     let endCellPos = { colIndex: this.rightSelectedCellColIndex, rowIndex: this.bottomSelectedCellRowIndex, prop: this.getColumnPropByIndex(this.rightSelectedCellColIndex) }
 
     this.doFill('bottom', startCellPos, endCellPos, this.leftSelectedCellColIndex, this.rightSelectedCellColIndex, this.innerData.length - (this.bottomSelectedCellRowIndex + 1));
-    // this.locateSelector(startCellPos, endCellPos);
     this._selectedCells(startCellPos, endCellPos);
   }
   onMouseDownHeader(e: MouseEvent) {
@@ -593,7 +573,6 @@ export class Editable extends Table {
     if (t.hasAttribute('all')) {
       let startCellPos = { colIndex: 0, rowIndex: 0, prop: this.getRenderColumns()[0].prop }
       this.focusCellPos = { colIndex: 0, rowIndex: 0, prop: startCellPos.prop }
-      // this.locateSelector(startCellPos, endCellPos);
       return;
     }
     if (!(t instanceof Column)) return
@@ -602,7 +581,6 @@ export class Editable extends Table {
 
     if (window.getComputedStyle(t.renderRoot!, ':before').content === '">!<"') return;
 
-    // this.onMouseDown(e, t)
   }
   onMouseOver(e: MouseEvent) {
     let t = e.target as HTMLElement
@@ -693,7 +671,6 @@ export class Editable extends Table {
     this.#el_selector_caret.classList.add("active")
     this.el_input_options.setItems(selection)
 
-    //显示菜单
     //setItems 后菜单 DOM 由响应式模板在微任务 flush 中更新，
     //scrollWidth 需等 flush 后读取，否则首开时宽度为 0 导致右对齐偏移
     const list = this.el_input_options;
@@ -881,7 +858,6 @@ export class Editable extends Table {
       } else {
         this.data.push(...newRows);
       }
-      //refresh view
       this.resetVirtualList();
       this.refreshView()
 
@@ -893,14 +869,6 @@ export class Editable extends Table {
       this._removeRows(true);
       this.refreshView()
     }
-  }
-  onReload() {
-    //隐藏selector
-    this.hideSelector();
-    //重置高亮侧边
-    this.hideFocusbar()
-    //隐藏显示中的信息
-    this.hideMsg()
   }
   onInput(ev: InputEvent) {
     const target = ev.target as HTMLTextAreaElement;
@@ -1014,7 +982,6 @@ export class Editable extends Table {
         return;
       }
       this.closeInput();
-      // this.focusNextCell(startTd, e)
       this.bodyCon.focus();
     } else if (lowerCase(e.key) == "delete") {
       if (this.activeCell) return;
@@ -1054,7 +1021,6 @@ export class Editable extends Table {
       if (this.inputCell.style.display == 'none' && (e.ctrlKey || e.shiftKey)) return
       this.activeInput("");
 
-      // e.preventDefault();
     }
   }
   @event('blur', () => window)
@@ -1064,9 +1030,6 @@ export class Editable extends Table {
     this.closeCopy();
   }
 
-  //   let rows = map<CellPos[], string, Record<string, any>>(this.selectedCellsPos!, cellAry => {
-  //     return this.data[cellAry[0].rowIndex]
-  //   })
 
   onCommand(command: string, data: DynamicMap) {
     if (command === Command.setCells) {
@@ -1085,23 +1048,19 @@ export class Editable extends Table {
         })
 
         let { dataType } = this.getRenderColumns()[cIndex]
-        //转数字
         if (dataType === "number" && !isNumber(newValue)) {
           newValue = parseFloat(newValue);
           newValue = isNaN(newValue) ? undefined : newValue
         }
         newValue = isUndefined(newValue) ? '' : newValue;
 
-        //更新formula
         if (isBlank(newValue)) {
           this.formulaMap.delete(traceCell)
         }
 
-        //更新data
         let data = this.innerData;
         this.updateCellView(cellDom, data, newValue, v.cell instanceof HTMLElement ? undefined : v.cell);
       })
-      //更新公式
       let delCells: string[] = []
       updateFormulaCell.forEach((c) => {
         if (!this._updateFormulaCell(c)) {
@@ -1133,9 +1092,7 @@ export class Editable extends Table {
     let startCellPos = { colIndex: ltColIndex, rowIndex: ltRowIndex, prop: startProp }
     let endCellPos = { colIndex: rbColIndex, rowIndex: rbRowIndex, prop: endProp }
 
-    //topleft
     let tlCellPos: CellPos = { rowIndex: ltRowIndex, colIndex: ltColIndex, prop: startProp };
-    //bottomright
     let brCellPos: CellPos = { rowIndex: rbRowIndex, colIndex: rbColIndex, prop: endProp };
     let dir = "";
     let root = this.renderRoot!;
@@ -1221,7 +1178,6 @@ export class Editable extends Table {
         endCellPos = { rowIndex: endRowIndex, colIndex: endColIndex, prop: endCellPos.prop };
 
         scs = []
-        console.log(startRowIndex, startColIndex, endRowIndex, endColIndex)
         let minR = Math.min(startRowIndex, endRowIndex)
         let minC = Math.min(startColIndex, endColIndex)
         let maxR = Math.max(startRowIndex, endRowIndex)
@@ -1242,10 +1198,8 @@ export class Editable extends Table {
         that.__renderSelectorFiller(scs, minR, minC, maxR, maxC)
       },
       mouseUp: function (e: MouseEvent, checking: boolean, moved: boolean) {
-        console.log('-=-=-=-=-=--')
         if (!moved) return;
         let fillLength = 0;
-        //relocate selector
         switch (dir) {
           case "right":
             fillLength = endCellPos.colIndex - startCellPos.colIndex
@@ -1266,68 +1220,6 @@ export class Editable extends Table {
         that.__renderSelectorFiller([])
         that.__locateSelector(sPos, endPos)
         that._selectedCells(startCellPos, endCellPos);
-      },
-    };
-  }
-  getSnRowDragHandles(se: MouseEvent, startRowIndex: number) {
-    let lastColIndex = this.getRenderColumns().length - 1;
-    let startTd = this._getCellDom(startRowIndex, 0)
-    let endColProp = last(this.getRenderColumns()).prop
-    // let endTd = this._getCellDom(startRowIndex, lastColIndex)
-    let startCellPos: CellPos = { colIndex: 0, rowIndex: startRowIndex, prop: startTd?.getAttribute('column')! }
-    let endCellPos: CellPos = { colIndex: lastColIndex, rowIndex: startRowIndex, prop: startTd?.getAttribute('column')! }
-    this.focusCellPos = { colIndex: 0, rowIndex: startRowIndex, prop: startCellPos.prop }
-    this.locateSelector(startCellPos, endCellPos);
-    let that = this;
-    return {
-      mouseMove: function (
-        moe: MouseEvent,
-        colIndex: number,
-        rowIndex: number,
-        moveX: number,
-        moveY: number
-      ) {
-        // endTd = that._getCellDom(rowIndex, lastColIndex)
-        endCellPos.rowIndex = rowIndex;
-        that.locateSelector(startCellPos, { colIndex: lastColIndex, rowIndex, prop: endColProp });
-      },
-      mouseUp: function (e: MouseEvent) {
-        that.#startCell = startTd
-        // that.#endCell = endTd
-
-        that._selectedCells(startCellPos, endCellPos)
-      },
-    };
-  }
-  getSnColDragHandles(th: HTMLElement, startColIndex: number) {
-    let lastRowIndex = this.data.length - 1;
-    let startTd = this._getCellDom(0, startColIndex)
-    let endTd = this._getCellDom(lastRowIndex, startColIndex)
-    let startColProp = this.getRenderColumns()[startColIndex]
-    let startCellPos = { colIndex: startColIndex, rowIndex: 0, prop: startColProp.prop }
-    let endCellPos = { colIndex: startColIndex, rowIndex: lastRowIndex, prop: startColProp.prop }
-    this.focusCellPos = { colIndex: startColIndex, rowIndex: 0, prop: startCellPos.prop }
-    this.locateSelector(startCellPos, endCellPos);
-    let that = this;
-    return {
-      mouseMove: function (
-        moe: MouseEvent,
-        colIndex: number,
-        rowIndex: number,
-        moveX: number,
-        moveY: number
-      ) {
-        if (startColIndex === colIndex) return;
-        endCellPos = { colIndex: colIndex, rowIndex: lastRowIndex, prop: that.getRenderColumns()[colIndex].prop }
-        endTd = that._getCellDom(lastRowIndex, colIndex)
-
-        that.locateSelector(startCellPos!, endCellPos);
-      },
-      mouseUp: function (e: MouseEvent) {
-        that.#startCell = startTd
-        that.#endCell = endTd
-
-        that._selectedCells(startCellPos, endCellPos)
       },
     };
   }
@@ -1446,16 +1338,6 @@ export class Editable extends Table {
     let w = x2 - x;
     let h = y2 - y;
 
-    // x = x - SelectorOffset;
-    // y = y - SelectorOffset;
-    if (x < 0) {
-      // x = 0;
-      // w -= 1;
-    }
-    if (y < 0) {
-      // y = 0 - 1;
-      // h -= 1;
-    }
     if (isEnd) {
       w -= SelectorOffset;
     }
@@ -1491,7 +1373,6 @@ export class Editable extends Table {
     this.#el_warning_msg.style.display = "none";
   }
 
-  //刷新视图内数据
   updateCellView(
     cell: HTMLElement,
     data: RowData[],
@@ -1504,12 +1385,10 @@ export class Editable extends Table {
     let cIndex = cell ? this.getColIndex(cell) : cellPos?.colIndex;
     let colProp = cell ? cell.getAttribute('column') : cellPos?.prop;
     let col = this.getRenderColumns()[cIndex!];
-    //update data
     //如果有对应公式保存公式
     let f = this.formulaMap.get(this._getColumnChar(cIndex!) + (rIndex! + 1))
     set(data[rIndex!], colProp!, f || text);
 
-    //update view
     if (cell) {
       let cellFn = col.cellTmpl
 
@@ -1558,7 +1437,6 @@ export class Editable extends Table {
       }
     }
   }
-  //更新公式单元格
   _updateFormulaCell(c: string) {
     let cProp = this._getColumnProp(c.replace(/\d+/, ''))
     let rIndex = parseInt(c.replace(/[a-z]+/i, '')) - 1
@@ -1573,20 +1451,15 @@ export class Editable extends Table {
     return true
   }
 
-  updateCellInput(cell: HTMLElement, data: RowData[]) {
-    //update input
-    cell.querySelector(".ce-table-input")!.innerHTML = "";
-  }
   activeInput(text?: string) {
     if (!this.__lastStartCellPos) return
-    // 选值会话开着时不再进文本编辑态
+    // 选值会话打开时不进入文本编辑态
     if (this.#pickerSession) return
 
     let cIndex = this.__lastStartCellPos.colIndex
     let colMeta = this.getRenderColumns()[cIndex]
     if (colMeta.hasCellSlot || colMeta.cellTmpl) return;
 
-    // if (this.activeCell && this.isEqualCell(this.activeCell, cell)) return;
     if (window.getComputedStyle(this.#el_warning_msg).display !== "none") return;
 
     let colProp = colMeta.prop;
@@ -1613,13 +1486,12 @@ export class Editable extends Table {
 
     let box = getBox(cell, this.bodyCon);
     this.#activeCellBox = box
-    // 整格覆盖（不再内缩 1px）：单元格上/左网格线来自相邻格的 border-bottom/right，
+    // 整格覆盖：单元格上/左网格线来自相邻格的 border-bottom/right，
     // 无法通过移除本格边框消除；让编辑框 2px 边框直接压住原网格线，避免叠出粗边框。
     input.style.left = box.x + "px"
     input.style.top = box.y + "px"
     input.style.display = "block"
 
-    //打开input前，更新input数据
     input.value = (isDefined(text) ? text : get(this.innerData[rIndex], colProp)) ?? '';
 
     // 宽 + 高一次算清（宽度内容自适应，见 #resizeEditorBox）
@@ -1661,7 +1533,7 @@ export class Editable extends Table {
         input.style.width = w + "px"
       }
     }
-    // ── 高（原有逻辑） ──
+    // ── 高 ──
     const INPUT_BORDER = 4
     const cellH = this.activeCell ? this.activeCell.offsetHeight : box.h
     input.style.height = "0px"
@@ -1770,7 +1642,6 @@ export class Editable extends Table {
   closeInput(cancelText?: boolean) {
     if (!this.activeCell || !this.bodyCon.contains(this.activeCell)) return;
 
-    //校验选择内容
     let col = this.getColumnMeta(this.activeCell);
     let colProp = this.activeCell.getAttribute('column')
     let input = this.inputCell
@@ -1801,7 +1672,6 @@ export class Editable extends Table {
         let box = getBox(this.activeCell, this.bodyCon)
         this.#el_warning_msg.style.transform = `translate3d(${box.x}px, ${box.y + box.h}px,0)`
         this.#el_warning_msg.style.display = "block";
-        // this.#el_warning_msg.open()
 
         input.select();
         input.focus();
@@ -1832,14 +1702,12 @@ export class Editable extends Table {
     input.style.display = "none";
   }
   _updateSummary() {
-    // 更新汇总
     if (this.showFooter) {
       this.onStat()
     }
   }
   onCloseTip(e: PointerEvent) {
     this.closeInput(true);
-    // this.#el_warning_msg.removeAttribute("showing");
   }
   closeCopy() {
   }
@@ -1868,7 +1736,6 @@ export class Editable extends Table {
     }
     //粘贴统一从剪切板获取 \t用于分列，\r\n用于换行
     navigator.clipboard.readText().then((rs) => {
-      //格式check
       let content = rs;
       if (!content) return;
 
@@ -1887,7 +1754,6 @@ export class Editable extends Table {
       let targetColCount = selectionRange.bottomRight.colIndex - startColIndex + 1;
       let contentRowCount = rows.length;
       let contentColCount = rows[0].split("\t").length;
-      //解析行列
       if (contentRowCount < 2) {
         endRowIndex = selectionRange.bottomRight.rowIndex
         endColIndex = selectionRange.bottomRight.colIndex
@@ -1909,7 +1775,6 @@ export class Editable extends Table {
       let needRelocate = targetRowCount % contentRowCount || targetColCount % contentColCount;
 
       if (needRelocate) {
-        //重新定位selector
         let startCellPos = { colIndex: startColIndex, rowIndex: startRowIndex, prop: selectionRange.topLeft.prop }
         let endCellPos = { colIndex: endColIndex, rowIndex: endRowIndex, prop: selectionRange.bottomRight.prop }
         this.__locateSelector(startCellPos, endCellPos);
@@ -1968,7 +1833,6 @@ export class Editable extends Table {
     let fillingMap = new WeakMap<CellPos, [CellValue, CellValue]>();
     let allCells: CellPos[] = [];
     let FILL_TAG = '_\$*$\_';
-    //1. 计算列
     each(
       range(
         startColIndex,
@@ -2091,7 +1955,6 @@ export class Editable extends Table {
         });
       }
     );
-    //2. 执行
     let changedCells: CellChangePayload[] = []
     this.doCommand(Command.setCells, {
       startCell: this.#startCell,
@@ -2120,7 +1983,6 @@ export class Editable extends Table {
     let startRow = startCell.rowIndex
     if (startRow < 0 && this.checkedCells.length < 1) return;
 
-    //1. 计算checked行列
     let rows = new Set<number>();
     each(this.checkedCells, cellPos => {
       rows.add(cellPos.rowIndex)
@@ -2129,8 +1991,6 @@ export class Editable extends Table {
     each(this.__selectedCells, cellPos => {
       rows.add(cellPos.rowIndex)
     })
-    //3. 删除行
-    //仅删除渲染列字段为空的行
     let cols = filter(this.getRenderColumns(), c => c.prop)
     let i = 0
     let dels: typeof this.data = []
@@ -2138,7 +1998,6 @@ export class Editable extends Table {
       let rowData = this.data[r]
       let isEmptyRow = every(cols, col => !trim(rowData[col.prop!]));
       if ((onlyBlank && isEmptyRow) || !onlyBlank) {
-        // this.data.splice(r, 1);
         dels.push(rowData)
         i++
       }
@@ -2230,7 +2089,6 @@ export class Editable extends Table {
   //通过对角位置确定一个范围并返回，如D3,C6
   __getRange(startCellPos: string, endCellPos?: string) {
     let startColChar = ''
-    //校验数据列及行是否存在
     let startRowIndex = parseInt(startCellPos.replace(/\D+/, (c) => { startColChar = c; return '' })) - 1
     let startColIndex = this._getColumnCode(startColChar)
     let endColIndex = startColIndex
@@ -2244,7 +2102,6 @@ export class Editable extends Table {
 
     return { startColIndex, endColIndex, startRowIndex, endRowIndex }
   }
-  //获取指定区域单元格位置列表
   __getCellsPosOfRange(startColIndex: number | string, endColIndex: number | string, startRowIndex: number | string, endRowIndex: number | string) {
     let minCol = Math.min(parseInt(startColIndex + ""), parseInt(endColIndex + ""))
     let minRow = Math.min(parseInt(startRowIndex + ""), parseInt(endRowIndex + ""))
@@ -2266,7 +2123,6 @@ export class Editable extends Table {
     }
     return compact(rowCells);
   }
-  //锁定区域单元格
   lockCells(startCellPos: string, endCellPos?: string) {
     let range = this.__getRange(startCellPos, endCellPos)
     let cellsPos = this.__getCellsPosOfRange(range.startColIndex, range.endColIndex, range.startRowIndex, range.endRowIndex)

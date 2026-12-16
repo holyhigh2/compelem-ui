@@ -32,7 +32,7 @@ import type { LayoutItem } from './layout'
  *  gap {number} 单元格间距
  *  maxWidgets {number} 挂件数量上限，0 表示不限
  *
- * 注意：本类**不再接收挂件内容样式**。挂件节点由 `__syncView()` 落在本组件的 light DOM，
+ * 注意：本类**不接收挂件内容样式**。挂件节点由 `__syncView()` 落在本组件的 light DOM，
  * 位置在上层组件的 shadow 树内，样式由上层自己的样式表命中即可。
  */
 @emits('append', 'change')
@@ -82,7 +82,7 @@ export class ParentPortal extends CompElem {
       if (key) map[key] = w
     })
     this.widgetMap = map
-    // 没有显式布局时，widgets 即"要显示的挂件"（旧用法）
+    // 没有显式布局时，widgets 直接作为要显示的挂件
     if (!this.layout) this.__applyProps()
   }
 
@@ -286,7 +286,7 @@ export class ParentPortal extends CompElem {
    *  - 声明里有 `available: false` → 不可用（宿主判定为无权限 / 已下线）；
    *  - 布局里有这个 type，但挂件清单里**没有对应声明** → 不可用
    *    （宿主没给渲染器，画出来也只是空壳）；
-   *  - 清单整体为空 → 视为可用：兼容"只传 layout、不传 widgets"的旧用法，
+   *  - 清单整体为空 → 视为可用：兼容"只传 layout、不传 widgets"的写法，
    *    否则首帧会把所有挂件打成不可用（清单可能只是还没下发）。
    */
   __isAvailable(item: LayoutItem): boolean {

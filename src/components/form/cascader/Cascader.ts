@@ -1,4 +1,4 @@
-import { bind, classes, csscope, Csscope, emits, forEach, h, html, ifElse, model, prop, query, show, slot, state, tag, Template } from 'compelem'
+import { bind, classes, csscope, Csscope, emits, forEach, h, html, ifElse, prop, query, show, slot, state, tag, Template } from 'compelem'
 import { ChevronDown, ChevronRight } from '../../../icons/icons'
 import { t } from '../../../locale'
 import { CheckType } from '../../datadisplay/tree/Tree'

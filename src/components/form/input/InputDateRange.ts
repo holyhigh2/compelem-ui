@@ -1,7 +1,7 @@
 import { classes, createRef, css, csscope, Csscope, debounced, emits, h, ifTrue, model, prop, query, show, state, tag, Template, watch } from "compelem";
-import { addTime, compareDate, formatDate, isArray, isBlank, padZ, range } from "myfx";
+import { addTime, compareDate, formatDate, isArray, isBlank } from "myfx";
 
-import { Calendar, Swap } from "../../../icons/icons";
+import { Calendar } from "../../../icons/icons";
 import { Overlay } from "../../overlays/overlay/Overlay";
 import { DatePicker } from "../../picker/datepicker/DatePicker";
 
@@ -62,8 +62,6 @@ export class InputDateRange extends RangeInput {
 
   @state selectedDateStart = ''
   @state selectedDateEnd = ''
-  minList = range(60).map(v => padZ(v, 2));
-  hourList = range(24).map(v => padZ(v, 2));
 
   datePane = createRef<HTMLElement>()
   calendarStart = createRef<DatePicker>()
@@ -184,11 +182,11 @@ export class InputDateRange extends RangeInput {
         <ce-card class="ce-input-time-card" style="padding: var(--ce-spacing-sm);" ref="${this.datePane}" >
           <div style="display: flex;column-gap: var(--ce-space-2);height:22em;">
             <div style="display: flex;position: relative;column-gap: var(--ce-space-2);">
-              <ce-date-picker ?showTime="${this.type === DateInputType.DateTime}" ref="${this.calendarStart}" @change="${this.changeStartValue}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" month-unit="月" ${model(this.selectedDateStart)}></ce-date-picker>
+              <ce-date-picker ref="${this.calendarStart}" @change="${this.changeStartValue}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" month-unit="月" ${model(this.selectedDateStart)}></ce-date-picker>
             </div>
             <ce-divider vertical></ce-divider>
             <div style="display: flex;position: relative;column-gap: var(--ce-space-2);">
-              <ce-date-picker ?showTime="${this.type === DateInputType.DateTime}" ref="${this.calendarEnd}" @change="${this.changeEndValue}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" month-unit="月" ${model(this.selectedDateEnd)}></ce-date-picker>
+              <ce-date-picker ref="${this.calendarEnd}" @change="${this.changeEndValue}" .min="${this.min}" .max="${this.max}" pattern="yyyy/MM/dd" month-unit="月" ${model(this.selectedDateEnd)}></ce-date-picker>
             </div>
           </div>
           <ce-divider></ce-divider>
@@ -239,24 +237,6 @@ export class InputDateRange extends RangeInput {
   }
   onConfirm() {
     this.datePanel.close()
-  }
-  /**
-   * 交换 start / end 日期（纯交换，不跑 rangeCheck，避免 fit/clamp 把另一端改写到与 start 相同而丢失数据）。
-   *
-   * 注：触发它的「交换按钮」当前**未挂到模板上**——模板里不能放被 HTML 注释包住的
-   * ${} 插值（模板分析器会直接报错）。需要恢复时把按钮写回 footer（`.ce-range-swap`），
-   * 方法本身保持可用。
-   */
-  swapRange() {
-    const sv = this.startValue
-    const ev = this.endValue
-    this.startValue = ev
-    this.endValue = sv
-    const sd = this.selectedDateStart
-    const ed = this.selectedDateEnd
-    this.selectedDateStart = ed
-    this.selectedDateEnd = sd
-    this.emitChange()
   }
   formatValue(dateOrDateTime: string) {
     return formatDate(dateOrDateTime, this.type == "date" ? this.pattern : (this.pattern + ' ' + this.patternTime));
@@ -312,7 +292,7 @@ export class InputDateRange extends RangeInput {
     this.emit('clear', { value: ['', ''] })
   }
   onClose(obj: Record<string, any>) {
-    let { trigger, from, isInStack } = obj
+    let { isInStack } = obj
     if (!isInStack) {
       Overlay.closeAll()
     }

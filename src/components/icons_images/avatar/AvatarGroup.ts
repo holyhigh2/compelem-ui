@@ -1,4 +1,4 @@
-import { classes, CompElem, css, csscope, Csscope, h, prop, state, tag, Template } from "compelem";
+import { classes, CompElem, css, csscope, Csscope, h, prop, tag, Template } from "compelem";
 import { filter, isString } from "myfx";
 import { AppearanceSize } from "../../../base/Appearance";
 import { Avatar } from './Avatar';
@@ -29,7 +29,6 @@ export class AvatarGroup extends CompElem {
   @prop({ type: [Boolean, String] }) stack: boolean | string = true
   @prop gap = '-0.5rem'
 
-  @state showImage = false;
   @csscope(Csscope.INNER)
   static get css() {
     return [style];
@@ -51,7 +50,6 @@ export class AvatarGroup extends CompElem {
 
   private _slot: HTMLSlotElement | null = null
   private _badge: HTMLElement | null = null
-  private _total = 0
 
   /////////////////////////////////// watches
 
@@ -97,7 +95,6 @@ export class AvatarGroup extends CompElem {
   syncMax(): void {
     const avatars = this.getAvatars()
     const total = avatars.length
-    this._total = total
     const group = this.shadowRoot?.querySelector('.ce-avatar-group') as HTMLElement | null
     if (!group) return
 
@@ -113,7 +110,6 @@ export class AvatarGroup extends CompElem {
       }
     })
 
-    // 同步 badge
     if (needTruncate) {
       const badge = this.ensureBadge()
       badge.textContent = `+${total - this.max}`

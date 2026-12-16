@@ -1,4 +1,4 @@
-import { classes, CompElem, csscope, Csscope, h, ifTrue, prop, state, tag, Template, watch } from "compelem";
+import { classes, CompElem, csscope, Csscope, h, prop, state, tag, Template, watch } from "compelem";
 import { isBoolean, isEmpty } from "myfx";
 import { IColorable } from "../../../interfaces/IColorable";
 import { ColorHelper } from "../../../utils/color";

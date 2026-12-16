@@ -34,14 +34,14 @@ const display = (el: any) => deepQuery(el.shadowRoot, 'input')?.value
 describe('ce-input-number 步进：显示值、value 与事件同一条链', () => {
   afterEach(() => { document.body.innerHTML = '' })
 
-  it('addStep 同时更新显示值与 value，并按 value → changeValue → input → change 派发', async () => {
+  it('步进同时更新显示值与 value，并按 value → changeValue → input → change 派发', async () => {
     const el = mount(`<ce-input-number value="5"></ce-input-number>`)
     await flush()
     const seq: string[] = []
     for (const t of ['update:changeValue', 'update:value', 'input', 'change'])
       el.addEventListener(t, (e: any) => seq.push(t + '=' + e.detail.value))
 
-    el.addStep()
+    el.__step(1)
     await flush()
 
     expect(el.__innerValue).toBe(6)
@@ -50,23 +50,23 @@ describe('ce-input-number 步进：显示值、value 与事件同一条链', () 
     expect(seq).toEqual(['update:value=6', 'update:changeValue=6', 'input=6', 'change=6'])
   })
 
-  it('subtractStep 从空值起步按 min 夹取，不产生负值', async () => {
+  it('向下步进从空值起步按 min 夹取，不产生负值', async () => {
     const el = mount(`<ce-input-number min="0" max="10" step="0.5"></ce-input-number>`)
     await flush()
-    el.subtractStep()
+    el.__step(-1)
     await flush()
     expect(el.value).toBe(0)
     expect(display(el)).toBe('0')
   })
 
-  it('addStep 到 max 后停在上限，且不重复派发 input/change', async () => {
+  it('步进到 max 后停在上限，且不重复派发 input/change', async () => {
     const el = mount(`<ce-input-number min="0" max="10"></ce-input-number>`)
     await flush()
     el.value = 10
     await flush()
     const seq: string[] = []
     el.addEventListener('input', (e: any) => seq.push('input:' + e.detail.value))
-    el.addStep()
+    el.__step(1)
     await flush()
     expect(el.value).toBe(10)
     expect(display(el)).toBe('10')
@@ -76,9 +76,9 @@ describe('ce-input-number 步进：显示值、value 与事件同一条链', () 
   it('step + precision 不产生浮点尾巴', async () => {
     const el = mount(`<ce-input-number step="0.1" precision="2"></ce-input-number>`)
     await flush()
-    el.addStep()
-    el.addStep()
-    el.addStep()
+    el.__step(1)
+    el.__step(1)
+    el.__step(1)
     await flush()
     expect(display(el)).toBe('0.3')
     expect(el.value).toBe(0.3)
@@ -87,7 +87,7 @@ describe('ce-input-number 步进：显示值、value 与事件同一条链', () 
   it('disabled 时步进无效', async () => {
     const el = mount(`<ce-input-number value="5" disabled></ce-input-number>`)
     await flush()
-    el.addStep()
+    el.__step(1)
     await flush()
     expect(el.value).toBe(5)
   })

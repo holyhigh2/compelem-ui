@@ -1,5 +1,5 @@
 import { classes, createRef, csscope, Csscope, emits, forEach, h, ifElse, prop, query, queryAll, state, tag, Template, watch } from "compelem";
-import { addTime, compareDate, formatDate, identity, isBlank, isEmpty, isSameDay, padZ, range, sort } from "myfx";
+import { addTime, compareDate, formatDate, identity, isBlank, isEmpty, isSameDay, padZ, sort } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
 import { CaretDown, CaretUp } from "../../../icons/icons";
 import { isVisible } from "../../../utils/utils";
@@ -53,7 +53,7 @@ function parseDateByPattern(value: string, pattern: string): Date | null {
  * 日期拾取
  * @attrs
  *  value {string} 选中的日期，格式为 'yyyy-MM-dd'，受控
- *  type {string} 选择粒度，date/datetime/week 选日、month 选年月、year 选年，默认date
+ *  type {string} 选择粒度，date/week 选日、month 选年月、year 选年，默认date
  *  days {array} 一周的日期数组，默认 ['一', '二', '三', '四', '五', '六', '日']
  *  today {string|Date} 当日，用来高亮显示，可以是字符串或日期对象
  *  pattern {string} 值格式，默认'yyyy-MM-dd'
@@ -91,12 +91,6 @@ export class DatePicker extends AppearanceElem {
   @state selectedDate = ''
   @state selectedyear = ''
   @state selectedMon = ''
-  @state selectedHour = '0';
-  @state selectedMin = '0';
-  @state selectedSec = '0';
-
-  minList = range(60).map(v => padZ(v, 2));
-  hourList = range(24).map(v => padZ(v, 2));
 
   @queryAll('.ce-date-picker-month') calendarMonths: NodeListOf<HTMLElement>
 
@@ -104,10 +98,6 @@ export class DatePicker extends AppearanceElem {
   mainHeight = 0
   ymPane = createRef<HTMLElement>()
   @query('.ce-date-picker-ym-panel') ymPanel: Overlay
-  @query('.ce-date-picker-time-panel') timePanel: Overlay
-
-  monthList = range(1, 13).map(m => padZ(m, 2))
-  yearList = range(1970, 2100)
   //////////////////////////////////// styles
   @csscope(Csscope.INNER)
   static get css() {
@@ -127,7 +117,6 @@ export class DatePicker extends AppearanceElem {
   @watch('value', { immediate: true })
   watchValue(nv: string) {
     if (isBlank(nv) && this.selectedDate) {
-      // this._gotoMonth(new Date())
       this.selectedDate = ''
       return
     }
@@ -149,7 +138,6 @@ export class DatePicker extends AppearanceElem {
   }
   @watch(['min', 'max'])
   watchMinMax() {
-    // this._rerender();
     this.nextTick(() => {
       this._gotoMonth(this.renderDate, true)
     })
@@ -255,14 +243,6 @@ export class DatePicker extends AppearanceElem {
   }
 
   //////////////////////////////////// hooks
-  onConfirmTime() {
-    this.value = this.__formatValue(this.selectedDate)
-    this.timePanel.close()
-  }
-  onOpenTimePane(obj: Record<string, any>) {
-    const t = obj.target as HTMLElement
-    this.timePanel.openBy(t)
-  }
   onOpenYMPane(obj: Record<string, any>) {
     if (isBlank(this.selectedyear)) {
       this.selectedyear = this.renderDate.getFullYear() + ''
@@ -406,12 +386,9 @@ export class DatePicker extends AppearanceElem {
     if (this.moving) return
 
     const delta = Math.sign(event.deltaY);
-    // 查找三个日历
     let calendars = sort<HTMLElement>(this.calendarMonths, (a, b) => parseFloat(a.style.transform.replace(/translateY\((.*?)\)/, '$1')) - parseFloat(b.style.transform.replace(/translateY\((.*?)\)/, '$1')));
-    // 获取原始记录
     const s = parseInt(window.getComputedStyle(calendars[0]).height);
 
-    //更新内容高度
     this.mainHeight = s
 
     let ss = [-s, 0, s];
@@ -502,7 +479,6 @@ export class DatePicker extends AppearanceElem {
     const dates = [];
     const currMonth = new Date(year, month + 1, 0);
 
-    // month
     const monthDays = currMonth.getDate();
     currMonth.setDate(1);
     let dayInWeek = currMonth.getDay();
@@ -521,7 +497,6 @@ export class DatePicker extends AppearanceElem {
       dates[dayInWeek + i - 2] = dateObj;
     }
 
-    // prev month
     if (dayInWeek > 0) {
       const prevMonth = new Date(
         currMonth.getFullYear(),
@@ -540,7 +515,6 @@ export class DatePicker extends AppearanceElem {
       }
     }
 
-    // next month
     if (dates.length < 42) {
       const nextMonth = new Date(
         currMonth.getFullYear(),
@@ -560,22 +534,17 @@ export class DatePicker extends AppearanceElem {
 
     return dates;
   }
-  _isToday(date: { y: number; m: number; d: number }) {
-    return isSameDay(this.today, new Date(date.y, date.m, date.d));
-  }
   _rerender() {
     const d = new Date(this.renderDate)
     d.setDate(1)
     const datesQueue: any[] = []; // 保存从左到右三个月日历
 
-    // 当前月
     datesQueue[1] = this._getCalendarPaneRenderObject(
       d.getFullYear(),
       d.getMonth(),
       this._getDates(d.getFullYear(), d.getMonth())
     );
 
-    // 上月
     d.setMonth(d.getMonth() - 1);
     datesQueue[0] = this._getCalendarPaneRenderObject(
       d.getFullYear(),
@@ -583,7 +552,6 @@ export class DatePicker extends AppearanceElem {
       this._getDates(d.getFullYear(), d.getMonth())
     );
 
-    // 下月
     d.setMonth(d.getMonth() + 2);
     datesQueue[2] = this._getCalendarPaneRenderObject(
       d.getFullYear(),
@@ -596,9 +564,7 @@ export class DatePicker extends AppearanceElem {
   _rerender2(calendars: HTMLElement[]) {
     this._rerender()
 
-    // reset calendars
     calendars.forEach((calendar, index) => {
-      // let k = parseInt(calendar.getAttribute('key')!)
       let d = calendar.getAttribute('date')
       let qDate = this.datesQueue[index].year + '-' + (this.datesQueue[index].month)
       if (d === qDate) return // 如果日期没变则不更新

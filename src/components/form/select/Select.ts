@@ -789,14 +789,6 @@ export class Select extends ControlBox {
     else this.openPanel()
   }
 
-  onFocus(e: Event) {
-    if (this.disabled || this.loading) return;
-  }
-
-  onBlur(e: Event) {
-    let t = e.target;
-  }
-
   onClear() {
     const v = this.value;
     this.value = '';

@@ -65,7 +65,7 @@ export class Toggle extends FormControl {
     } else {
       this.checked = this.activeValue == nv ? true : false;
     }
-    // input.checked 由 @watch('checked') 统一同步，此处不再重复写
+    // input.checked 由 @watch('checked') 统一同步，此处不写
     // 表格复用行 DOM 时的换主写入不播切换动画；其余写入（宿主回写、数据更新、
     // 表单赋值、用户点击）照常过渡。
     if (inReusedRow(this)) this.__settleTransitions()
@@ -75,7 +75,7 @@ export class Toggle extends FormControl {
    * 把 `checked` 写进原生 input。
    *
    * 模板里的 `?checked` 落到 input 的 attribute 上，只改「默认选中态」；用户交互过
-   * 一次后（dirty checkedness）attribute 不再影响 IDL 属性，所以状态必须显式同步，
+   * 一次后（dirty checkedness）attribute 不影响 IDL 属性，所以状态必须显式同步，
    * 否则 `toggleCheck()`、外部写 `checked` 这类不经过 `value` 的路径画面不跟随。
    */
   @watch('checked')

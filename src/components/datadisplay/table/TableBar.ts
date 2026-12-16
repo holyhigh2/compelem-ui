@@ -24,7 +24,6 @@ enum Control {
  * 表格操作条
  * @attrs
  *  target {string} 关联table的选择器字符
- *  maxFixedSn {number} 最大可固定列号，默认列数量一半
  *  reverse {boolean} 是否反向排列，默认false
  *  size {string} 用于控制内部控件的size，尺寸可选 lg/md/sm，默认md
  *  compact {boolean} 仅显示图标，默认会根据宽度自动切换
@@ -52,7 +51,6 @@ export class TableBar extends CompElem {
   }
   //////////////////////////////////// props
   @prop({ type: String, required: true }) target: string;
-  @prop maxFixedSn = 0
   @prop reverse = false
   @prop compact = false
   @prop size = 'md'
@@ -439,7 +437,6 @@ export class TableBar extends CompElem {
     let prop = t.getAttribute('prop')!
     this.tableRef.toggleColumnHide(prop)
 
-    // t.value = !t.value
   }
   toggleAllField() {
     if (this.isAllChecked) {
@@ -569,7 +566,6 @@ export class TableBar extends CompElem {
     const prop = target.getAttribute('value')!
     // 切换字段时统一刷新字段列表高亮，避免旧字段残留 active
     syncFilterPaneActive(this.filterPane.current, prop)
-    // target = target.closest('ce-list')!
     this.tableRef._openFilter(prop, target.dataset.type!, target, true)
   }
   //////////////////////////////////////////////////////////////  分组相关
@@ -762,7 +758,7 @@ export class TableBar extends CompElem {
         return []
       }
       let obj = parseJSON<{ min: string, max: string }>(v)
-      let str = isArray(obj) ? join(obj) : isObject(obj) ? `${obj.min || ''} ~ ${obj.max || ''}` : v
+      let str = isArray(obj) ? join(obj) : isObject(obj) ? `${obj.min || ''} ~ ${obj.max || ''}` : (obj == null ? v : String(obj))
       return {
         prop: k,
         name: this.tableFields.find(f => f.prop === k)?.name,

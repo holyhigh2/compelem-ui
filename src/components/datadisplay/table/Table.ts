@@ -39,13 +39,7 @@ export const BASE_CHAR_CODE = 65;
 export type TreeProps = { childrenKey: string, defaultExpandAll: boolean }
 export type TableRowRect = { rowIndex: number; key: string | number; row: Record<string, any>; top: number; bottom: number }
 
-/**
- * 往格子写纯文本：复用已有的文本节点，值没变就不碰 DOM。
- *
- * 直接赋 `textContent` 会丢掉旧节点再建一个新的，虚拟滚动回收行时这是每一次填充
- * 的常态。这里只处理「唯一子节点就是文本」这种最常见形状，其余结构仍走
- * `textContent`。
- */
+/** 写纯文本：优先复用唯一文本节点，其余结构走 textContent。 */
 function writeText(el: Element, text: string) {
   const s = typeof text === 'string' ? text : String(text)
   const first = el.firstChild
@@ -75,23 +69,13 @@ function readRowY(el: HTMLElement) {
   return m ? parseFloat(m[1]) : 0
 }
 
-/**
- * 列窗口左右各多填的宽度（px）。
- *
- * 窗口按像素算、按列对齐，滚动位置落在半列上时边缘那列必须已在窗口内，
- * 否则会看到一条空白列。取两列左右（默认列宽 120）的余量。
- */
+/** 列窗口左右缓冲宽度（px），覆盖半列滚动时的边缘列。 */
 const COL_WINDOW_PAD = 320
 
 /** 窗口外格子的标记类，与 `style.scss` 的 `.ce-table-cell.is-col-offscreen` 对应 */
 const COL_OFFSCREEN_CLASS = 'is-col-offscreen'
 
-/**
- * 一步滚动跨过多少行算「甩动」：超过就只重定位、不填数据，等 `scrollend` 补。
- *
- * 取 12 行 = 视口高度的一半左右。拖拇指 1px 约 2.3 行、滚轮一步 2.2 行，
- * 都远低于它；快速拖动和长距离跳转才会越线。
- */
+/** 一步滚动超过 12 行视为甩动：只重定位、不填数据，由 scrollend 补填。 */
 const SNAP_FILL_ROWS = 12
 
 /** 列区间 `[from, to)`，元素是 `scrollColumns` 的下标 */
@@ -278,33 +262,13 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @prop tree = false;
   @prop({ type: [String, Number] }) indent: string | number = '1em'
   @prop extended = true
-  /**
-   * 视口外的内容跳过渲染。
-   *
-   * 两件事一起做：
-   *  1. `content-visibility: auto`（见 `style.scss` 的 `.ce-table-cell`）；
-   *  2. 列窗口填充：纵向滚动只为**视口内那十几列**写数据，窗口外的格子打
-   *     `.is-col-offscreen` 跳过渲染，横向滚动时再补上（`__syncColWindow`）。
-   *
-   * 置 false 后所有格子都参与渲染与填充 —— 打印、PDF 导出、整表截图这类
-   * "不需要滚动就要全部内容"的场景必须关掉，否则未滚到的区域是空白。
-   */
+  /** 视口外内容跳过渲染与列窗口填充；打印、导出、整表截图需设为 false。 */
   @prop optimizeRender = true
-  /**
-   * `_fillRow` 走优化前的写法：逐格 `row.querySelector` 取格子、无条件 `textContent`
-   * 赋值、合并格样式无条件清理。
-   *
-   * 仅供 `demo/table-perf.html` 做前后性能对比，生产环境保持 false。
-   */
+  /** 仅供 demo/table-perf.html 性能对比的旧版填充开关。 */
   __legacyFill = false
-  /**
-   * 压测开关：true 时关闭列窗口填充（每次填满整行全部列），仅 `demo` 做前后对比用。
-   */
+  /** 压测开关：关闭列窗口填充（每次填满整行）。 */
   __noWindow = false
-  /**
-   * 压测开关：true 时不给窗口外的格子打跳过渲染标记（用于把「少填」与「少渲染」
-   * 两笔收益分开量）。
-   */
+  /** 压测开关：不给窗口外格子打跳过渲染标记。 */
   __noOffscreen = false
   /** 压测开关：true 时关闭甩动降级（每步都同步填数据）。 */
   __noSnap = false
@@ -340,21 +304,12 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @state columnLinkStyle: Record<string, Record<string, string>> = {};
   @state vScrollWidth: number = 0
   @state vScrollHeight: number = 0
-  /**
-   * 表体（`.ce-table-body`）实测高度，单位为 px。
-   *
-   * 必须走 `@state` 而不是在 `cssVars` 里直接读 `this.tableBody.offsetHeight`：
-   * `tableBody` 是 `@query`（非信号），把它写进 `cssVars` 会让编译器生成
-   * `rc.__s.tableBody.offsetHeight.value`，而 `rc.__s` 中无此键 ⇒ 运行期 `TypeError`；
-   * 更严重的是它会连带让**整个 cssVars 依赖提取失败**（详见 `get cssVars()` 上方注释）。
-   * 写入点：`resetVirtualList()`（那里本来就要量 `tableBody.offsetHeight`）。
-   */
+  /** 表体实测高度（px），写入点在 resetVirtualList()。 */
   @state tableBodyHeight = 0
 
   //虚拟化
   @state vCachedRows = 0;
 
-  //tree
   @state nodeKey = this.rowKey
   @state expandedIdMap: Record<string, boolean> = {}
   @state treeData: Record<string, any>[] = []
@@ -468,16 +423,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   static get css(): Array<CSSStyleSheet | CssTemplate> {
     return [tableStyleSheet];
   }
-  /**
-   * **`cssVars` 的每个取值表达式都必须只引用「可静态解析的响应式字段」**
-   * （自有/祖先类的 `@prop` / `@state` / `@computed`）。
-   *
-   * 编译器对 `get cssVars()` 做**整体**依赖提取（`extractCssDeps`）：
-   * 只要有一个标识符解析不出来，就返回 `undefined`，而 `compile.ts` 的注入条件是
-   * `if (cssDeps && cssDeps.length)` —— **整段 `cssEffect` 都不会生成**，
-   * 于是宿主上一个 `--table-*` 变量都不会被写入（不是「某一项失效」，是**全灭**）。
-   * 而且这条路径**没有运行时兜底**（`CompElem` 只在 `ceStatic.cssEffect` 存在时才挂 effect）。
-   */
+  /** cssVars 取值只能引用可静态解析的响应式字段，否则整段 cssEffect 不会生成。 */
   get cssVars() {
     return {
       tableRowHeight: `${this.vRowHeight}px`,
@@ -505,22 +451,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     return !isEmpty(this.slots.header) || !!this.header
   }
   /**
-   * 骨架扩展开关：是否在基类骨架里补出「编辑态附加节点」。
-   *
-   * 这是 **0.30 编译期的骨架复用通道**，不是普通业务开关：
-   *   - 编译器要求 `render()` 内有且只有 1 个主视图 `h`` 模板（D7，见
-   *     `compelem-compiler/src/analyze/template-extract.ts`），而 Editable 的
-   *   6 个附加节点（caret/textarea/filler/tipmsg/menu/alert）**必须留在
-   *   `.ce-table` 子树内**——`editableStyle.scss` 的 4 条相关规则祖先链全是
-   *   `.ce-table`，其中 caret/textarea/filler/tipmsg 还必须在
-   *   `.ce-table-body-container`（滚动容器）内；且 0.30 已删除 `Template.insert/append`
-   *   （`Template` 退化为纯数据类），子类无法再往父模板里插结构。
-   *   ⇒ 唯一不复制 130 行骨架、又保证 DOM 逐字节等价的落点就是「基类骨架 + 子类开关」。
-   *   - 必须是 **@computed**（响应式）：render() 内访问非响应式 getter 触发 D2 降级。
-   *   - 必须是 **getter**（而非 prop/state）：子类 `Editable` 只需覆盖成 `true`，
-   *     不必参与 `__s` 的初始值注入与家族表重声明。
-   *   - 两个分支的骨架都**类级恒定**（不随实例变化），故不会踩 `TMPL_META_CACHE`
-   *     按 `component.constructor` 缓存结构的老坑。
+   * 是否在基类骨架内补出编辑态附加节点；由 Editable 覆盖为 true。
+   * 必须为 @computed getter，两个分支的骨架类级恒定。
    */
   @computed
   get showEditableExtras() {
@@ -572,7 +504,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     //分组
     if (size(this.groupOrders) > 0) {
-      //针对每个分组创建组根节点
       const firstColProp = filter(this.allColumns, c => !startsWith(c.prop, PRIV_COL_PREF))[0].prop
 
       let groupedData: typeof this.innerData = this.__groupList(this.innerData, clone(this.groupOrders), firstColProp)
@@ -609,11 +540,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     this.style.setProperty('--table-tree-indent', nv)
   }
-  /**
-   * 只切根元素的 class，不进 `render` 的 `classes({...})`：把 `optimizeRender`
-   * 写进 render 会让改开关触发整表重渲染（23 行 × 全部列重建 DOM，滚动位置与
-   * 宿主插槽内容都会丢）。
-   */
+  /** 只切根元素 class，避免 render 依赖该开关导致整表重渲染。 */
   @watch('optimizeRender', { immediate: true })
   watchOptimizeRender(nv: boolean) {
     this.nextTick(() => {
@@ -623,9 +550,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       if (!nv && this._firstFilled) this.__fillCells()
     })
   }
-  /**
-   * 宿主显式改 `rowHeight` prop 时，把档位交回 `custom`
-   */
+  /** 显式设置 rowHeight 时退回 custom 档位。 */
   @watch('rowHeight')
   watchRowHeightProp() {
     if (this.__rowHeightType && this.__rowHeightType !== 'custom') {
@@ -678,15 +603,21 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       })
     }
   }
+  /** 仅在表头已排版（clientHeight > 0）时回写行高；隐藏/未布局时不覆盖已有值 */
+  #syncHeaderRowHeight() {
+    if (this.isDestroyed || !this.isMounted || !this.tableHead) return
+    const h = this.tableHead.clientHeight
+    if (h > 0) this.headerRowHeight = h
+  }
   @watch('headerHeight', { immediate: true })
   watchHeaderH(v: number) {
     setTimeout(() => {
       if (!this.getAllValidCols().some(c => c.parentComponent instanceof Column))
         this.getAllValidCols().forEach(c => c.headerHeight = this.headerHeight + '')
+      this.#syncHeaderRowHeight()
     }, 100);
 
-    if (this.tableHead)
-      this.headerRowHeight = this.tableHead.clientHeight
+    this.#syncHeaderRowHeight()
   }
   @watch('paddingLeft')
   watchPadding(v: number) {
@@ -722,7 +653,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @state _firstFilled = false
   @watch(['fixedRightColumns', 'fixedLeftColumns', 'scrollColumns'])
   __watchSlotColumnMove(nv: Array<any>, ov: Array<any>, propName: string) {
-    //todo 检测列中是否有slot变化
     if (!this._isReady) return
 
     let nvStr = map(nv, c => c.prop).join()
@@ -737,7 +667,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     this.nextTick(() => {
       this.vList.forEach((row, i) => {
-        //初始化模板组件
         cellSlotCols.forEach(c => {
           let colEl = this._fieldMap.get(c.prop)
           let cellTmpls = colEl?.slots?.cell!
@@ -746,7 +675,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
           let content = row.querySelector('.ce-table-cell[column="' + c.prop + '"] .ce-table-cell-content')!
           if (!content) return
           // 同上：固定列/滚动列换组时单元格可能是**新元素**（无签名 ⇒ 重建）；
-          // 复用的旧元素结构没变就跳过，不再整体重建格内组件。
+          // 复用的旧元素结构没变就跳过，不整体重建格内组件。
           this.#ensureCellSlotContent(content, cellTmpls!)
         })
       })
@@ -937,46 +866,24 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     </div>
     `;
   }
-  /**
-   * 编辑态附加节点的 4 个事件入口 —— 基类只给**不变量桩**，由 `Editable` 覆盖为真实实现。
-   *
-   * 为什么放在基类：这些 handler 必须写在渲染它们的那棵模板所属的类里
-   * （编译器只为「本类模板」生成 fx；子模板 fx 的接收者是**运行时实例** `rc`，
-   * 故 `ce-editable` 实例会解析到 `Editable` 的覆盖版本）。桩存在的意义是
-   * 让 `@click`/`@input`/`@close`/`@select` 的点位在编译期可解析、
-   * 且万一 `showEditableExtras` 被外部打开也不至于抛 TypeError。
-   */
+  /** 编辑态附加节点的事件入口桩，由 Editable 覆盖为真实实现。 */
   onClickCaret(_e: Event) { }
   onInput(_ev: Event) { }
   onCloseTip(_e: Event) { }
   onSelectOption(_obj: Record<string, any>) { }
   /**
-   *
-   * 原因：signal 架构下更新单位是 effect，不存在「组件更新完了」这个时刻，也没有可 diff 的
-   * 依赖集可供组装 `changed` —— 两个钩子只挂在已删除的组件级 render pass 上。
-   * 替代物：数据响应 `@watch('field')`；「DOM 已落盘」用 `afterUpdate()`；
-   * 条件闸门把逻辑放进 `@computed`（`untrack` 掉依赖即不订阅）或用 `ifElse` 包子树。
-   */
-  /**
-   * 虚拟列表重置后的**延迟补填**：重算滚动边界 → 重新定位并填充可见行 →
-   * 刷新数据（`__fillCells` 会给行打 `available` 标）→ 更新滚动指示 → 刷新汇总。
-   *
-   * 调用前提：`this.vList` 已由 `onListReady() → initV()` 赋好（见 `#applyViewUpdate` 的
-   * 唯一调用点 `resetVirtualList`，它紧跟在 `onListReady()` 之后）。
+   * 虚拟列表重置后的延迟补填；调用前 vList 已由 onListReady() → initV() 赋值。
    */
   #applyViewUpdate(sync = false) {
     const run = () => {
-      // this.scroller.calcBounding()
       (this.scroller as any).calcBounding_$__()
 
-      //1. 滚动到指定位置
       const win = this.__currentColWindow()
       this.scrollV(this.scroller.y, (rowEl, rowIndex) => {
         if (rowIndex < 0 || rowIndex >= this.renderList.length) return;
         rowEl.firstElementChild?.setAttribute('data-row-index', rowIndex + '')
         rowEl.firstElementChild?.setAttribute('data-row-sn', rowIndex + 1 + '')
 
-        //填充行数据
         this._fillRow(rowEl as any, rowIndex, win)
       })
       //2. 刷新数据，不更新位置。树展开这轮走同步填充，内容与几何重排同帧完成。
@@ -987,7 +894,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       } else {
         this.__fillCells()
       }
-      //3. scrolledV更新
       if (this.renderList.length <= this.vViewRows) {
         this.scrolledV = this.scrolledEndV = false
       } else {
@@ -995,7 +901,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         this.scrolledEndV = this.scroller.y < this.scroller.totalLen
       }
 
-      //4. 更新汇总
       if (this.showFooter)
         this.TableConfigPane?.onStat(this)
 
@@ -1003,19 +908,11 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       if (this.tableBodyHeight !== bh) this.tableBodyHeight = bh
       this.#emitViewchange()
     }
-    // 树展开这轮已在调度器的超时里让出一帧，这里同帧完成，不再叠第二次超时
+    // 树展开已在调度器的超时里让出一帧，这里同帧完成，不叠第二次超时
     if (sync) run()
     else setTimeout(run, 0)
   }
-  /**
-   * `#applyViewUpdate()` 的**去重调度器**。
-   *
-   * `onListReady()` 在首屏会被触发很多次（模板重建 wrapper 的每一批 mutate、
-   * `resetVirtualList()` 的重置……实测首屏约 20 次），每次都直接排一个 `setTimeout`
-   * 会白跑十几轮 `calcBounding` / `scrollV` / `onStat`。
-   * 这里用一个「同一次任务循环内只排一个」的闩：
-   * 重活本身（`__fillCells`）另有 `@debounced(100)` 兜底，这里只是省掉多余的定时器。
-   */
+  /** #applyViewUpdate() 的去重调度器：同一任务循环内只排一次。 */
   #viewUpdatePending = false
   #scheduleViewUpdate() {
     if (this.#viewUpdatePending) return
@@ -1023,7 +920,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     setTimeout(() => {
       this.#viewUpdatePending = false
       if (!this.vList) return
-      this.#updateView = false
       // 树展开/折叠这轮：本超时已经让出了一帧（`refreshRenderSeed` 触发的模板重建
       // 与 `initV()` 都已落地），紧接着的填充与几何重排同帧完成，让 FLIP 尽快起步。
       this.#applyViewUpdate(this.#treeAnimUrgent)
@@ -1036,14 +932,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   __updatableStyleSelected!: CSSStyleSheet | null;
   __updatableFullView!: CSSStyleSheet | null;
   __updatableFillColor!: CSSStyleSheet | null;
-  /**
-   * 插入本实例独占的样式表。
-   *
-   * `insertStyleSheet(css`${...}`)` 会按模板调用点缓存同一张 `CSSStyleSheet`
-   * （`CssStyleSheetCacheMap` 以 `strings` 为键），同页所有 `ce-table` 实例共用一张；
-   * 任一实例随后 `replaceSync` 都会改写其他实例的规则。逐实例变化的声明（列宽、
-   * 行样式、冻结列配色等）必须自建表。
-   */
+  /** 插入本实例独占的样式表；按模板调用点缓存的样式表会跨实例共享。 */
   __insertOwnSheet(cssText: string | { getCssText(): string }) {
     const sheet = new CSSStyleSheet()
     sheet.replaceSync(typeof cssText === 'string' ? cssText : cssText.getCssText())
@@ -1107,37 +996,12 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       document.body.appendChild(this.TableConfigPane)
     }
   }
-  /**
-   * 回收 `mounted()` 挂到 body 上的配置面板。
-   *
-   * 面板不在 Table 的 shadow 树里，`CompElem#__finalize` 的 `DomUtil.clear(#shadow)`
-   * 收不到它 ⇒ 不显式销毁就会每实例留一个（L-01：12 次 create/destroy 后残留 12 个）。
-   * `__finalize` 自带 `this.remove()`，所以这里只调 `destroy()`，不要再 remove 一次。
-   *
-   * 用 `destroyed()` 而非 `beforeDestroyed()`：本类有 `@debounced`（`:1767`），
-   * 编译器会把它的清理注入成一个**新的** `beforeDestroyed()`，手写同名方法会被整段盖掉
-   * （同 `Scroller.ts:154-160` 的记录）。
-   */
+  /** 回收 mounted() 挂到 body 的配置面板；用 destroyed() 避免覆盖编译期生成的 beforeDestroyed()。 */
   destroyed(): void {
     this.TableConfigPane?.destroy()
     this.TableConfigPane = null!
   }
-  /**
-   * 这里**不能**加 `@debounced`。
-   *
-   * 全框架只有一个槽变化入口：`CompElem#onSlotChange` → `this.slotChange(slot, name)`；
-   * 而 `@debounced` 的实现是「每实例一个共享的防抖函数」（`debounced.ts` 里
-   * `set(component, fieldName, debounce(guard, wait))`）⇒ **同一防抖窗口内多个槽的
-   * slotchange 会被合并成一次调用，且只保留最后一次的参数**。
-   *
-   * 一旦最后一次来自命名槽（`overlay` / `--foot` / `--fixed-*`），下面的 `!name`
-   * 守卫就会命中并把列登记整个跳过 ⇒ `_columnMetaMap` / `_fieldMap` / `allColumns`
-   * 永远为空 ⇒ 表头（slot 投影）照常显示、**表体永久空白**，且不再有任何后续事件
-   * 能把状态救回来。
-   *
-   * 本方法体只是一次判空，开销可忽略；重活交给同样 `@debounced(100)` 的
-   * `_appendColumn()` 去合并。
-   */
+  /** 不要加 @debounced：共享防抖会合并同窗口的槽变化，命名槽会覆盖默认槽的列登记。 */
   slotChange(slot: HTMLSlotElement, name: string): void {
     if (!name) {
       this._appendColumn()
@@ -1161,9 +1025,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.__lastHeight = oh
 
     setTimeout(() => {
-      // 销毁迟到回调守卫：`beforeDestroyed` 会把编译期生成的防抖版
-      // `_updateScrollWidth` 置 null（见 debounced 编译产物），此处 400ms 定时器
-      // 可能晚于销毁触发 ⇒ 直接调用会抛 "is not a function"。
+      // 防抖版 _updateScrollWidth 销毁后置空，定时器回调需判空。
       if (this.isDestroyed) return
       this._updateScrollWidth()
     }, 400);
@@ -1192,7 +1054,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       this.emit(TableEvents.Scroll, this.__scrollPayload(to, direction, edge))
 
-      //preventDefault()
       this.bodyCon.scrollLeft = 0
       const cw = this.scroller?.contentWrapper
       if (cw) queueMicrotask(() => { if (cw.scrollLeft) cw.scrollLeft = 0 })
@@ -1213,9 +1074,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     } else {
       if (to === this.__lastYTo) return;
       if (el) {
-        // clickView 展开态：框内自己能滚时把滚轮让给框，表格本体不动。
-        // 只对 `.ce-table-selected-cell` 放行的话，展开框里的内容会被下面的
-        // `event.preventDefault()` 一并拦掉 ⇒ 框看着能滚，实际滚不动。
+        // 滚动保留给展开框内部。
         if (this.#fullViewCell && this.#fullViewCell.contains(el as Node)) {
           preventDefault()
           return
@@ -1226,8 +1085,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
             preventDefault()
             return
           }
-          // preventDefault()
-          // return
         }
       }
 
@@ -1249,9 +1106,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       // 整个回收轮回用同一份窗口，避免每行重算一次
       const win = this.__currentColWindow()
-      // 甩动降级：一步跨太多行时先只重定位（保结构、不露白），数据留给
-      // `onScrollEnd` 补。拖动过程的帧预算被这一步的填充量决定，甩动时把填充
-      // 挪出热路径，代价是停下瞬间补一次的耗时。
+      // 甩动降级：先重定位，数据留给 onScrollEnd 补。
       const rowH = (this.vRowHeight + this.vRowGap) || 1
       const snap = this.optimizeRender && !this.__noSnap && Math.abs(to - prevYTo) > SNAP_FILL_ROWS * rowH
       if (snap) this.__snapPending = true
@@ -1267,19 +1122,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       if (direction === 'v') this.#emitViewchange()
     }
   }
-  /**
-   * `scroll` 事件载荷。
-   *
-   * 为什么要在 Table 上补这个公开事件（而不是让宿主去监听内部 `ce-scroller`）：
-   *  - `ce-scroller` 藏在 Table 的 **shadowRoot** 里，宿主只能靠 `el.shadowRoot.querySelector`
-   *    或穿越 `composedPath` 才能碰到，属于内部实现细节，换实现即碎；
-   *  - 已有事件里 `scrolledge` 只在触边时发一次、`scrollend` 是 200ms 防抖的"停止滚动"，
-   *    都不是"滚动过程中"的连续信号；
-   *  - 而 `overlay` 插槽的消费方（自定义覆盖层）与滚动内容不是同一棵子树：
-   *    纵向靠 `contentWrapper` 原生滚动尚能跟随，**横向**却是
-   *    `rowEl.style.transform = translateX(...)`（见上面 h 分支）——浮层不会跟着动，
-   *    行回收（虚拟列表）与可视范围也会变，必须有一个"滚动中"的通知来重算。
-   */
+  /** 滚动中的连续滚动通知，供外部覆盖层跟随。 */
   __scrollPayload(to: number, direction: string, edge: string) {
     return {
       to,
@@ -1329,7 +1172,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.emit(TableEvents.ScrollEnd)
   }
   onScrollChange(obj: Record<string, any>) {
-    let { maxX, maxY } = obj
+    let { maxY } = obj
 
     if (maxY > this.scroller.offsetHeight) {
       this.scrolledEndV = false
@@ -1337,20 +1180,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   __vRowScrollElList!: HTMLElement[];
   /**
-   * 确保单元格里放着该列 cell 模板的克隆。
-   *
-   * 结构**只由「列的 cell 模板」决定，与行数据无关**；行数据是 `_fillRow()` 里按
-   * `data-slot-*` 逐行绑定、并通过 `cellSlot` 事件回写的。所以只要模板结构没变，
-   * 这个格子就不需要清空重建 —— 虚拟行换绑、数据更新、列宽变化都只该换值，不该换节点。
-   *
-   * 重建的代价不只是性能：格内组件（`ce-progress-linear` / `ce-input` / `ce-switch`…）
-   * 会变成全新实例，**入场过渡重播、输入焦点与光标丢失**。虚拟滚动下每滚一屏都会重建
-   * 一次，所以这里必须复用。
-   *
-   * 判据用「模板标签名序列」当结构签名：列换了 cell 模板（增删元素）时签名变化会重建；
-   * 只改模板上的静态属性不会触发重建。
-   * 另加 `firstElementChild` 兜底：内容被外部清空时仍然会重建。
-   *
+   * 确保单元格内是当前列 cell 模板的克隆；结构签名不变时复用节点。
    * @returns 是否发生了重建
    */
   #ensureCellSlotContent(content: Element, cellTmpls: Node[]) {
@@ -1408,18 +1238,14 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       //初始化模板组件
       this.allColumns.forEach(c => {
-        // 缺口⑲之二：列的销毁可能**先于**表格本身（快速重建时子组件先销毁），
-        // 此时读 `c.prop` 会打在已失效的代理上（Reflect.get called on non-object）。
-        // 这类迟到渲染（onListReady 的 MutationObserver 防抖、样式重算）必须跳过死列。
+        // 列可能先于表格销毁，跳过已销毁的列。
         if (c.isDestroyed) return
         if (c.type === ColumnType.Index || c.type === ColumnType.Selection) return
         if (c.dataType === DataType.Tag) return
         if (c.dataType === DataType.User) return
         if (c.dataType === DataType.Image) return
         let colEl = this._fieldMap.get(c.prop)
-        // `_fieldMap` 里可能残留**已销毁**的 `ce-column`：列的销毁先于表格、
-        // 或 _fieldMap 尚未重建时，`colEl.slots` 会打在失效代理上 →
-        // `Reflect.get called on non-object`。
+        // _fieldMap 可能残留已销毁的列，访问前先判断。
         if (colEl?.isDestroyed) return
         let cellTmpls = colEl?.slots?.cell!
         if (!isEmpty(cellTmpls)) {
@@ -1427,7 +1253,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
           if (!content) return
 
           // 结构签名没变就直接复用（见 #ensureCellSlotContent）：虚拟行换绑/数据更新时
-          // 不再把格内组件整体重建，避免入场过渡重播与内部状态丢失。
+          // 格内组件不整体重建，避免入场过渡重播与内部状态丢失。
           this.#ensureCellSlotContent(content, cellTmpls!)
         }
       })
@@ -1443,7 +1269,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       this.scroller.reposition()
     })
 
-    this.headerRowHeight = this.tableHead.clientHeight
+    this.#syncHeaderRowHeight()
 
     if (this.showFooter)
       this.TableConfigPane?.onStat(this)
@@ -1570,10 +1396,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.#treeAnimTimer = setTimeout(() => this.__endTreeAnim(), TREE_ANIM_SNAPSHOT_TTL)
   }
 
-  /**
-   * 重填一行时提交动画：快照里有的行按 `data-row-key` 做 FLIP 位移，
-   * 快照里没有的行（展开新增的子行）淡入下滑。
-   */
+  /** 重填一行时的 FLIP 动画：已有行位移，新增行淡入下滑。 */
   __playTreeRowAnim(row: HTMLElement, rowId: string) {
     const snap = this.#treeAnimSnapshot
     if (!snap) return
@@ -1604,13 +1427,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     a.oncancel = drop
   }
 
-  /**
-   * caret 的图标旋转与缩进过渡，和行 FLIP 同帧启动。
-   *
-   * 时长与曲线复用 `#treeAnimDurationMs/#treeAnimEasing`，动画实例进同一条
-   * `#treeAnims`，滚动取消时一并 `cancel()`。`from*` 是切换前读到的值：
-   * 类与 `data-level` 已经写入，目标值只能从 computed style 现读。
-   */
+  /** caret 图标旋转与缩进过渡，和行 FLIP 同帧启动。 */
   __playCaretAnim(caret: HTMLElement, icon: HTMLElement, fromTransform: string, fromPadding: string) {
     const opts: KeyframeAnimationOptions = {
       duration: this.#treeAnimDurationMs,
@@ -1633,15 +1450,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
   }
 
-  /**
-   * 点击 caret 的入口：先取快照，再交给 `super` 更新展开态。
-   *
-   * 展开态类不在这里就地切换 —— `_fillRow()` 每次填充都会按 `expandedIdMap`
-   * 写回 caret 的 `is-expanded`（见树列分支），而那批填充与 FLIP 同一帧开始。
-   * 抢在这里切会让图标先转完再去等行位移。
-   * 没有动画窗口时（reduced-motion、时长为 0、行池未就绪）走原就地切换，
-   * 保证点击即时响应。
-   */
+  /** 点击 caret：动画窗口内由 _fillRow 写展开态类，否则就地切换。 */
   toggleExpand(node: Element) {
     const rowEl = node.closest('[data-row-index]') as HTMLElement | null
     const row = rowEl ? this.renderList[parseInt(rowEl.dataset.rowIndex!)] : undefined
@@ -1654,16 +1463,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (row) this.emit(TableEvents.ExpandChange, { row, expanded: !!this.expandedIdMap[row[this.nodeKey]] })
   }
 
-  /**
-   * 树展开/折叠这轮的重排入口：跳过 mixin 的 20ms 等待与 `resetVirtualList()`
-   * 的 50ms 防抖，只让出一帧给 `refreshRenderSeed` 触发的模板重建。
-   *
-   * 那两级延迟叠起来是点击到动画起步之间的 ~90ms 空窗 —— 图标已经不再抢跑，
-   * 空窗就整个落在手感上（点击后先卡一下再动）。填充与汇总由
-   * `__resetVirtualListNow() → onListReady() → #applyViewUpdate()` 完成，
-   * 这里不再调 `refreshView()`，省一轮重复的 `@debounced(100)` 全表填充。
-   * 没有动画窗口时（快照为空）仍走默认延迟路径，与不带树的表格一致。
-   */
+  /** 树展开/折叠的重排入口：跳过 20ms/50ms 延迟，仅让出一帧给模板重建。 */
   __scheduleExpandRefresh() {
     if (!this.#treeAnimSnapshot) {
       super.__scheduleExpandRefresh()
@@ -1672,12 +1472,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     setTimeout(() => this.__resetVirtualListNow(), 0)
   }
 
-  /**
-   * 用户滚动时撤除本轮树动画：行池复用不能沿用展开的固定 keyframes 与过渡。
-   * `#treeAnimUrgent` 期间是展开/折叠引起的重排 —— vPillar 高度变化会让
-   * `scroller.y` 被 clamp 或出现亚像素抖动，这次 scrollV 必须放行，否则折叠的
-   * FLIP 会被整轮取消。1px 容差用于过滤 scroller.y 的浮点噪声。
-   */
+  /** 用户滚动时撤销本轮树动画；1px 容差过滤 scroller.y 浮点噪声。 */
   scrollV(scrollTop: number, cbk: (rowEl: HTMLElement, rowIndex: number) => void) {
     const moved = Math.abs(scrollTop - this.__vLastScrollTop) > 1
     if (!this.#treeAnimUrgent && moved &&
@@ -1747,8 +1542,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         let cba = col?.renderRoot?.querySelector('ce-checkbox') as Checkbox
         // cba?.toggleAttribute('checked', this.__selectedList.size === this.renderList.length)
         cba.updateProps({ checked: this.__selectedList.size === this.renderList.length }, true)
-        // cba.toggleCheck(this.__selectedList.size === this.renderList.length)
-        // cba.__checked = this.__selectedList.size === this.renderList.length
 
         this.__onSelectionChange(Array.from(this.__selectedList), e)
       }
@@ -1782,13 +1575,10 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   getColumnWidthCss() {
     let colStyles = ''
     this.allColumns.forEach(c => {
-      // 缺口⑲之二：列的销毁可能**先于**表格本身（快速重建时子组件先销毁），
-      // 此时读 `c.prop` 会打在已失效的代理上（Reflect.get called on non-object）。
-      // 这类迟到渲染（onListReady 的 MutationObserver 防抖、样式重算）必须跳过死列。
+      // 列可能先于表格销毁，跳过已销毁的列。
       if (c.isDestroyed) return
       let co = this._fieldMap.get(c.prop)
       if (co) {
-        // min-width:var(--column-min-width-${kebabCase(c.prop.replaceAll('.', '-'))});
         colStyles += `
         .ce-table-cell[column="${c.prop}"]{
           width:var(--column-width-${kebabCase(c.prop.replaceAll('.', '-'))});
@@ -1856,11 +1646,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   #fvStyleToken = 0
   // clickView 当前展开的单元格（无展开为 null），用于滚轮放行判定
   #fullViewCell: HTMLElement | null = null
-  /**
-   * 应用 clickView 展开态样式（含固定列 clip-path 裁剪）。
-   * 展开本身可能引发纵向滚动条 ⇒ 行宽变窄、固定列边界左移，而 getFullViewStyle 的
-   * clip-path 是按调用瞬间几何算的 ⇒ 下一帧按新几何重算一次（令牌防旧帧覆盖新帧）。
-   */
+  /** 应用 clickView 展开态样式；展开可能改变行宽，下一帧按新几何重算 clip-path。 */
   #applyFullViewStyle(prop: string, rowIndex: number) {
     this.#fvStyleToken++
     const token = this.#fvStyleToken
@@ -1977,63 +1763,51 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     return invisibleColStyles
   }
   //////////////////////////////////// methods
+  /** 按列模型求和；任一可见列宽未知时返回 null，由调用方回落到 DOM 量取。 */
+  #sumColumnWidths(cols?: Record<string, any>[]): number | null {
+    if (!cols || cols.length < 1) return 0
+    const hidden = this.invisibleFields
+    let w = 0
+    for (const meta of cols) {
+      if (!meta || meta.hidden) continue
+      const c = this._fieldMap.get(meta.prop)
+      if (c?.isDestroyed || c?.hidden || hidden?.includes(meta.prop)) continue
+      const cw = Number(c ? (c.renderWidth ?? c.width) : meta.width)
+      if (!(cw > 0)) return null
+      const minW = Number(c ? c.minWidth : meta.minWidth) || 0
+      w += Math.max(cw, minW)
+    }
+    return w
+  }
   /**
-   * 横向滚动内容宽的**测量源**。
-   *
-   * 表头隐藏时（`showHeader=false`）整个表头是 `display:none` 子树，`offsetWidth` 恒为 0
-   * ⇒ `vScrollWidth` 归零 ⇒ 传给 `ce-scroller` 的 `sWidth` 为 0 ⇒ Scroller 回落到
-   * `contentWrapper.scrollWidth`（= 容器宽 —— 行的溢出不会算进祖先的 scrollWidth）
-   * ⇒ 判定"不需要横向滚动"、横向 thumb 宽度恒为 0。
-   *
-   * 表头隐藏时改从**表体已渲染行**的滚动列容器量 —— 列宽几何与表头同源（都是各列
-   * `flex-shrink:0` 的宽度之和）。虚拟列表未建好时取不到行，退化为 0。
+   * 横向滚动内容宽：优先按列模型求和，模型不可用时回落到 DOM 量取。
+   * 表头隐藏时表头 DOM 量不到，从表体已渲染行量取。
    */
   #measureScrollColWidth(): number {
+    const w = this.#sumColumnWidths(this.scrollColumns)
+    if (w != null && w > 0) return w
     if (this.showHeader) return this.tableHeadScroll?.offsetWidth ?? 0
     const el = this.bodyCon?.querySelector<HTMLElement>('.ce-table-row .ce-table-column-scroll')
     return el?.offsetWidth ?? 0
   }
-  /**
-   * 当前横向滚动量。
-   *
-   * 库统一以**表头**为横向滚动的同步源（`tableHead.scrollLeft`）。表头隐藏时它在
-   * `display:none` 子树里，赋值与读取都恒为 0 ⇒ 所有按它换算的行位移归零 ——
-   * 就算放出横向滚动条，拖它内容也纹丝不动。此时改读最近一次滚动量（`__lastXTo`）。
-   */
+  /** 当前横向滚动量；表头隐藏时取最近一次滚动量（__lastXTo）。 */
   get __scrollLeft(): number {
     if (this.showHeader) return this.tableHead?.scrollLeft ?? 0
     return this.__lastXTo > 0 ? this.__lastXTo : 0
   }
-  /**
-   * 固定列的横向**占位宽度**（左侧含 `offsetLeft`，右侧只算宽）。
-   *
-   * 为什么不能只量表头：表头隐藏时（`showHeader=false`，报表预览 / 渲染器就是这么用的）
-   * 整个 `.ce-table-head` 在 `display:none` 子树里，`clientWidth` / `offsetLeft` **恒为 0**
-   * ⇒ `paddingLeft` 归零 ⇒ 每个数据行的滚动容器 `translateX(0)`，滚动列整段压在
-   * 左固定槽（`position:absolute; left:0`）底下。
-   *
-   * 表头量不到时**按列宽求和**（不量表体行）：行内的 `.ce-table-column-fixed.is-left`
-   * 宽度会被**横向合并**撑开，拿来当 padding 更糟。列宽才是"固定区该占多宽"的唯一真值
-   * （`renderWidth` 就是 `--column-width-<prop>` 的来源），隐藏列不占位、与 `display:none` 一致。
-   *
-   * `offsetLeft` **两个分支都要加**：
-   * `offsetLeft` 不只是"固定列自己的位移"，它还包含**行号槽**造成的整体右移 ——
-   * `Editable.#syncRowIndicatorGutter()` 插的 `ce-column[__sn]`（表头）与
-   * `.ce-table-row::before`（表体）都是 `position:absolute; z-index:1`，**不占 flex 空间**，
-   * 而 `editableStyle.scss` 把左固定槽设成 `left: var(--editable-row-indicator-width)` ⇒
-   * 槽宽只能通过 `offsetLeft` 体现。
-   * 表头隐藏时 `offsetLeft` 恒为 0 ⇒ 预览 / 渲染器空转，不受影响。
-   */
+  /** 固定列横向占位宽度（左侧含 offsetLeft，右侧只算宽）；表头隐藏时按列模型求和。 */
   #measureFixedWidth(side: 'left' | 'right'): number {
     const head = side === 'left' ? this.fixedLeftConHead : this.fixedRightConHead
-    // 左侧固定槽的 `offsetLeft` 含行号槽宽度（见上），右侧没有行号槽、不参与
+    // 左侧 offsetLeft 含行号槽宽度；右侧无行号槽
     const off = side === 'left' ? (head?.offsetLeft ?? 0) : 0
-    if (head && head.clientWidth > 0) return head.clientWidth + off
     const list = side === 'left' ? this.fixedLeftColumns : this.fixedRightColumns
+    // 固定列宽同样优先取列模型求和，避免 DOM 量取早于列宽样式落盘（见 #measureScrollColWidth）
+    const modelW = this.#sumColumnWidths(list)
+    if (modelW != null) return Math.round(modelW + off)
+    if (head && head.clientWidth > 0) return head.clientWidth + off
     let w = 0
     for (const c of list || []) {
       if (!c || c.hidden) continue
-      // `__scroller` 占位列没有真实列元素，宽度恒 0（`renderWidth` 未定义）
       w += Number(this._fieldMap.get(c.prop)?.renderWidth ?? c.width) || 0
     }
     return Math.round(w + off)
@@ -2046,20 +1820,13 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.paddingRight = this.#measureFixedWidth('right')
     this.vScrollWidth = Math.floor(this.#measureScrollColWidth()) + this.paddingLeft + this.paddingRight - (this.paddingLeft > 0 || this.paddingRight > 0 ? 1 : 0)
 
-    // let tx = window.getComputedStyle(this.tableHeadScroll).transform.split(',')[4]
     this.__vRowScrollElList && this.__vRowScrollElList.forEach(rowEl => {
       rowEl.style!.transform = `translateX(${this.paddingLeft - this.__scrollLeft}px)`
     })
     this.#invalidateColWindow()
     this.__syncColWindow()
   }
-  /**
-   * 让列窗口的**几何缓存**失效。列宽、固定列、表体宽度变化后必须调用，
-   * 否则窗口会停在旧几何上，新滚到视口里的列拿不到数据。
-   *
-   * `#colWin` 故意保留：几何变了但算出来的窗口可能没变（例如只改了行高），
-   * 留着它就能让 `__syncColWindow()` 直接跳过整轮重填。
-   */
+  /** 列宽、固定列或表体宽度变化后让列窗口几何缓存失效。 */
   #invalidateColWindow() {
     this.#dematerializeAll()
     this.#scrollIdx = null
@@ -2067,16 +1834,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.#colW = null
     this.#colMeasureFailed = false
   }
-  /**
-   * 量一次 `scrollColumns` 的几何：每列相对 `.ce-table-column-scroll` 内容盒的左缘与宽度。
-   *
-   * 容器与格子的 `getBoundingClientRect()` 求差，把容器的
-   * `translateX(paddingLeft - scrollLeft)` 抵消掉，得到与滚动位置无关的静态偏移，
-   * 因此可以在任意滚动位置测量并长期复用（列宽变化时由 `#invalidateColWindow` 作废）。
-   *
-   * 只要有一列没物化出格子就整体放弃（列还没建完 / 首帧）：窗口算错会让整片格子空白，
-   * 退回全列填充是安全的一侧。
-   */
+  /** 测量 scrollColumns 相对滚动容器的左缘与宽度；有列未物化时返回 null。 */
   #measureColX() {
     const con = this.bodyCon?.querySelector<HTMLElement>('.ce-table-row > .ce-table-column-scroll')
     const cols = this.scrollColumns
@@ -2103,12 +1861,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.#colX = xs
     this.#colW = ws
   }
-  /**
-   * 当前视口覆盖的 `scrollColumns` 窗口 `[from, to)`，两侧各留 `COL_WINDOW_PAD`。
-   *
-   * 返回 null 表示不做窗口化、按全列填充：`optimizeRender=false`（打印 / 导出 /
-   * 整表截图需要全部格子）、`__legacyFill` / `__noWindow`（压测）、或几何还量不到。
-   */
+  /** 当前视口覆盖的列窗口 [from, to)；返回 null 表示按全列处理。 */
   #computeColWindow(): [number, number] | null {
     if (!this.optimizeRender || this.__legacyFill || this.__noWindow) return null
     if (!this.#colX) {
@@ -2143,14 +1896,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (this.#colWin === null) this.#colWin = this.#computeColWindow()
     return this.#colWin
   }
-  /**
-   * 给窗口外的格子打/清 `.is-col-offscreen` 标记（`content-visibility: hidden`）。
-   *
-   * 只在窗口变化时整批过一遍（横向滚动一步 ~3000 次 `classList.toggle`，无变化时不产生
-   * 变更记录），纵向回收行时不需要动 —— 标记是按列打的，与行的数据无关。
-   *
-   * `win` 为 null（窗口化关闭）时清掉全部标记。
-   */
+  /** 给窗口外的格子打/清跳过渲染标记；win 为 null 时清空全部。 */
   __applyColOffscreen(win: [number, number] | null) {
     // 物化模式下窗口外的格子根本不在 DOM 里，没有要标记的对象
     if (this.#matOn) return
@@ -2171,17 +1917,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       }
     }
   }
-  /**
-   * 结构虚拟化：只让窗口内的列留在 DOM 里。
-   *
-   * 每行 `.ce-table-column-scroll` 用显式总宽 + `position: relative`，格子绝对定位到
-   * 自己的列偏移 —— 这样摘掉中间几列不会让后面的列往前挤。窗口外的格子挪进
-   * `#cellPark`（离屏保留），窗口平移时按需插回。
-   *
-   * 收益在「行回收要重算整行样式」这一笔：100 列时一行 100 个格子，物化后只剩
-   * 视口内那十几列。有横向合并（`__hasSpan`）时不启用 —— 合并块跨出窗口后锚格与
-   * 被吞格不在同一棵树里，合并宽度和隐藏都算不出来。
-   */
+  /** 结构虚拟化：只保留窗口内列在 DOM，窗口外格子移入 #cellPark；有横向合并时关闭。 */
   __applyMaterialize(win: [number, number] | null, prev?: [number, number] | null) {
     const on = win != null && this.optimizeRender && !this.__noWindow && !this.__noMaterialize && !this.__hasSpan
     if (!on) {
@@ -2225,15 +1961,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       }
     }
   }
-  /**
-   * 写结构虚拟化的几何样式：窗口内每列一条 `left` + `width` 规则，格子只挂 `data-ci`。
-   *
-   * 只写窗口内的列 —— 每条规则都要对每个格子做属性匹配，全列写会变成一百多条规则
-   * 乘以「格数 × 行数」的匹配量。窗口外的格子不在 DOM 里，规则对它们没有意义。
-   *
-   * 不能用内联样式替代 —— 宿主 `cellStyle` 通过 `style.cssText` 整串覆盖格子样式，
-   * 会把定位一起清掉（表现是整行格子叠在容器左缘）。
-   */
+  /** 写结构虚拟化窗口内列的 left/width 样式；不能用内联样式，会被宿主 cellStyle 覆盖。 */
   #writeMatSheet(win: [number, number], left: number[], width: number[]) {
     const root = this.renderRoot
     if (!root) return
@@ -2298,26 +2026,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       con.appendChild(cell)
     })
   }
-  /** 结构虚拟化的内部状态快照（调试 / 探针用） */
-  __debugMat() {
-    return {
-      matOn: this.#matOn,
-      epoch: this.#matEpoch,
-      colX: this.#colX ? this.#colX.slice(0, 6) : null,
-      colW: this.#colW ? this.#colW.slice(0, 3) : null,
-      colCount: this.#colX?.length ?? null,
-      idxSize: this.#scrollIdx?.size ?? null,
-      win: this.#colWin,
-      failed: this.#colMeasureFailed,
-      park: this.#cellPark.size
-    }
-  }
-  /**
-   * 退出结构虚拟化：格子全部插回、内联布局样式清空。
-   *
-   * 必须在 `#scrollIdx` 还有效时调用 —— 插回要按列序排，否则 flex 下整行错位。
-   * 排序优先用格子自带的 `data-ci`，它不受几何作废影响。
-   */
+  /** 退出结构虚拟化：格子全部插回并按列序排列。 */
   #dematerializeAll() {
     if (!this.#matOn) return
     this.#matOn = false
@@ -2347,13 +2056,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.#matStyleEl?.remove()
     this.#matStyleEl = null
   }
-  /**
-   * 横向滚动后同步列窗口。
-   *
-   * 窗口宽度固定（视口 + 两侧缓冲），平移一步只有边缘一截列是新进来的，所以按
-   * 「新增区间」补填，成本与一次滚了多远无关。窗口收缩（回去重填过）时不需要补值，
-   * 只更新离屏标记。只有窗口从无到有（首帧、开关切换）才整窗填一遍。
-   */
+  /** 横向滚动后按新增区间补填列窗口。 */
   __syncColWindow() {
     const win = this.#computeColWindow()
     if (!win) return
@@ -2384,32 +2087,21 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     this.__applyColOffscreen(win)
   }
-  #updateView = false
   __lastHeight = 0
   @debounced(50)
   resetVirtualList() {
     this.__resetVirtualListNow()
   }
-  /**
-   * 同步版的虚拟列表重置。树展开/折叠这轮直接调用它，跳过 50ms 防抖 ——
-   * 防抖窗口叠在 `__scheduleExpandRefresh()` 的延迟上，会让点击到动画起步
-   * 多出近 70ms 的空窗。
-   */
+  /** 同步版虚拟列表重置，跳过 50ms 防抖。 */
   __resetVirtualListNow() {
     let oh = this.tableBody.offsetHeight
-    // 供 `--table-body-height` 使用：`cssVars` 不能直接读 `@query` 的 tableBody
-    // （非信号，会让 cssEffect 生成 `rc.__s.tableBody...` 并在运行期抛错，
-    //  更会连带让整个 cssVars 依赖提取失败）。这里量到了就写进 state。
+    // 供 --table-body-height 使用；cssVars 不能直接读非信号 query。
     if (this.tableBodyHeight !== oh) this.tableBodyHeight = oh
-    // `__lastHeight` 是 `onResize()` 判断"容器高度真的变了"的基线。行池按当前
-    // 高度重建完成时同步它，否则基线停在 0，首次 resize（即使只是宽度变化，
-    // 例如弹窗给 body 补 `padding-right` 收起滚动条）会被判成高度突变而整表重填。
+    // __lastHeight 是 onResize 判断高度变化的基线，行池重建后需同步。
     if (oh > 0) this.__lastHeight = oh
     let newVCachedRows = this.updateV(size(this.renderList), oh, this._isReady ? true : false, true)
 
     //填充行数据
-    this.#updateView = true
-
     if (this.vList) {
       if (newVCachedRows < this.vCachedRows) {
         let validSize = size(this.bodyCon.querySelectorAll('.ce-table-v-wrapper[available]'))
@@ -2444,11 +2136,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   getAllValidCols(...filterProps: string[]) {
     let cols = filter<Column>(this.children, (el => el instanceof Column))
     let allSortedcols: Column[] = []
-    // let maxLevel = 1
     walkTree(cols, (node, p, c, level) => {
       if (node instanceof Column && !some(node.children, c => c instanceof Column)) {
         allSortedcols.push(node)
-        // if (level > maxLevel) maxLevel = level
       }
     })
     return allSortedcols.filter(col => !(col as any).isDestroyed && (filterProps ? !filterProps.includes(col.prop) : true))
@@ -2466,9 +2156,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.#scrollCols = []
 
     let allColsExceptScroll = filter(this.getAllValidCols(), c => c.prop !== SCROLLER_COL_PROP)
-    // `_columnMetaMap` 比 `allColsExceptScroll` 多出的那一项就是 `__scroller` 占位列的元数据；
-    // 该列在 `scrollerWidth <= 0` 时不建（见 initColumns）⇒ 这里不能再固定 `- 1`，
-    // 否则计数永不相等，会反复 `_appendColumn()` 并提前 return（表格永久空置）。
+    // 列数校验需排除 __scroller 占位列（其列数随 scrollerWidth 决定）。
     if (allColsExceptScroll.length != size(this._columnMetaMap) - (this.scrollerWidth > 0 ? 1 : 0)) {
       this._appendColumn()
       return
@@ -2486,7 +2174,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         this.#fxLCols.push(colMeta)
       }
 
-      //footer
       let el = this._columnFootMap.get(col.prop)
       if (this.showFooter && el) {
         if (!some(this.children, c => c instanceof ColumnFoot && c.prop === col.prop)) {
@@ -2514,7 +2201,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.scrollColumns = this.#scrollCols
     this.fixedRightColumns = this.#fxRCols
 
-    //clear edge tag
     if (this.showFooter) {
       this._columnFootMap.get(this.#lastEdgeLeftColProp)?.toggleAttribute(EDGE_COL, false)
       this._columnFootMap.get(this.#lastEdgeScrollColProp)?.toggleAttribute(EDGE_COL, false)
@@ -2570,26 +2256,20 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.allColumns = [...this.#fxLCols, ...this.#scrollCols, ...this.#fxRCols]
 
       ; (this as any).__refreshSpanStyle?.()
-    //default hide
     this.hideColumns(this._hiddenFieldList, cancelEmit)
-    //fit
     if (this.fit) {
       this._fitWidth_$__()
     }
 
-    //css
     if (this.__updatableStyleColumnWidth) {
       this.__updatableStyleColumnWidth.replaceSync(this.getColumnWidthCss())
     } else {
       this.__updatableStyleColumnWidth = this.__insertOwnSheet(this.getColumnWidthCss())
     }
 
-    //cell width
     let cls: typeof this.columnLinkStyle = {}
     this.allColumns.forEach(c => {
-      // 缺口⑲之二：列的销毁可能**先于**表格本身（快速重建时子组件先销毁），
-      // 此时读 `c.prop` 会打在已失效的代理上（Reflect.get called on non-object）。
-      // 这类迟到渲染（onListReady 的 MutationObserver 防抖、样式重算）必须跳过死列。
+      // 列可能先于表格销毁，跳过已销毁的列。
       if (c.isDestroyed) return
       let co = this._fieldMap.get(c.prop)
       if (co) {
@@ -2603,7 +2283,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.onColumnChange && this.onColumnChange()
 
     this.emit(TableEvents.ColumnChange)
-    //update tableBar
     this.__tableBar?._onTableColumnChange()
 
     this.#scheduleUpdateLastColProp()
@@ -2639,6 +2318,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       col.width = w
     })
+    // `_fitWidth` 自身是防抖调用，分配完自适应列宽后必须重新同步滚动宽度/固定槽宽，
+    // 否则 `vScrollWidth` 会停留在 fit 之前的旧值（列宽调整后表头行宽失配）。
+    this._updateScrollWidth()
   }
   //仅由列调用
   _updateColumnStyle(col?: Column) {
@@ -2648,7 +2330,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     // 与 `_updateScrollWidth` 同口径（表头不可见/量不到时按列宽求和，见 `#measureFixedWidth`）
     this.paddingLeft = this.#measureFixedWidth('left')
     this.paddingRight = this.#measureFixedWidth('right')
-    // })
   }
   @debounced(100)
   _updateColumnResize(col?: Column) {
@@ -2661,14 +2342,10 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
 
     if (this.fit) {
-      // this.nextTick(() => {
       this._fitWidth()
-      // })
     }
 
-    // setTimeout(() => {
     this._updateScrollWidth()
-    // }, 0);
     if (this.onColumnResize) this.onColumnResize(col)
   }
   //仅由列调用
@@ -2685,7 +2362,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     if (col && !isEmpty(col.children) && some(col.children, c => c instanceof Column)) return
 
-    //reset columns
     this._fieldMap.clear()
     this._columnFootMap.clear()
     this._columnMetaMap.clear()
@@ -2723,8 +2399,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         this.treeCol = colMeta
       }
       this._columnMetaMap.set(c.prop, colMeta)
-      // 只登记活列：死列一旦进 _fieldMap，就会在各类迟到回调（onListReady 的
-      // MutationObserver 防抖、样式重算）里被读到而崩溃（见缺口⑲之三）。
+      // 只登记活列，避免迟到回调读到已销毁的列。
       if (!c.isDestroyed) this._fieldMap.set(c.prop, c)
       if (this.showFooter) {
         let footEl = find(this.children, (el => el instanceof ColumnFoot && el.prop == c.prop))
@@ -2750,7 +2425,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       if (!this._columnFootMap.get(f.prop)) {
         f.remove()
         this._columnFootMap.delete(f.prop)
-        // f.destroy()
       }
     })
 
@@ -2769,7 +2443,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     // 列集合/列宽变化 ⇒ 列窗口几何与 prop→索引 都可能变
     this.#invalidateColWindow()
     if (!this.vList || this.vList.length < 1) return
-    //last col
     let lastProp = ''
     eachRight(this.scrollColumns, col => {
       if (isVisible(this._fieldMap.get(col.prop)!)) {
@@ -2792,9 +2465,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     const consuming = this.#treeAnimConsume
     this.#treeAnimConsume = false
     this.#treeAnimActive = consuming && this.#treeAnimSnapshot != null
-    //  `vList` 由 `#updateListSize`（见下方的 `.ce-table-v-wrapper[available]` 查询）
-    //    在列表真正就绪**之后**才赋值；而 `__fillCells` 走 `setTimeout(...,0)` + `@debounced`
-    //    调度，**可能抢在那次赋值之前执行**。vList 可能尚未赋值，按空数组处理。
+    // vList 可能在首次填充时尚未赋值，按空数组处理。
     let rowEls = (this.vList ?? []).sort((a, b) => parseFloat(a.style.transform.replace(/translateY\((.*?)\)/, '$1')) - parseFloat(b.style.transform.replace(/translateY\((.*?)\)/, '$1')))
     let rowIndexs = rowEls.map(el => parseInt(el.dataset.rowIndex!))
     const win = this.__currentColWindow()
@@ -2812,17 +2483,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       this.emit(TableEvents.FirstFilled)
     }
   }
-  /**
-   * 填充一行。
-   *
-   * `win` 是列窗口 `[from, to)`（`scrollColumns` 索引）：给了就只写窗口内的格子，
-   * 窗口外的格子保持上一次的值 —— 它们在视口外，用户看不到；等横向滚回来时由
-   * `__syncColWindow()` 统一重填。省掉的是「写 DOM + 跟着重算样式」这两笔按格子数
-   * 线性增长的账，100 列时约占一次滚动步长的大半。
-   *
-   * `ranges` 再收一层：给了就只写这些区间内的列（仍须落在 `win` 内）。横向滚动
-   * 只有边缘一截进入窗口，用它把这轮成本压到「真正新增的列」而不是整个窗口。
-   */
+  /** 填充一行；win 限定写入的列窗口，ranges 再限定新增区间。 */
   _fillRow(row: HTMLElement, rowIndex: number, win?: ColRange | null, ranges?: ColRange[] | null) {
     const rowData = this.renderList[rowIndex]
     let rowId = rowData ? String(rowData[this.rowKey]) : ''
@@ -2831,9 +2492,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         row.toggleAttribute(AVAILABLE_ROW_TAG, false)
       return
     }
-    // 行 DOM 被复用到另一个数据行时，这一轮的列写入属于"换主"而不是状态变化：
-    // 行上留标记，单元格组件据此跳过过渡（见 utils/row-reuse）。标记只在本轮
-    // 填充内有效，微任务即撤，否则后续用户点击会读到残留标记。
+    // 标记本行数据已换主，单元格跳过过渡；微任务后撤销。
     const prevRowKey = row.getAttribute('data-row-key')
     const reused = prevRowKey !== null && prevRowKey !== rowId
     row.toggleAttribute(REUSE_ROW_ATTR, reused)
@@ -2889,9 +2548,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         : contentMap.get(c.prop)
       if (!cellEl || !content) continue
 
-      // 纵向合并块内**非锚行**（含可见的中间行）以锚行的样式为准：宿主按"格"下发样式、
-      // 只写锚格，不回落就会拼成"锚行有色 + 下面几行白色"的条子，看起来根本不像合并。
-      // 宿主若给该行**自己**写了样式（cellStyle 命中），以宿主为准。
+      // 纵向合并块内非锚行沿用锚行样式，宿主对该行显式设置的样式优先。
       const spanTopRow = this.__spanTopRowMap?.[rowIndex + ":" + c.prop]
       let css = this.cellStyle[rowIndex + "_" + c.prop] || this.cellKeyStyle[rowId + "_" + c.prop]
       if (!css && spanTopRow != null) {
@@ -2907,21 +2564,17 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         content.parentElement!.style.cssText = ''
       }
 
-      //selector
       this._renderCellSelector(cellEl, rowIndex, c.prop)
 
-      //span style
       // 无合并时 `__matchSpanStyle` 只是立即返回；`legacy` 下必须真的走一遍清理。
       if (legacy || this.__hasSpan) this.__matchSpanStyle(cellEl, rowIndex, c.prop, legacy)
 
-      //note
       cellEl.toggleAttribute(NOTE_ATTR, false)
       let msg = this.keyNotes[rowId + '_' + c.prop] || this.notes[rowIndex + '_' + c.prop]
       if (msg) {
         cellEl.toggleAttribute(NOTE_ATTR, true)
       }
 
-      //column type
       if (c.type === ColumnType.Index) {
         let trackIndex = this._fieldMap.get(ColumnProp.Index)?.trackIndex
         let textEl = content.firstElementChild as HTMLElement
@@ -2999,7 +2652,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         dataType = this._fieldMap.get(colProp)?.dataType
       }
 
-      //slot cell
       let colEl = this._fieldMap.get(colProp)
       let cellTmpls = colEl?.slots?.cell
       if (!isEmpty(cellTmpls)) {
@@ -3031,9 +2683,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         continue
       }
 
-      // 纵向合并的"可见行"是块内**中间行**（库用"只在中间行渲染内容"模拟垂直居中，
-      // 见 TableExtensionSpan.__getSpanCellStyle 里 mIndex 那段）。块内各行的行数据通常
-      // 只写在左上角格 ⇒ 取值回落到锚行，否则合并块会整块空白。
+      // 纵向合并块内中间行取不到内容时回落到锚行。
       const valueRowIndex = spanTopRow ?? rowIndex
       let val = this._getCellValue(valueRowIndex, c.prop)
       if (!val) return
@@ -3048,7 +2698,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         tagsContentEl.style.display = usersContentEl.style.display = imgsContentEl.style.display = 'none'
       }
 
-      //column datatype
       let dt = dataType === DataType.Tag
       if (isGroupCol && this.grouping ? isGroupRow && dt : dt) {
         let colors = this._tagColorMap.get(colProp)
@@ -3157,7 +2806,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
 
     let tagsContainerEl = content.querySelector('[name="tags"]') as HTMLElement
-    // if (isGroupCol)
     tagsContainerEl.style.display = 'flex'
     if (isGroupRow) {
       tagsContainerEl.style.display = 'none'
@@ -3194,7 +2842,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       tagEl.setAttribute('color', color)
       tagEl.toggleAttribute('empty', isBlank(v))
       tagEl.textContent = v
-      // tagEl.setAttribute('title', v)
     })
   }
   __fillImage(value: any, content: Element, c: Record<string, any>, isGroupRow: boolean, isGroupCol: boolean) {
@@ -3302,7 +2949,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       el.style.display = 'inline-block'
 
       el.classList.toggle('link', c.link)
-      // el.setAttribute('title', v)
       let img = imgs ? imgs[i] : null
       this.nextTick(() => {
         let avatarEl = el.firstElementChild as HTMLElement
@@ -3409,9 +3055,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     let isHtml = false
     let html = this._getValue(rowIndex, prop, v => { isHtml = v })!
 
-    // 0 值留空：必须在 pattern 格式化**之前**判断 —— 格式化后 0 会变成 "0.00"，
-    // 再按数值判断就认不出来了。只对非 HTML（自定义单元格 slot）生效，
-    // 避免把 slot 返回的标记串当成数值。
+    // 0 值留空需在 pattern 格式化前判断。
     if (col.hideZero && !isHtml && isNumeric(html) && Number(html) === 0) {
       html = col.emptyText ?? ''
     } else if (col.pattern) {
@@ -3458,17 +3102,15 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (isEmpty(this.vList)) return;
 
     this.__fillCells()
-    // scrolledV更新
     this.scrolledV = this.scroller.y > 0;
 
-    // 更新汇总
     if (this.showFooter)
       this.TableConfigPane?.onStat(this)
   }
   relayout() {
     if (!this.tableHead) return
 
-    this.headerRowHeight = this.tableHead.clientHeight
+    this.#syncHeaderRowHeight()
     this._updateScrollWidth()
     this.loadingOverlay.relocate()
   }
@@ -3476,7 +3118,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   setData(data: Array<Record<string, any>>) {
     this.__dataInited = true
     this.innerData = data
-    //clear config
     this._clearFilterData()
     this.emit(TableEvents.FilterChange, { filters: {}, cancel() { } })
     this.__onFilterChange()
@@ -3484,7 +3125,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
     this.__onGroupChange([])
 
-    //refresh view
     this.refreshRenderSeed = Math.random()
     this.nextTick(() => {
       this.scroller.calcBounding()
@@ -3495,20 +3135,12 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     return this.innerData
   }
 
-  /**
-   * 取列组件实例（`ce-column`），**包含隐藏列**。
-   * 与 {@link getRenderColumns} 的区别：后者只返回当前可见、且排除滚动占位列的列。
-   */
+  /** 取列组件实例（含隐藏列）；getRenderColumns 只返回可见列。 */
   getColumn(prop: string): Column | undefined {
     return this._fieldMap.get(prop)
   }
 
-  /**
-   * 列的分组路径：`[叶子列, 父分组列, 祖父分组列, ...]`（由内到外）。
-   *
-   * 多级表头这类「列在表头里占第几层」的消费方从这里取，不必自己沿
-   * `parentComponent` 往上走（那还要判 `constructor.name === 'Column'`）。
-   */
+  /** 列的分组路径：[叶子列, 父分组列, ...]（由内到外）。 */
   getColumnPath(prop: string): Column[] {
     const path: Column[] = []
     let node: any = this._fieldMap.get(prop)
@@ -3520,14 +3152,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     return path
   }
 
-  /**
-   * 列的统计信息（表尾统计区）。`null` = 该列未开启统计或还没算过。
-   *
-   * - `label` 表尾显示的文字；
-   * - `metric` 指标键（`sum` / `mean` / `notfilled` / `filled` / `range` …）；
-   * - `fn` 配置里选定的统计函数，有值说明可按指标写公式，无值只能用 `value`；
-   * - `value` 列脚缓存值（自定义统计的结果）。
-   */
+  /** 列统计信息（表尾统计区）；null 表示未开启或尚未计算。 */
   getColumnStats(
     prop: string
   ): { label: string; metric: string; fn: string | null; value: string | number | null } | null {
@@ -3621,7 +3246,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
    * @returns 
    */
   updateColumnCells(prop: string, values: Record<string, any>) {
-    //1. 设置dom
     let colMeta = this.scrollColumns.find(col => col.prop === prop)
     if (!colMeta) {
       colMeta = this.fixedLeftColumns.find(col => col.prop === prop)
@@ -3641,7 +3265,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       if (cell) viewCellMap[rowData[this.rowKey]] = cell
     })
 
-    //仅更新可视区
     each(viewCellMap, (rowEl, key) => {
       rowEl.textContent = values[key] ?? ''
     })
@@ -3756,7 +3379,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     //如果目标列在固定列中，则插入到固定列中
     let i = -1
 
-    //从原位置删除
     if ((i = this.#fxLCols.findIndex(c => c.prop === colProp)) >= 0) {
       this.#fxLCols.splice(i, 1)
     } else if ((i = this.#fxRCols.findIndex(c => c.prop === colProp)) >= 0) {
@@ -3773,7 +3395,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       this.#scrollCols.splice(i + 1, 0, colMeta)
     }
 
-    //移动列dom
     let colEl = this._fieldMap.get(colProp)
     if (!colEl) return;
     let toColEl = this._fieldMap.get(toProp)
@@ -3893,7 +3514,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.__tableBar?._onSelectionChange(selection)
   }
   __onSortChange(orders: { prop: string; sort: string; }[]) {
-    //update column
     this._fieldMap.forEach(c => {
       if (c.sortable) {
         c._onSortChange(orders)

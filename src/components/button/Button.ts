@@ -55,7 +55,6 @@ export class Button extends AriaElem implements IActivatable {
   @prop stacked = false
   @prop({ type: String }) value: string
 
-  //override 属性
   appearance = 'flat'
   hoverable = true
   rounded = true

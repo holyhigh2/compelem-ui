@@ -187,7 +187,7 @@ export class Input extends BaseInput {
   /**
    * 把 `__innerValue` 写回原生控件（property，不是 attribute）。
    *
-   * 用户键入过的控件带 dirty 标记，attribute 不再生效 —— 只改 state 时屏幕会停在旧文本
+   * 用户键入过的控件带 dirty 标记，attribute 不生效 —— 只改 state 时屏幕会停在旧文本
    * （数字框失焦夹取、外部赋 `value`、清空都受影响）。
    *
    * 只在值真的不同时赋值：相同赋值会把光标顶到末尾 —— 用户打字时（输入只 emit、

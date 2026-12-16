@@ -21,8 +21,8 @@ import style from "./style.scss?tmpl";
  * 因此与 Overlay/Dialog 统一为非模态 `div[popover=manual]`：
  *  - 通过 `layerHost` 的 activate/deactivate 进出 top-layer，不产生 document-blocked；
  *  - open/close/判活/ESC 全部走同一个层栈，接口与 overlay 家族一致；
- *  - 模态感改由 `::backdrop` + `role=dialog` + `aria-modal` + 焦点归还表达，
- *    不再由浏览器按标签强制切分可交互区域；
+ *  - 模态感由 `::backdrop` + `role=dialog` + `aria-modal` + 焦点归还表达，
+ *    不依赖浏览器按标签切分可交互区域；
  *  - 不支持 Popover API 的浏览器降级为 `.ce-drawer-open` + 宿主 z-index。
  *
  * @attrs
@@ -131,7 +131,7 @@ export class Drawer extends CompElem {
   }
   //////////////////////////////////// lifecycles
   /**
-   * 头部 / 主体 / 页脚三段由 Drawer 自己渲染，**不再包一层 ce-panel**。
+   * 头部 / 主体 / 页脚三段由 Drawer 自己渲染，**不包 ce-panel**。
    *
    * 原因：`ce-panel` 只有默认槽与 `title` 槽，`<div slot="header">` 无从投影
    * ⇒ 标题与关闭 X **从不渲染**（实测 X 的 rect 为 0×0）；且 light-DOM 的
@@ -217,7 +217,7 @@ export class Drawer extends CompElem {
    *
    * 必须幂等：`visible` 是声明式入口（watch → open）、`mounted()` 又会按
    * 初始 `visible` 再 open 一次 —— 两条路都走是**正常用法**。
-   * 现在不再有 `showModal()` / `showPopover()` 两套抛错分支，统一由
+   * 不区分 `showModal()` / `showPopover()` 两套分支，统一由
    * `activateLayer()` 幂等处理。
    */
   open() {
@@ -233,7 +233,7 @@ export class Drawer extends CompElem {
     captureFocus(el);
     const inTopLayer = activateLayer(el);
     if (!inTopLayer) el.classList.add("ce-drawer-open");
-    // 非模态浮层不再由浏览器推断 aria-modal，组件按 backdrop 明确声明
+    // 非模态浮层的 aria-modal 由组件按 backdrop 明确声明，不交给浏览器推断
     el.setAttribute("aria-modal", this.backdrop === "none" ? "false" : "true");
     pushLayer(el, { onEsc: this.#onEsc, onOutsideClick: this.#onOutsideClick });
     if (this.#timer) {
@@ -294,8 +294,8 @@ export class Drawer extends CompElem {
         rs.style.height = 'auto';
       }
     } else {
-      // closed 改由 close() 的 scheduleSettle 收尾后发出（见 close 注释），
-      // 此处 transitionend 可能早于真正隐藏，不再发事件，只同步厚度。
+      // transitionend 可能早于真正隐藏：这里只同步厚度，closed 由 close() 的
+      // scheduleSettle 收尾后发出（见 close 注释）。
       this.#syncThickness();
     }
   }

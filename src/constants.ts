@@ -43,7 +43,8 @@ export enum FilterType {
     Number = 'number',
     Text = 'text',
     Tag = 'tag',
-    User = 'user'
+    User = 'user',
+    Value = 'value'
 }
 
 export enum Direction {
@@ -230,6 +231,14 @@ export const FilterFunctionMap: Record<string, RowFilterFn> = {
         return row[prop] === v
     }),
     text: (row: Record<string, any>, prop: string, value: string | Record<string, any> | string[]) => test(row[prop], value + '', 'i'),
+    value: (row: Record<string, any>, prop: string, target: string | Record<string, any> | string[] | null) => {
+        const data = row[prop]
+        if (isArray(target)) return some(target, v => data === v || (isArray(data) && includes(data, v)))
+        if (data === target) return true
+        if (data == null && target == null) return true
+        if (isArray(data) && target != null) return includes(data, target)
+        return false
+    },
     number: (row: Record<string, any>, prop: string, value: string | Record<string, any> | string[]) => {
         let v = parseFloat(row[prop]) || 0
         let rs = true

@@ -1,5 +1,5 @@
 import { isString, size } from "myfx";
-import { BlankRow, CheckSquareSolid, ClearContent, CopySelect, CopySelectFill, DeleteRow, ExpandDiagonal, FillColor, Paste, Select, SelectAllDuo } from "../../../icons/icons";
+import { BlankRow, CheckSquareSolid, ClearContent, CopySelect, CopySelectFill, DeleteRow, ExpandDiagonal, FillColor, FilterListLight, Paste, Select, SelectAllDuo } from "../../../icons/icons";
 import { Editable } from "./Editable";
 import { Table } from "./Table";
 import { ColumnProp } from "./types";
@@ -83,15 +83,14 @@ export function getContextMenuItems(table: Table) {
         if (sCol?.colorable) {
             list.push({ id: "fillColorByCol", text: t('table.menu.fillColumn'), iconSvg: FillColor })
         }
-        // if (sCol?.filterable)
-        //     list.push({ id: "filterByCellValue", text: "按单元格值筛选", iconSvg: "c-svg-filter-list-light" })
+        if (sCol?.filterable)
+            list.push({ id: "filterByCellValue", text: t('table.menu.filterByCellValue'), iconSvg: FilterListLight })
     }
     // 「复制单元格」组前的分隔符：同样只在前面确实有内容、且末项不是分隔符时补。
     // 没有 selection/index 列、也不 colorable 时（报表画布就是这种）list 为空，
     // 无条件 push(null) 会让菜单第一项变成分割线 —— 即“最顶部分割线上方一片空白”。
     if (size(list) > 0 && list[list.length - 1] !== null) list.push(null)
     list.push(...[
-        // null,
         { id: "copyCells", text: t('table.menu.copyCells'), iconSvg: CopySelect, hotKey: ["ctrl", "c"] },
         { id: "copyCellsAndHeader", text: t('table.menu.copyCellsAndHeader'), iconSvg: CopySelectFill, },
         null,

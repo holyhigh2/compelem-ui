@@ -205,13 +205,11 @@ export class ContextMenu extends CompElem {
     const list = this.#menuEl()
     // 未渲染（还没 renderRoot / 还没 upgrade）时不做任何事。
     if (!list) return
-    //渲染菜单
     if (!this.#init) {
       list.setItems(this.itemList as any);
       this.#init = true;
     }
 
-    //显示菜单
     const { clientX, clientY } = e;
 
     let ml = 0, mt = 0;

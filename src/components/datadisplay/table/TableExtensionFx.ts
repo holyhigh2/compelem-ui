@@ -39,7 +39,6 @@ export function TableExtensionFx<T extends Constructor<any>>(spuerClass: T) {
             return this.__getCellData(arg, cellChar, fxStr)
           }
         })
-        //bind fx
         mappedArgs.unshift(sum)
 
         let v = fn.call(this, ...mappedArgs)

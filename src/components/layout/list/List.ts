@@ -1,5 +1,5 @@
 import { classes, computed, csscope, Csscope, debounced, emits, h, ifElse, prop, query, state, styles, tag, Template, watch } from "compelem";
-import { debounce, each, find, isArray, isDefined, isFunction, isNil, isString, size, some } from "myfx";
+import { debounce, each, find, isArray, isDefined, isFunction, isString, size, some } from "myfx";
 import { AppearanceElem, AppearanceType } from "../../../base/Appearance";
 
 import { ListItem } from "./ListItem";
@@ -97,9 +97,6 @@ export class List extends AppearanceElem {
   /////////////////////////////////// watches
   @watch('select', { immediate: true })
   watchSelect(nv: any, ov: any) {
-    if (isNil(nv)) {
-      return
-    }
     if (size(nv) < 1 && this.selection.size > 0) {
       each(this.children, c => {
         if (c instanceof ListItem) {
@@ -342,7 +339,12 @@ export class List extends AppearanceElem {
           firstItem.toggleAttribute('active', true)
       }
     } else {
-      //todo
+      each(this.children, c => {
+        if (c instanceof ListItem) {
+          c.toggleAttribute('active', false)
+        }
+      })
+      this.selection.clear()
     }
   }
   _removeSelect(item: ListItem) {

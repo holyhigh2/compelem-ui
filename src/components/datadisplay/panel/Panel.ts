@@ -9,7 +9,6 @@ import style from "./style.scss?tmpl";
  *  title {string} 标题信息
  *  value {string|number} 面板唯一标识，用于PanelGroup控制
  *  collapsible {boolean} 是否可折叠，默认false
- *  bodyStyle {string|object} 面板body样式
  *  defaultExpanded {boolean} 是否默认展开，collapsible为false时无效。默认true
  *  bordered {boolean} 是否边框，默认false
  *  closable {boolean} 是否显示关闭按钮，默认false
@@ -38,7 +37,6 @@ export class Panel extends AppearanceElem {
   @prop({ type: [String, Number] }) value: string | number = '';
   @prop collapsible = false;
   @prop defaultExpanded = true;
-  @prop({ type: [String, Object] }) bodyStyle = '';
   @prop flush = false
   @prop closable = false
 

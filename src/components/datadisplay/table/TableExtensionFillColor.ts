@@ -19,7 +19,6 @@ export function TableExtensionFillColor<T extends Constructor<any>>(spuerClass: 
     setFillColor(fillColorConditions: Array<FillColorCondition>) {
       if (this.fillColorConditions !== fillColorConditions)
         this.fillColorConditions = fillColorConditions
-      //update view
       this.nextTick(() => {
         // 必须先求值再 replaceSync：`this.__updatableFillColor?.replaceSync(this.__getFillColorStyle())`
         // 在 __updatableFillColor 为空时会**短路参数求值**，而 __getFillColorStyle()
@@ -120,8 +119,7 @@ export function TableExtensionFillColor<T extends Constructor<any>>(spuerClass: 
     }
     __matchFillColor(rowEl: HTMLElement, rowData: Record<string, any>) {
       // ① 先整体清空上一轮的着色痕迹（行 + 单元格都要清，且类名必须与下方添加的
-      //    `fill-color` 一致；旧代码清理用的 `.ce-table-fill-color` 与添加的类名不符，
-      //    单元格颜色永远清不掉）。
+      // `fill-color` 一致，否则单元格颜色永远清不掉）。
       rowEl.removeAttribute('fcid')
       rowEl.classList.remove('fill-color')
       each(rowEl.querySelectorAll('.ce-table-cell[fcid], .ce-table-cell.fill-color'), el => {
@@ -138,7 +136,6 @@ export function TableExtensionFillColor<T extends Constructor<any>>(spuerClass: 
           rowEl.setAttribute('fcid', condi.id)
           rowEl.classList.add('fill-color')
         } else {
-          //cell
           let cellEl = rowEl.querySelector('.ce-table-cell[column="' + condi.prop + '"]')
           cellEl?.classList.add('fill-color')
           cellEl?.setAttribute('fcid', condi.id)

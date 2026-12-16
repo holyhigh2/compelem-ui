@@ -251,7 +251,6 @@ export class CardGridBar extends BarActions {
         </ce-overlay>
     `
   }
-  // 父类回调
   onSetSort(prop: string, sort: string | null) {
     this.cardGridRef._setSort(prop, sort)
   }

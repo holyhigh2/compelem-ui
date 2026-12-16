@@ -474,11 +474,9 @@ export class CardGrid extends FieldContainer(CompElem) {
           }
         }
       })
-      //data-card
       if (has(rowData, CARD_TAG)) {
         card.setAttribute(CARD_TAG, rowData[CARD_TAG])
       }
-      //progress
       if (has(rowData, PROG_TAG_COLOR) || has(rowData, PROG_TAG_VALUE)) {
         let progressLinear = card.querySelector('ce-progress-linear')
         if (rowData[PROG_TAG_VALUE]) {

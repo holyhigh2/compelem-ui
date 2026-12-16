@@ -1,4 +1,4 @@
-import { CompElem, csscope, Csscope, h, prop, query, state, tag, Template, watch } from "compelem";
+import { CompElem, csscope, Csscope, h, prop, query, tag, Template, watch } from "compelem";
 import { isArray, isEmpty, isString, join, parseJSON, toArray } from "myfx";
 import { IColorable } from "../../../interfaces/IColorable";
 import { ColorHelper } from "../../../utils/color";
@@ -22,7 +22,6 @@ export class Highlight extends CompElem implements IColorable {
   @prop({ type: String }) color: string = 'marktext';
   @prop bgColor: string = 'mark';
   @prop({ type: [String, Array] }) keyword: string | Array<string> = '';
-  @state highlighted = ''
 
   @query('slot')
   slotDefault: HTMLSlotElement

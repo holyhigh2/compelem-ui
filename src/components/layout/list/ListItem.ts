@@ -51,8 +51,7 @@ const TWO_LINE_SPACING: Record<string, [string, string]> = {
  *  target {string} 跳转方式，默认 `_blank`（新窗口打开）
  *  value {string} 当ce-list开启selectable后，列表项选中时的值
  *  link {boolean} 是否连接，会开启悬浮效果，默认false
- *  hoverable {boolean} 悬浮底色开关。`value` / `link` / `href` 任一存在时**自动开启**
- *        （此前只有显式写 `hoverable` 才有底色，`link` 文档承诺的悬浮态并未落地）；
+ *  hoverable {boolean} 悬浮底色开关。`value` / `link` / `href` 任一存在时**自动开启**；
  *        作者显式写过的属性优先，`hoverable="false"` 可关掉。
  *  collapsed {boolean} 是否折叠，折叠后仅显示列表项图标且鼠标悬浮后会显示title，默认false
  *  disabled {boolean} 是否禁用，禁用后不可点击，默认false

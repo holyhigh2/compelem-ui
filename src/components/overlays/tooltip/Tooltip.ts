@@ -1,6 +1,6 @@
 import { classes, CompElem, createRef, csscope, Csscope, h, prop, state, tag, Template, watch } from "compelem";
 import { scheduleSettle } from "../../../utils/transition";
-import { closest, isBlank, isEmpty, isUndefined } from "myfx";
+import { closest, isBlank, isEmpty } from "myfx";
 import { IPlacement } from "../../../interfaces/IPlacement";
 import { beginDrag, type DragSessionHandle } from "../../../utils/dragSession";
 import { Dialog } from "../dialog/Dialog";
@@ -127,7 +127,7 @@ export class Tooltip extends CompElem implements IPlacement {
   /** 目标被卸载的时刻（0 = 在文档里）；用于宽限期内复活 / 超时后彻底销毁 */
   __detachedAt = 0;
   /**
-   * 实例已被 `__dispose()` 销毁，不再可用。
+   * 实例已被 `__dispose()` 销毁后不可用。
    *
    * 指令（`directives/tooltip`）用 `WeakMap(目标节点 → 实例)` 缓存，且**更新分支
    * 永不重建实例** ⇒ 若实例销毁了而 WeakMap 条目还在，该目标节点就**永久失去**
@@ -248,7 +248,6 @@ export class Tooltip extends CompElem implements IPlacement {
     }
   }
   updateContent(content: string) {
-    // this.content = content
     this.setAttribute('content', content)
   }
   updateAlwasy(alwaysShow: boolean) {
@@ -356,7 +355,6 @@ export class Tooltip extends CompElem implements IPlacement {
     let dx = a.x - originX,
       dy = a.y - originY;
     switch (this.adjustedDirection || this.direction) {
-      //top
       case 'top':
         dy = dy - height - GAP * 2;
         if (!this.adjustedDirection && dy < 0) {
@@ -371,7 +369,6 @@ export class Tooltip extends CompElem implements IPlacement {
           dx += w / 2 - width / 2;
         }
         break;
-      //bottom
       case 'bottom':
         dy = dy + h + GAP * 2;
         if (!this.adjustedDirection && dy + height > boundH) {
@@ -386,7 +383,6 @@ export class Tooltip extends CompElem implements IPlacement {
           dx += w / 2 - width / 2;
         }
         break;
-      //left
       case 'left':
         dx = dx - width - GAP;
         if (!this.adjustedDirection && dx < 0) {
@@ -401,7 +397,6 @@ export class Tooltip extends CompElem implements IPlacement {
           dy += h / 2 - height / 2;
         }
         break;
-      //right
       case "right":
       default:
         dx += w + GAP;

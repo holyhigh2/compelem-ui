@@ -1,5 +1,5 @@
 import { bind, computed, createRef, csscope, Csscope, emits, h, ifTrue, model, prop, query, show, state, tag, Template, watch } from "compelem";
-import { addTime, compareDate, formatDate, isBlank, isEmpty, merge, padZ, range } from "myfx";
+import { addTime, compareDate, formatDate, isBlank, isEmpty, merge } from "myfx";
 
 import appearanceStyle from "../../../base/appearance.scss?tmpl";
 import { ControlBox } from "../../../base/ControlBox";
@@ -80,7 +80,6 @@ export class InputDate extends ControlBox implements IInputRange {
   @prop({ type: String }) max: string;
   @prop inside = true;
   @prop pattern = 'yyyy/MM/dd'
-  @prop triggerMode = 'click'
   @prop noIcon = false
   @prop hideSeconds = false;
 
@@ -92,9 +91,6 @@ export class InputDate extends ControlBox implements IInputRange {
   @state firstPopup = false
   @state selectedDate = ''
   @state selectedTime = ''
-
-  minList = range(60).map(v => padZ(v, 2));
-  hourList = range(24).map(v => padZ(v, 2));
 
   datePane = createRef<HTMLElement>()
   @query('.ce-input-date-panel') datePanel: Overlay
@@ -275,8 +271,6 @@ export class InputDate extends ControlBox implements IInputRange {
         this.selectedDate = pair[0]
         if (this.type === DateInputType.DateTime) {
           pair = pair[1].split(':')
-          // this.selectedHour = pair[0]
-          // this.selectedMin = pair[1]
         }
       }
     })

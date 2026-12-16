@@ -230,20 +230,6 @@ export class Img extends AppearanceElem {
     this.emit('load', { img: e.target }, e)
   }
 
-  private onContainerClick(e: Event): void {
-    // 默认插槽里可能有交互元素（按钮/链接），点它们不触发预览
-    const target = e.target as HTMLElement;
-    if (target.closest('.ce-img-content, .ce-img-placeholder')) return;
-    this.openPreview(e);
-  }
-
-  private onContainerKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      this.openPreview(e);
-    }
-  }
-
   openPreview(e?: Event): void {
     if (!this.previewable || this.previewing) return;
     this.collectGroup();

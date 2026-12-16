@@ -142,7 +142,7 @@ export class InputTag extends BaseInput {
     let maxNum = parseInt(this.max + "")
     this.inputEl.toggleAttribute('readonly', maxNum > 0 && size(this.__innerValue) >= maxNum)
   }
-  onKeyup({ selectionText, event, value }: Record<string, any>) {
+  onKeyup({ event, value }: Record<string, any>) {
     if (this.disabled || this.readonly) return
     if (event.key === this.trigger && this.trigger === InputTag.TriggerType.Enter ||
       event.key === " " && this.trigger === InputTag.TriggerType.Space ||

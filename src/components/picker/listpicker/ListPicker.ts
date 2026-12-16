@@ -66,8 +66,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   //单项列表/分组列表数据
   @prop({ type: [Array, Object] }) data: Record<string, any>[] | Record<string, Record<string, any>[]> = [];
   // 空值 = 不往 ce-list-item 写内联 --active-color，回落组件默认的主色。
-  // 历史上硬编码 '#2196f3'（Material 蓝）不在调色板内，且 ColorHelper 以
-  // !important 写内联，外部 CSS 无法覆盖，故废除。
   activeColor = ''
 
   //已选中标签
@@ -88,7 +86,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   @query('ce-input')
   inputEl: Input
 
-  //virtualized
   @state vScrollHeight = 0
   @state vCachedRows = 0
   @state sHeight = 0
@@ -157,7 +154,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     let h = this.rowHeight * size(rs)
     if (h > this.maxHeight) h = this.maxHeight
     if (h < 3 * this.rowHeight) h = 3 * this.rowHeight
-    // this.renderRoot.style.height = h + 'px'
     this.nextTick(() => {
       if (this.vPillar)
         this.updateV(size(rs), this.__viewportH())
@@ -198,12 +194,15 @@ export class ListPicker extends Virtualized(AppearanceElem) {
         this.updateV(size(this.filteredData), this.__viewportH())
       })
   }
-  @watch('value')
-  watchV(nv: any) {
-    this.selectedValue = nv ?? (this.multiple ? [] : '')
-  }
   @watch(['value', 'selectedValue'])
-  watchValue(nv: any, ov: any) {
+  watchValue(nv: any, ov: any, sourceName?: string) {
+    if (sourceName === 'value') {
+      const next = nv ?? (this.multiple ? [] : '')
+      if (!isEqual(next, this.selectedValue)) {
+        this.selectedValue = next
+        return
+      }
+    }
     if (!isObject(nv) && nv === ov) return;
     if (isArray(nv) && isEqual(nv, ov)) {
       return
@@ -228,7 +227,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     let label = this.multiple ? this.selectLabelAry : this.selectLabelAry[0];
     let data = isArray(this.renderData) ? this.renderData : concat(...values(this.groupData));
     let value = this.multiple ? map(this.selectLabelAry, l => find(data, { label: l }).value) : get(find(data, { label: this.selectLabelAry[0] }), 'value', '');
-    // if (!isEqual(nv, ov))
     this.emit('change', { label, value })
   }
   //////////////////////////////////// lifecycles
@@ -354,7 +352,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   }
   @debounced(50)
   __fillCells(rows: HTMLElement[], rowIndexs: number[]) {
-    //填充行数据
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r]
       const rowIndex = rowIndexs[r]
@@ -363,20 +360,15 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   }
   _fillRow(rowEl: HTMLElement, rowIndex: number) {
     const labelEl = rowEl.querySelector('.ce-list-picker-label')!
-    // const checkEl = rowEl.querySelector('.ce-list-picker-check-icon')!
     const rowData = values<Option>(this.filteredData)[rowIndex]
 
-    // let checkElChild = checkEl.firstElementChild as HTMLElement
     if (this.multiple) {
       let show = (rowData ? this.selectLabelAry.includes(rowData.label) : false)
-      // checkElChild.setAttribute('checked', show + '')
       rowEl.toggleAttribute('active', show)
       // 虚拟化行填充时才可靠得知 rowData.value（watchSelect 首次触发时行的 value 尚未填充，
       // ce-list._resetSelectItem 数组分支匹配不到任何行），此处随行填充把预选项同步进
       // selection 集合，否则首次点击新项时 _toggleSelect 从空集开始计算，预选值全部丢失
       if (show && rowData && this.listEl) this.listEl.selection.add(rowData.value)
-      // let checkbox = rowEl.querySelector('.ce-list-picker-checkbox') as Checkbox
-      // checkbox.toggleCheck(show)
     } else {
       let show = !!rowData && this.selectLabelAry.includes(rowData.label)
       rowEl.toggleAttribute('active', show)
@@ -385,7 +377,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     if (rowData) {
       rowEl.toggleAttribute(AVAILABLE_ROW_TAG, true)
       rowEl.setAttribute('value', rowData.value)
-      // ; (rowEl as any).updateProps({value:rowData.value})
 
       rowEl.setAttribute('tooltip', rowData.tooltip ?? '')
 
@@ -397,12 +388,10 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       }
       labelEl.textContent = rowData.label
 
-      // if ((rowEl as CompElem).renderRoot)
       //   (rowEl as CompElem).renderRoot!.title = rowData.label
     } else {
       rowEl.toggleAttribute(AVAILABLE_ROW_TAG, false)
       labelEl.textContent = ''
-      // if ((rowEl as CompElem).renderRoot)
       //   (rowEl as CompElem).renderRoot!.title = ''
     }
   }
@@ -448,7 +437,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     this.__formatter = formatter
   }
   onFilterClick(e: Event) {
-    // e.stopPropagation();
   }
   onFilterEnter(e: Event) {
     let t = e.target as Input
@@ -527,7 +515,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   }
   refreshView() {
     if (isEmpty(this.vList)) return;
-    //1. 滚动到指定位置
     this.scrollV(this.scroller.y, (rowEl, rowIndex) => {
       if (rowIndex < 0 || rowIndex >= size(this.filteredData)) return;
       rowEl.firstElementChild?.setAttribute('data-row-index', rowIndex + '')
@@ -541,12 +528,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
       let rowIndex = parseInt(row.dataset.rowIndex!)
       this._fillRow(row, rowIndex)
     })
-  }
-  onBlur(e: Event) {
-    let t = e.target;
-  }
-  __getFilteredData(data: any[], filterValue: string) {
-    return filter(data, item => test(item.label, filterValue, 'i'))
   }
   __updateDataList(slotEl: HTMLSlotElement) {
     let els = this.slots.default as HTMLElement[]//slotEl.assignedElements({ flatten: true })

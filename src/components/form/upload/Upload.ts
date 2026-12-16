@@ -372,7 +372,6 @@ export class Upload extends ControlBox {
     const rules = this.acceptRules();
     if (isEmpty(rules)) return true;
     const name = file.name.toLowerCase();
-    const extension = name.includes('.') ? `.${name.split('.').pop()}` : '';
     const mime = (file.type || '').toLowerCase();
     return rules.some(rule => {
       if (rule.startsWith('.')) return name.endsWith(rule);

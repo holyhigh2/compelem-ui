@@ -1,5 +1,5 @@
 import { classes, css, csscope, Csscope, debounced, emits, h, model, prop, query, show, state, tag, Template, watch } from "compelem";
-import { formatTime, isArray, isBlank, isNil, parseTime, trim } from "myfx";
+import { formatTime, isArray, isBlank, isNil, parseTime } from "myfx";
 
 import { formStyleSheet } from "../styleSheets";
 import { RangeInput } from "./RangeInput";

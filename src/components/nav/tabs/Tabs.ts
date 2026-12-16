@@ -51,10 +51,8 @@ export class Tabs extends AppearanceElem implements ICloseable {
   @prop reversed = false
   @prop space = AppearanceSpace.Default
 
-  @state tagLabels: any[] = []
   @state showSlide = false
 
-  // tabMap: Record<string, Tab> = {}
   @query('.ce-tabs-nav') navCon: HTMLElement
   @query('.ce-nav') nav: HTMLElement
   @query('.ce-nav-items') itemsEl: HTMLElement

@@ -52,7 +52,7 @@ function dateKey(date: Date): string {
  *  show-adjacent {boolean} 是否显示相邻月份日期，默认true
  *  events {array} 日程事件，按开始/结束日期跨日连续显示
  *  max-events {number} 每个日期最多占用的行数（含 +N 入口），默认3
- *  scrollable {boolean} 事件区改为格内滚动，不折叠 +N，默认false
+ *  scrollable {boolean} 事件区在格内滚动，不折叠 +N，默认false
  *  点击头部年月可打开年月面板快速跳转（复用 ce-year-month-panel）
  * @cssvars
  *  --ce-calendar-cell-height 日期格高度，默认7rem
@@ -407,7 +407,7 @@ export class Calendar extends AppearanceElem {
   }
 
   onOpenYMPane(event: any) {
-    // 面板打开时再点同一按钮：mousedown 已被 close-on-click 收起，这次点击是「收起」，不再重开
+    // 面板刚被 close-on-click 收起时（200ms 内）的再次点击只收起，不重开
     if (Date.now() - this.__ymClosedAt < 200) {
       this.__ymClosedAt = 0
       return
