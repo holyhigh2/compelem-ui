@@ -1,6 +1,6 @@
 import { classes, csscope, Csscope, h, ifTrue, prop, state, tag, Template } from "compelem";
 import { closest, isBlank, isEmpty } from "myfx";
-import { AppearanceElem, AppearanceSpace } from "../../../base/Appearance";
+import { AppearanceElem, AppearanceDensity } from "../../../base/Appearance";
 
 import { ChevronDown } from "../../../icons/icons";
 import { List } from "./List";
@@ -35,7 +35,7 @@ export class ListGroup extends AppearanceElem {
   //////////////////////////////////// lifecycles
   constructor() {
     super()
-    this.space = AppearanceSpace.Loose
+    this.density = AppearanceDensity.Loose
   }
   mounted(): void {
     this.parentList = closest(this, n => n instanceof List, 'parentComponent')!

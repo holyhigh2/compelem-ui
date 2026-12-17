@@ -1,11 +1,18 @@
 @use "../../../css/functions" as fn;
-@use "../../../css/mixins";
 @use "../../../css/utils";
 
 :host {
-  color: var(--ce-color-text-desc);
+  // 列表分组标题 = 已有「分组标签」语义角色：与选择器组头、菜单 section、
+  // Portal 分组标题同源（overline 三件套 + text-group 主题翻转色），不再与
+  // list-item 副标题同规格。可按场景用下方变量升级（如卡片标题用 label 档）。
+  color: var(--ce-list-header-color, var(--ce-color-text-group));
   display: block;
-  @include mixins.text-sm;
+  // 同 ListItem：标题默认从起始边排列，不被外部容器 text-align 影响
+  text-align: start;
+  font-size: var(--ce-list-header-font-size, var(--ce-text-overline-size));
+  font-weight: var(--ce-list-header-font-weight, var(--ce-text-overline-weight));
+  line-height: var(--ce-list-header-line-height, var(--ce-text-overline-leading));
+  letter-spacing: var(--ce-list-header-letter-spacing, var(--ce-text-overline-tracking));
 }
 
 .ce-list-header {
@@ -17,17 +24,17 @@
   color: inherit;
   font-size: inherit;
 
-  &[space="loose"] {
+  &[density="loose"] {
     padding-top: var(--ce-spacing-md);
     padding-bottom: var(--ce-spacing-md);
     min-height: calc(var(--list-item-height) + var(--ce-space-2));
   }
-  &[space="default"] {
+  &[density="default"] {
     padding-top: var(--ce-spacing-sm);
     padding-bottom: var(--ce-spacing-sm);
     min-height: var(--list-item-height);
   }
-  &[space="compact"] {
+  &[density="compact"] {
     min-height: calc(var(--list-item-height) - var(--ce-space-2));
   }
 }

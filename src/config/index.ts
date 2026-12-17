@@ -12,6 +12,8 @@ export interface ConfigContext {
   locale?: string
   /** 默认控件尺寸 xs/sm/md/lg/xl */
   size?: string
+  /** 默认密度档位 compact/default/loose（未显式设置 density 的组件继承） */
+  density?: string
   /** 默认禁用状态 */
   disabled?: boolean
   /** 主题标识，写入宿主 data-theme 供 CSS 选择 */

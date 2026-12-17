@@ -67,7 +67,7 @@ export class ButtonGroup extends AppearanceElem {
    */
   @watch([
     'divided', 'multiple', 'togglable', 'required', 'shift', 'stacked', 'value',
-    'appearance', 'size', 'color', 'activeColor', 'space',
+    'appearance', 'size', 'color', 'activeColor', 'density',
     'shadow', 'shadow2', 'border', 'border2',
     'round', 'round2', 'shadowed', 'bordered', 'rounded', 'hoverable',
   ])

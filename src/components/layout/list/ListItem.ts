@@ -1,6 +1,6 @@
 import { classes, csscope, Csscope, h, html, ifTrue, prop, tag, watch, Template } from "compelem";
 import { closest, isBlank, isEmpty, isString } from "myfx";
-import { APPEARANCE_LAYER, AppearanceElem, AppearanceSpace } from "../../../base/Appearance";
+import { APPEARANCE_LAYER, AppearanceElem, AppearanceDensity } from "../../../base/Appearance";
 
 import { ripples } from "../../../directives/ripples/Ripples";
 import { tooltip } from "../../../directives/tooltip/Tooltip";
@@ -10,13 +10,13 @@ import style from "./style-item.scss?tmpl";
 import { FADE_CSS } from "../../../css/transition";
 
 /**
- * 两行列表项的间距档位表：`space` → [padding-block, subtitle-gap]
+ * 密度档位表：`density` → [padding-block, subtitle-gap]
  *
- * `space` 同时决定行高下限（见 style-item.scss 的 `:host([space="..."])` →
- * `--list-item-min-height`：compact 24px / default 32px / loose 40px），
+ * `density` 同时决定行高下限（见 cssVars 写入的 `--list-item-min-height`：
+ * compact 28px / default 32px / loose 40px），
  * 所以两处必须同步调整，否则会出现「行高变了但内边距没变」的错位。
  *
- * 24/32/40 是**单行项**的行高基准；两行项实际高度 = padding-block +
+ * 28/32/40 是**单行项**的行高基准；两行项实际高度 = padding-block +
  * 标题 + 间距 + 副标题，恒大于此值，min-height 只当**下限**不会压矮两行项。
  * 需要整体抬高行高（如设置面板卡片行）用公开 token `--ce-list-item-min-height`，
  * 不要覆盖 min-height 属性。
@@ -34,9 +34,9 @@ import { FADE_CSS } from "../../../css/transition";
  * 若要改 Card（`ce-card flush`）与 `ce-list` + `ce-list-item` 的组合间距，**先**改这里。
  */
 const TWO_LINE_SPACING: Record<string, [string, string]> = {
-  [AppearanceSpace.Compact]: ['var(--ce-spacing-xs)', 'var(--ce-spacing-xxs)'],
-  [AppearanceSpace.Default]: ['var(--ce-spacing-lg)', 'var(--ce-spacing-xxs)'],
-  [AppearanceSpace.Loose]: ['var(--ce-spacing-xl)', 'var(--ce-spacing-xs)'],
+  [AppearanceDensity.Compact]: ['var(--ce-spacing-xs)', 'var(--ce-spacing-xxs)'],
+  [AppearanceDensity.Default]: ['var(--ce-spacing-lg)', 'var(--ce-spacing-xxs)'],
+  [AppearanceDensity.Loose]: ['var(--ce-spacing-xl)', 'var(--ce-spacing-xs)'],
 };
 /**
  * 列表项组件，可以单独使用
@@ -58,9 +58,8 @@ const TWO_LINE_SPACING: Record<string, [string, string]> = {
  *  selectable {boolean} 是否可选择，禁用后点击不会切换激活状态
  *  tooltip {string} tooltip信息，默认空；折叠态未设置时自动回落为主标题
  *  tooltipPlacement {string} 提示框方位，默认 `right`（左侧栏向右弹出；右侧栏传 `left`）
- *  space {string} 间距档位，决定最小高度与两行间距：
- *        default（16px/12px）/ compact（6px/4px）/ loose（20px/16px）
- *        取值 0 时按 `space` 从 `TWO_LINE_SPACING` 查表
+ *  density {string} 垂直密度档位 compact/default/loose，默认 default：
+ *        行高下限 28/32/40px，决定两行项内距与主副标题间距
  *  
  * @parts
  *  root 根元素
@@ -80,7 +79,9 @@ const TWO_LINE_SPACING: Record<string, [string, string]> = {
  *  --ce-list-item-subtitle-color 副标题色，默认 --ce-color-text-secondary
  *  --ce-list-item-subtitle-opacity 副标题不透明度，默认 1（0.6 即压暗观感）
  *  --ce-list-item-padding-inline / --ce-list-item-padding-block / --ce-list-item-subtitle-gap 行内/行间内距与主副间距
- *  --ce-list-item-min-height 行高下限，覆盖 space 档位（compact 24 / default 32 / loose 40）
+ *  --ce-list-item-min-height 行高下限，覆盖 density 档位（compact 28 / default 32 / loose 40）
+ *  --ce-list-item-prepend-gap prepend 槽与内容列间距，默认 --ce-spacing-sm（8px）
+ *  --ce-list-item-append-gap 内容列与 append / append-hover 列间距，默认 --ce-spacing-sm（8px）
  *  --ce-list-item-extra-gap 附加行与副标题的间距，默认 8px
  *  --ce-list-item-append-transition-duration append / append-hover 互斥切换时长，
  *        默认 var(--ce-motion-duration-fast)（120ms），缓动固定 --ce-motion-ease-standard
@@ -132,13 +133,22 @@ export class ListItem extends AppearanceElem implements IActivatable {
   }
   get cssVars() {
     // 只有存在副标题内容（prop 或 slot 任一）时才走两行间距；单行时全部归 0。
-    // 具体档位由 `space` 从 TWO_LINE_SPACING 查表，外层可通过 CSS 变量
+    // 具体档位由 `density` 从 TWO_LINE_SPACING 查表，外层可通过 CSS 变量
     // --ce-list-item-padding-block / -subtitle-gap 覆盖
     const isTwoLine = !(isEmpty(this.subheading) && isEmpty(this.slots.subheading))
+    const density = this.effectiveDensity
     const [paddingBlock, subtitleGap] =
-      TWO_LINE_SPACING[this.space] ?? TWO_LINE_SPACING[AppearanceSpace.Default]
+      TWO_LINE_SPACING[density] ?? TWO_LINE_SPACING[AppearanceDensity.Default]
+    // 行高下限随密度档位：compact 28 / default 32 / loose 40（基准 --list-item-height 32px）。
+    // 只写内部变量：公开 token --ce-list-item-min-height 留给外部覆盖，
+    // 内联写公开 token 会因优先级高于外部样式表而使覆盖失效。
+    const minHeight =
+      density === AppearanceDensity.Compact ? 'calc(var(--list-item-height) - 4px)'
+        : density === AppearanceDensity.Loose ? 'calc(var(--list-item-height) + 8px)'
+          : 'var(--list-item-height)'
     return {
       '--list-item-webkit-line-clamp': this.subheadingLines,
+      '--list-item-min-height': minHeight,
       '--list-item-padding-block': isTwoLine ? `var(--ce-list-item-padding-block, ${paddingBlock})` : '',
       '--list-item-subtitle-gap': isTwoLine ? `var(--ce-list-item-subtitle-gap, ${subtitleGap})` : ''
     }
@@ -147,7 +157,7 @@ export class ListItem extends AppearanceElem implements IActivatable {
   /**
    * 可交互即带悬浮底色。
    *
-   * 底色由 `appearance.scss` 的 `[appearance="pale"][hoverable]:hover::part(__overlay)`
+   * 底色由 `appearance.scss` 的 `[appearance="pale"][hoverable]:hover::part(ce-appearance-overlay)`
    * 提供，判据是**属性存在性**，所以这里必须落到宿主属性上，不能只改内部字段。
    *
    * 为什么不在 `ce-list._syncItem()` 里统一下发：派生依据是本项自己的 props
@@ -224,7 +234,7 @@ export class ListItem extends AppearanceElem implements IActivatable {
       content: this.collapsed ? (this.tooltip || this.heading) : this.tooltip,
       placement: this.tooltipPlacement
     })}>
-      <div class="ce-list-prepend" part="prepend">
+      <div class="ce-list-prepend" part="prepend" ${classes({ "is-empty": isEmpty(this.slots.prepend) })}>
         <slot name="prepend"></slot>
       </div>
       <div part="content" class="ce-list-content" ${classes({
@@ -246,7 +256,10 @@ export class ListItem extends AppearanceElem implements IActivatable {
         </div>
       </div>
       <div part="append" class="ce-list-append"
-        ${classes({ 'has-hover': !isEmpty(this.slots['append-hover']) })}>
+        ${classes({
+          'has-hover': !isEmpty(this.slots['append-hover']),
+          'is-empty': isEmpty(this.slots.append) && isEmpty(this.slots['append-hover'])
+        })}>
         <div class="ce-list-append-base" ${classes({ "is-empty": isEmpty(this.slots.append) })}>
           <slot name="append"></slot>
         </div>

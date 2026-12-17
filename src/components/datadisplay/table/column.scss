@@ -73,7 +73,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    opacity: var(--ce-opacity-overlay);
+    opacity: var(--ce-opacity-overlay, 0.1);
   }
 
   .ce-table-sort-tag {

@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import '../.generated/entries/ce-column'
 import { Table } from '../src/components/datadisplay/table/Table'
-import { TableEvents } from '../src/components/datadisplay/table/types'
+import { ConfigType, RowHeightType, TableEvents } from '../src/components/datadisplay/table/types'
+import { flush } from './helpers'
 
 /**
  * 表格大批量列的渲染开销护栏。
@@ -247,6 +249,81 @@ describe('ce-table 树展开事件', () => {
 
     expect(table.expandedIdMap.parent).toBe(true)
     expect(emit).toHaveBeenCalledWith(TableEvents.ExpandChange, { row, expanded: true })
+  })
+})
+
+describe('ce-table link 图标与行高回退', () => {
+  it('linkIcon 按 property 写入，innerHTML 里不出现 svg 属性写法', () => {
+    expect(tableSource).not.toMatch(/svg="\$\{colEl\.linkIcon\}"/)
+    expect(tableSource).toMatch(/iconEl\.svg = colEl\.linkIcon/)
+    // 未注册时等 whenDefined 再写，不用硬延时（提前赋值会遮蔽升级后的原型访问器）
+    expect(tableSource).toMatch(/customElements\.whenDefined\('ce-icon'\)/)
+    expect(tableSource).not.toMatch(/setTimeout\(\(\) => \{ iconEl\.svg/)
+  })
+
+  it('布尔 link 可聚焦，Enter/空格合成 click 走 cellclick 链路', () => {
+    expect(tableSource).toMatch(/ce-table-link" role="link" tabindex="0"/)
+    const body = tableSource.match(/onBodyKeydown\(e: KeyboardEvent\)\s*\{([\s\S]*?)\n  \}/)
+    expect(body).toBeTruthy()
+    expect(body![1]).toMatch(/link\.click\(\)/)
+    expect(tableSource).toMatch(/@keydown="\$\{this\.onBodyKeydown\}"/)
+  })
+
+  it('rowHeight 清零时按当前 density 重新落档', () => {
+    const body = tableSource.match(/watchRowHeightProp\(nv: number\)\s*\{([\s\S]*?)\n  \}/)
+    expect(body).toBeTruthy()
+    expect(body![1]).toMatch(/if \(nv > 0\)/)
+    expect(body![1]).toMatch(/_setRowHeightType\(rowHeightTypeForDensity\(this\.density\), true\)/)
+  })
+})
+
+describe('ce-table 行高事件：内部同步静默，用户动作派发', () => {
+  // 行为断言（非源码正则）：silent 内部同步只同步工具条、不派发公开事件；
+  // 用户经工具条改行高（silent=false）才派发 rowheightchange + configchange。
+  const makeTable = () => {
+    if (!customElements.get('ce-table')) customElements.define('ce-table', Table)
+    const table = document.createElement('ce-table') as any
+    Object.defineProperties(table, {
+      __fontSize: { value: 14, configurable: true },
+      vRowHeight: { value: 0, writable: true, configurable: true },
+      __rowHeightType: { value: '', writable: true, configurable: true },
+      __tableBar: { value: { _onRowHeightChange: vi.fn() }, configurable: true },
+      forceUpdate: { value: vi.fn(), configurable: true },
+    })
+    return table
+  }
+
+  it('silent 内部同步：不派发公开事件，但仍同步工具条', () => {
+    const table = makeTable()
+    const emit = vi.spyOn(table, 'emit')
+    table._setRowHeightType(RowHeightType.Medium, true)
+    expect(emit).not.toHaveBeenCalled()
+    expect(table.__tableBar._onRowHeightChange).toHaveBeenCalledWith(RowHeightType.Medium)
+    expect(table.vRowHeight).toBeCloseTo(31.5)
+  })
+
+  it('用户动作（silent=false）：派发 rowheightchange 与 configchange{rowheight}', () => {
+    const table = makeTable()
+    const emit = vi.spyOn(table, 'emit')
+    table._setRowHeightType(RowHeightType.Loose)
+    expect(emit).toHaveBeenCalledWith(TableEvents.RowHeightChange, { type: RowHeightType.Loose })
+    expect(emit).toHaveBeenCalledWith(TableEvents.ConfigChange, { type: ConfigType.RowHeight })
+    expect(table.__tableBar._onRowHeightChange).toHaveBeenCalledWith(RowHeightType.Loose)
+  })
+})
+
+describe('ce-column 链接属性变更触发重填', () => {
+  it('linkIcon 变更经 watch 调用 _updateColumnStyleD（内含 refreshView）', async () => {
+    const col = document.createElement('ce-column') as any
+    col.prop = 'name'
+    document.body.append(col)
+    await flush()
+    // 列挂载后才会解析 tableRef；无父表时为空，这里注入桩以观察 watch 是否触发重填
+    col.tableRef = { _updateColumnStyleD: vi.fn(), _hiddenFieldList: [] }
+    col.linkIcon = 'c-svg-open-new-window'
+    await flush()
+    expect(col.tableRef._updateColumnStyleD).toHaveBeenCalled()
+    document.body.innerHTML = ''
   })
 })
 

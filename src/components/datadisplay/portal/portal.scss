@@ -175,7 +175,7 @@ ce-aside.ce-portal-palette {
   }
 
   &:disabled {
-    opacity: var(--ce-disabled-opacity);
+    opacity: var(--ce-disabled-opacity, 0.4);
     cursor: default;
   }
 }
@@ -218,7 +218,7 @@ ce-aside.ce-portal-palette {
   }
 
   &.is-disabled {
-    opacity: var(--ce-disabled-opacity);
+    opacity: var(--ce-disabled-opacity, 0.4);
     cursor: not-allowed;
   }
 

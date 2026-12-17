@@ -77,7 +77,7 @@ export class TableBar extends CompElem {
   //当前left固定列号
   @state fixedIndex = 0
   //当前行高类型
-  @state rowHeightType = 'compact'
+  @state rowHeightType = 'medium'
   @state sortList: Record<string, any>[] = []
   @state groupList: Array<{ prop: string, condition?: string, name: string }> = []
   @state filterList: Record<string, any>[] = []
@@ -260,7 +260,7 @@ export class TableBar extends CompElem {
       ${ifTrue(this.overlayInitedList.includes('group-panel'), () => h`
       <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);max-width: calc(var(--ce-space-16) * 4);padding: var(--ce-spacing-sm);" ref="${this.groupPane}" >
         <ce-list nav gap=".2rem" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)" >
-          <ce-list-header space="compact">
+          <ce-list-header density="compact">
             <span>分组设置</span>
             <ce-button appearance="text" color="red" size="sm" style="padding: 0;float: right;" ripple="false" @click="${this.cancelGroup}">取消</ce-button>
           </ce-list-header>
@@ -302,7 +302,7 @@ export class TableBar extends CompElem {
       ${ifTrue(this.overlayInitedList.includes('sort-panel'), () => h`
       <ce-card class="config-card" style="padding: var(--ce-spacing-sm);resize: both;max-height: 50vh;min-width: calc(var(--ce-space-16) * 3.5);max-width: calc(var(--ce-space-16) * 4);" ref="${this.sortPane}" >
         <ce-list gap=".2rem" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)">
-          <ce-list-header space="compact">
+          <ce-list-header density="compact">
             排序设置
             <ce-button appearance="text" color="red" size="sm" style="padding: 0;float: right;" ripple="false" @click="${this.cancelSort}">取消</ce-button>
           </ce-list-header>
@@ -378,7 +378,7 @@ export class TableBar extends CompElem {
       <ce-card class="config-card" style="overflow: hidden;height: calc(var(--ce-space-16) * 4.5);resize: both;min-width: calc(var(--ce-space-16) * 3.5);max-height: 50vh;padding: var(--ce-spacing-sm);" ref="${this.fixedPane}" >
         <ce-scroller style="display: block;height: 100%" show-track="false">
           <ce-list nav gap=".2rem" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)" @select="${this.onFixed}">
-            <ce-list-header space="compact">
+            <ce-list-header density="compact">
               <span>左侧列</span>
               <ce-button appearance="text" color="red" size="sm" style="padding: 0;float: right;" ripple="false" @click="${this.cancelFixed}">取消</ce-button>
             </ce-list-header>
@@ -403,7 +403,7 @@ export class TableBar extends CompElem {
       ${ifTrue(this.overlayInitedList.includes('rowheight-panel'), () => h`
       <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);padding: var(--ce-spacing-sm);" ref="${this.rowHeightPane}" >
         <ce-list nav gap=".2rem" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)" @select="${this.onRowHeight}">
-          <ce-list-header space="compact">设置行高</ce-list-header>
+          <ce-list-header density="compact">设置行高</ce-list-header>
           <ce-list-item value="compact" hoverable appearance="pale" ?active="${this.rowHeightType === RowHeightType.Compact}" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon .svg="${RowHeightS}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>紧凑
             <ce-icon slot="append" ${show(this.rowHeightType === RowHeightType.Compact)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>

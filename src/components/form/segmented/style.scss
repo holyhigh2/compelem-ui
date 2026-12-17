@@ -35,7 +35,7 @@
 
   &.is-disabled {
     cursor: not-allowed;
-    opacity: var(--ce-disabled-opacity);
+    opacity: var(--ce-disabled-opacity, 0.4);
   }
 
   &.is-readonly {

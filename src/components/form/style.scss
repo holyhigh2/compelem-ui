@@ -17,15 +17,15 @@
 // 表单项整行排列（display / 间距）由 ce-form-item 自身 :host(.ce-form-layout-*) 控制：
 // ::slotted(ce-form-item) 的特异性低于组件内 :host{display:block}，无法覆盖，故不下发 display。
 
-:host([space="loose"]) {
+:host([density="loose"]) {
   min-height: calc(var(--input-height) + var(--ce-space-2));
 }
 
-:host([space="default"]) {
+:host([density="default"]) {
   min-height: var(--input-height);
 }
 
-:host([space="compact"]) {
+:host([density="compact"]) {
   min-height: calc(var(--input-height) - var(--ce-space-2));
 }
 
@@ -35,7 +35,7 @@
   // grid/flex 下默认给一档间距：默认 0 会让切到 grid 的表单项贴在一起，
   // 且调用方无法在 shadowRoot 外覆盖（::slotted 特异性不足）。block 下 gap 不生效，
   // 故对默认布局零影响。inline 布局自带 item margin-right，见下方 layout-inline 覆写。
-  gap: var(--ce-form-gap, var(--ce-spacing-md));
+  gap: var(--ce-form-gap, var(--ce-density-form-gap, var(--ce-spacing-md)));
 
   &-item {
     .ce-form-form-item-label {

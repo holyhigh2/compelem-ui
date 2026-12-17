@@ -62,7 +62,7 @@
       line-height: 1.5;
       margin: var(--ce-card-subtitle-gap, 0) 0 0;
       padding-bottom: var(--ce-card-subtitle-padding-bottom, var(--ce-space-1));
-      opacity: var(--ce-card-subtitle-opacity);
+      opacity: var(--ce-card-subtitle-opacity, 0.6);
     }
   }
 

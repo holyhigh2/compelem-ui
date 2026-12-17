@@ -188,6 +188,19 @@ export enum RowHeightType {
   Medium = 'medium',
   Loose = 'loose'
 }
+
+/**
+ * 库级 density 档位 → Table 行高档位映射。
+ * default 对应旧 medium（默认行高，视觉与旧 compact 接近但略高），
+ * 旧值 medium 保留为兼容别名，供 TableBar / 历史配置继续使用。
+ */
+export function rowHeightTypeForDensity(density?: string): RowHeightType {
+  return density === 'compact'
+    ? RowHeightType.Compact
+    : density === 'loose'
+      ? RowHeightType.Loose
+      : RowHeightType.Medium
+}
 export enum ConfigType {
   Sort = 'sort',
   Group = 'group',

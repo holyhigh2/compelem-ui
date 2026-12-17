@@ -81,8 +81,8 @@ export class InputDateRange extends RangeInput {
       ce-range-input:not([disabled], ce-range-input:focus-within):hover{
         border-color: rgb(var(--form-item-color));
       }
-      // 注：swap 按钮渲染在弹出面板 footer 内，而 overlay 会把面板 portal 到 document.body，
-      // 组件 INNER 样式作用域（shadowRoot）到不了，故按钮样式全部走 inline style
+      /* 注：swap 按钮渲染在弹出面板 footer 内，而 overlay 会把面板 portal 到 document.body，
+         组件 INNER 样式作用域（shadowRoot）到不了，故按钮样式全部走 inline style */
       `];
   }
   @csscope(Csscope.HOST)

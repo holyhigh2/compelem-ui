@@ -508,6 +508,20 @@
 
   // }
 
+  .ce-table-link {
+    color: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    .ce-table-link-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: underline;
+    }
+  }
+
   .ce-table-cell-content {
     width: inherit;
     line-height: var(--ce-lineh-md);
@@ -554,6 +568,12 @@
       height: 100%;
       align-items: center;
       justify-content: center;
+    }
+
+    // multiple 列的 tag 是 flex 子项，靠在一起会糊成一个胶囊；用 gap 补回芯片间距。
+    // 只给 tags 加：imgs 的 ce-img 自带 margin-right，users 的 chip 靠内边距分隔，加 gap 会重复。
+    [name="tags"] {
+      gap: var(--ce-table-tag-gap, var(--ce-spacing-xs));
     }
 
     ce-img {

@@ -25,6 +25,14 @@
 
 ### Changed
 
+- **破坏性变更**：库级密度轴 `space` 重命名为 `density`（`compact` / `default` / `loose`），Appearance / List / Menu / Tree / Table / Form / Tabs / Input 等统一消费 `--ce-density-*` token（`DENSITY_TOKENS` 单一真源）。迁移：`space="compact"` → `density="compact"`；`import { AppearanceSpace } from 'compelem-ui'` → `AppearanceDensity`（旧导出已移除，见 Removed）。非法 density 值统一回落 `default`。
+- **破坏性变更**：外观层 part 名由 `__underlay` / `__overlay` 改为 `ce-appearance-underlay` / `ce-appearance-overlay`：旧短名会被外部文档的全局 CSS 用 `::part(...)` 越树命中且优先级高于 shadow 内规则（历史上曾把悬浮按钮整块刷深）。迁移：外部 `::part(__underlay)` / `::part(__overlay)` 选择器改为新 part 名。
+- `ce-form` 的 `density` 与 `ce-list` 同模型：由 form 统一下发到所有 `ce-form-item`（含后登记 / 重连的 item），item 的 `margin-bottom`、`:host([density])` min-height 与 `--ce-density-*` 变量同口径；`ce-form-item` 单独使用时仍继承全局配置。
+- `ce-menu` 纵向菜单项默认间距 0 → 2px、行高下限 0 → 2em（由 `--ce-density-item-gap` / `--ce-density-row-min-height` 注入，default 档 16px 字号下约 32px 行高）：项与项按圆角色块分开不再贴死；横向根层导航保持连续（下划线 / 通栏外观），其纵向下拉子菜单同样按 2px 分开。仍可用 `--menu-item-gap` / `--menu-row-min-height` 局部覆盖。
+- `ce-list-header` 分组标题改用「分组标签」语义角色（overline 四件套 + `--ce-color-text-group` 主题翻转色），与 `ce-select` / `ce-combobox` 组头、`ce-menu` section 同源；此前是 `text-sm` + `text-desc`，与列表项副标题同规格、层级不清。新增 `--ce-list-header-color / -font-size / -font-weight / -line-height / -letter-spacing` 供场景化覆盖。
+- `ce-list-item` prepend / append 槽与内容列新增 8px 间距（新公开 token `--ce-list-item-prepend-gap` / `--ce-list-item-append-gap`，默认 `--ce-spacing-sm`）：此前图标 / 操作区紧贴文字；空槽不占位、折叠态清零。
+- `ce-list-item` compact 档行高下限 24 → 28px（default / loose 仍 32 / 40），与控件触控下限对齐。
+- `ce-tree` 默认节点行高 30 → 32px（default 档；compact / loose 为 28 / 40），改由 density 档位驱动，显式 `rowHeight` 仍优先。
 - `check-contrast` 的「白字 / 主色实心底」组合**退出必过表**，改为 `RECORD_ONLY` 只记录（亮/暗各一条，3.68:1；数字照算照打印，继续下跌也不阻断）：主色 blue-500 是为「大面积色块取轻盈观感」选的，要它同时满足白字 4.5 只能压回 blue-600/700，与「太深」的既定取向冲突，属**已知取舍而非回归**。渠道口径写进 `docs/design-rules.md` §12 与 §13，并在 §13 新增「已知取舍 · 实心底白字」对照表：`info` 3.68（不判定）/ `success` **2.78（此前从未纳入闸门，本轮只登记不动）** / `error` 4.83（已过）/ `warning` 1.79（已改深色字）。顺带修正 §13.0 里 `info → rgb(21 101 192)，5.75:1` 这条随主色调整早已失效的记录。
 - 主色由 Material Blue 800（`#1565C0`）调整为 **blue-500（`#3B82F6`）**：更亮更鲜，代价是白字压在实心底上的对比度由 5.75 降到 **3.68:1**（低于 AA 4.5，白字组合因此退出闸门，见上一条）；文字/图标场景一律走 `--ce-color-primary-fg` 的 blue-700（白底 6.70:1），暗色主题实心主色前景保持白字。
 - 控件边框新增中间档 `--ce-color-border-control`（亮色 gray-450，白底 3.09:1；暗色沿用 gray-500）：未选框 / 单选框 / 描边按钮从 gray-500（4.83:1）降到该档，仍满足 WCAG 1.4.11 的 3:1，消除与输入框（gray-300，1.47:1）并排时只有复选框发黑的割裂。
@@ -44,12 +52,23 @@
 
 ### Removed
 
+- **破坏性变更**：移除 `AppearanceSpace` 导出与 `AppearanceElem` 的 `space` prop（density 重命名的一部分，见 Changed）。旧 `space="..."` 属性不再生效，需改写为 `density="..."`；不提供兼容别名。
 - **破坏性变更**：移除 `ce-accordion` / `ce-accordion-item`。二者只是把可折叠的 `ce-panel` 纵向堆叠（`ce-accordion` 仅有一个 `gap`），既不共享展开状态也无法用 `value` 受控，实际并不具备手风琴语义；等价能力早已由 `ce-panel-group`（默认手风琴模式，另有 `multiple` / `mandatory` / `max` / `inset` / `popout` / `stagger`）+ `ce-panel` 提供。已同步移除 `src/index.ts` 的导出、`HTMLElementTagNameMap` 中的两个标签映射与 `appearance.scss` 里对应的圆角分组。迁移：`<ce-accordion gap="8">` → `<ce-panel-group gap="8">`，`<ce-accordion-item header="标题">` → `<ce-panel title="标题" value="自定义值">`。
 - **破坏性变更**：移除 `ce-nav`。滑块 / 下划线 / 卡片外观与插槽激活逻辑已内联进 `ce-tabs`（内部样式 `tabs/nav-strip.scss`，只保留 tab / underlined / card 三种外观），并同步删除 `src/index.ts` 导出、`ce-nav` 标签映射与 `appearance.scss` 圆角分组。迁移：页签用 `ce-tabs`；侧边 / 层级导航用 `ce-menu`（`ce-navbar` 已改为复用 `ce-menu`）；原 Nav 的自由插槽导航条暂无等价公开组件。
 - **破坏性变更**：移除以下无引用的公开属性与方法：`ce-form` 的 `asterisk`、`ce-panel` 的 `bodyStyle`、`ce-table-bar` 的 `maxFixedSn`、`ce-radio` 的 `checkedClass`、`ce-input-date` 的 `triggerMode`、`ce-editable` 的 `showRange` / `indicatorStyle`，以及 `ce-input-number` 的 `addStep()` / `subtractStep()`（步进统一走 `__step(dir)`）、`ce-input-date-range` 的 `swapRange()`、`ce-tree` 的 `accordion`、`ce-list-picker` 的 `onFocus` / `onBlur` 公开空方法。同时清理各组件中无引用的内部状态、未使用导入与注释残留。
 
 ### Fixed
 
+- `ce-table` 列 `linkIcon` 完全不渲染：图标此前以 `svg="..."` 属性写进 innerHTML，而 `Icon.svg` 是 `attribute:false` 的 prop，属性写法不会赋值（同时违反内部图标护栏）。现渲染后按 property 写入 `.svg`（`ce-icon` 已注册即同步赋值，未注册则 `whenDefined` 后再写，避免自有属性遮蔽升级后的原型访问器），字符串图标名与图标对象均可用；`Column` 补 `link` / `linkIcon` / `linkOptions` watch，变更即触发重填，不重建格子也能更新。
+- `ce-table` 行高档位公式修正（**视觉变化**）：旧 `medium` / `loose` 误把行高算成字号的 5.15× / 8.15×（14px 下约 72 / 114px，远超正常单行行高），现归一为 `compact` 2.0× / `medium` 2.25× / `loose` 2.75×（14px 下约 28 / 31.5 / 38.5px），与控件高度同源。默认档不变（旧默认 compact 2.25× → 新默认 default→medium 2.25×）；显式选用 medium / loose 档（工具条或 `setConfig`）的现有页面行高会明显变矮，属缺陷修正而非新增能力。
+- `ce-table` 仅改 `density` 属性或清空 `rowHeight` 会误发 `rowheightchange` / `configchange{rowheight}`，被宿主当成「用户改行高」而持久化假记录。现内部同步（mounted / density 切换 / rowHeight 回退 / `setConfig` 恢复）静默，仅用户经工具条选行高时派发这两个事件。
+- `ce-list-item` 把公开 token `--ce-list-item-min-height` 内联写在宿主上，优先级高于外部样式表，导致文档承诺的外部覆盖失效、density 档位规则被遮蔽。现内联只写内部变量 `--list-item-min-height`，公开 token 完全留给消费者；重复的 `:host([density])` 行高规则删除。
+- `ce-menu` 右侧 extra 的交互控件白名单漏掉 `ce-input-date` / `ce-input-time` / `ce-input-color` / `ce-color-picker` / `ce-list-picker` / `ce-checkbox-group` / `ce-radio-group` 等真实控件，且 `ce-timer-picker` 误拼为 `ce-time-picker`：点这些控件会误触发行选中并关闭宿主浮层。现补齐标签，并要求命中点落在同一个 extra 格内（避免越过 extra 命中行级 role 误拦截整行点击）。
+- `ce-table` 自定义 `rowHeight` 清零后不恢复 density 行高：`watchRowHeightProp` 只切 custom 不回退，表格停留旧行高。现 `rowHeight <= 0` 时按当前 density 重新落档。
+- `ce-table` 布尔 `link`（无 href）渲染的 `span[role=link]` 缺键盘可达性：补 `tabindex="0"`，Enter / 空格合成 click 走与鼠标相同的 cellclick 链路。
+- `ce-form` 的 `density` 非法值未归一化就写回宿主属性，导致 `:host([density="..."])` 全部不命中；现统一 `normalizeDensity` 后再落属性与变量。
+- `ce-form-item` 单独使用时非法 `density` 同样未归一化（在 `ce-form` 内的 item 由 form 下发已归一）：宿主属性停留脏值使 `:host([density="..."])` min-height 全不命中。现 item 自身补 `normalizeDensity` 写回 watch，与 form 同口径。
+- `css\`` 模板内写 `//` 行注释会吞掉紧随其后的声明/规则（compelem 按 CSS 解析，`//` 非法）：`ce-form-item` 因此丢失 `:host` 的 `margin-bottom`（密度间距恒 0）与整个 inline 布局宿主规则，`ce-input-date-range` 末尾注释同理。现改为 `/* */`，并新增源码护栏测试禁止回归。
 - `ce-rate` 的 `readOnly` 未生效：只读态仍响应悬浮与点击并改写 `value`；现只读时禁止交互。
 - `ce-list` 把 `select` 置为 `null` / `undefined` 时不清除已选中的列表项；现清空全部 `active` 与内部选中集。
 - `ce-table` 右键「按单元格值筛选」恢复可用：新增 `FilterType.Value`（`value` 筛选函数，支持字符串、数组与 `null` 匹配），菜单项取左上选中格的列与值生成筛选条件，`ce-table-bar` 的筛选摘要按值展示。

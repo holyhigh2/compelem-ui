@@ -138,9 +138,22 @@ export class Button extends AriaElem implements IActivatable {
     `;
   }
 
+  mounted(): void {
+    // 禁用态拦截：宿主上的 click 监听（如 Vue @click）与内部 disabled button 不在同一层，
+    // 必须由组件在宿主捕获阶段统一挡住，否则禁用按钮仍会触发外部处理函数。
+    this.addEventListener('click', this.__blockDisabledClick, true)
+  }
+
   beforeDestroyed(): void {
-    (this.renderRoot?.querySelector('ce-progress-circular') as any)?.destroy()
+    this.removeEventListener('click', this.__blockDisabledClick, true)
+    const progress = this.renderRoot?.querySelector('ce-progress-circular') as any
+    if (progress) progress.destroy()
   }
 
   //////////////////////////////////// methods
+  __blockDisabledClick(e: Event): void {
+    if (!this.disabled) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+  }
 }

@@ -6,7 +6,7 @@ import { registerIcons, type IconFactory } from "./icons/registry";
 // 标签→类映射（HTMLElementTagNameMap）与事件类型；export * 保证声明产物保留该引用
 export * from './types/components';
 // API 词汇表（尺寸/语义色/事件名/slot 名），组件消费方做字面量联合校验用
-export { AppearanceSize, AppearanceSpace, ComponentEvent, ComponentSlot, SemanticColor } from "./constants";
+export { AppearanceSize, AppearanceDensity, ComponentEvent, ComponentSlot, SemanticColor } from "./constants";
 // 全局配置上下文（ce-config-provider 的 provide key，供自定义组件 inject）
 export { CONFIG_KEY, type ConfigContext } from "./config";
 export { ConfigProvider } from "./components/config/ConfigProvider";

@@ -95,7 +95,7 @@ export class Tab extends AppearanceElem implements ICloseable {
       [`ce-tabs-size-` + this.size]: true,
     })}
       ${ripples({ disabled: !this.tabs?.ripple || !!this.disabled, color: this.__rippleColor, inner: true })} 
-      space="${this.space}" ?disabled="${this.disabled}"
+      density="${this.effectiveDensity}" ?disabled="${this.disabled}"
       ?title="${this.label}">
       ${ifElse(isEmpty(this.slots.default), () => h`
         <ce-icon class="ce-tabs-icon" ${show(!!this.icon)} .svg="${this.icon}" ></ce-icon> ${this.label}

@@ -139,11 +139,11 @@
   }
 
   //::part 跨树覆盖对特异性敏感，此处用 !important 确保压过
-  //内层通用规则 :host([appearance][active])::part(__overlay){background-color:currentColor}
+  //内层通用规则 :host([appearance][active])::part(ce-appearance-overlay){background-color:currentColor}
   ce-list-item[active][available] {
-    &::part(__overlay) {
+    &::part(ce-appearance-overlay) {
       background-color: var(--ce-color-primary) !important;
-      opacity: var(--ce-opacity-overlay);
+      opacity: var(--ce-opacity-overlay, 0.1);
     }
   }
 

@@ -34,10 +34,10 @@ export class ColumnFoot extends CompElem {
   @csscope(Csscope.INNER)
   static get css() {
     return [style, columnStyle, css`
-      ce-list-item[appearance="pale"][hoverable]:not([disabled], [loading]):hover::part(__overlay),
-      ce-list-item[appearance="pale"][hoverable]:not([disabled], [loading]):focus::part(__overlay) {
+      ce-list-item[appearance="pale"][hoverable]:not([disabled], [loading]):hover::part(ce-appearance-overlay),
+      ce-list-item[appearance="pale"][hoverable]:not([disabled], [loading]):focus::part(ce-appearance-overlay) {
         background: var(--color, var(--ce-color-text));
-        opacity: var(--ce-opacity-overlay);
+        opacity: var(--ce-opacity-overlay, 0.1);
       }
     `]
   }

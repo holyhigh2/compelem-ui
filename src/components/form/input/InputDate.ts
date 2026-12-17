@@ -198,7 +198,7 @@ export class InputDate extends ControlBox implements IInputRange {
       .error-message="${this.errorMessage}" .hint="${this.hint}" .hide-hint="${this.hideHint}"
       .value="${this.__innerValue}" ${bind(merge({
       appearance: this.appearance,
-      space: this.space,
+      density: this.effectiveDensity,
       color: this.color,
       size: this.size,
       round: this.round,

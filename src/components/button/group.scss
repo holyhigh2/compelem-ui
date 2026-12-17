@@ -32,9 +32,9 @@ ce-button-group {
   [appearance="outlined"][active] {
     border-color: var(--ce-button-border-color);
 
-    &::part(__underlay) {
+    &::part(ce-appearance-underlay) {
       background: var(--ce-color-primary);
-      opacity: var(--ce-opacity-selected, var(--ce-opacity-overlay));
+      opacity: var(--ce-opacity-selected, var(--ce-opacity-overlay, 0.1));
     }
   }
 

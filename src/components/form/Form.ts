@@ -1,6 +1,8 @@
 import { each, get, isEmpty, isObject, set } from "myfx";
 
 import { CompElem, Csscope, Template, classes, csscope, emits, h, prop, tag, watch } from 'compelem';
+import { AppearanceDensity, applyDensityVars, normalizeDensity } from "../../base/Appearance";
+import { CONFIG_KEY, EMPTY_CONFIG } from "../../config";
 import { FormItem } from "./FormItem";
 import style from "./style.scss?tmpl";
 /**
@@ -13,6 +15,7 @@ import style from "./style.scss?tmpl";
  *  layout {string} 布局，inline/vertical/horizontal，默认vertical
  *  labelWidth {string|number} form 级 label 宽度，缺省时由 FormItem 自身值覆盖；horizontal/inline 布局下生效
  *  labelAlign {string} 'left' | 'right'，默认 left；form 级 label 文字对齐
+ *  density {string} 垂直密度档位 compact/default/loose，默认 default：控制表单项纵向间距与网格 gap，并统一下发到所有 ce-form-item
  *  model {object}
  *  --ce-form-display 表单布局方式，默认 block
  *  --ce-form-columns 网格列定义，仅在 display 为 grid 时生效
@@ -40,6 +43,9 @@ export class Form extends CompElem {
   @prop readonly = false;
   @prop plaintext = false;
   @prop layout = 'vertical';
+  /** 垂直密度档位 compact/default/loose，默认 default */
+  @prop({ type: String }) density: string = AppearanceDensity.Default;
+  formConfig = this.inject(CONFIG_KEY, EMPTY_CONFIG)
   // Form-level label 排版配置；缺省时由 FormItem 自身的同名 prop 生效。
   // labelWidth：形如 '120px'、数字 120（=120px）或 **'auto'** —— auto 模式下 mounted 后
   // 测量所有 item 的 label 自然宽，取 max + 1rem 统一下发（各行 label 自动对齐）
@@ -53,6 +59,22 @@ export class Form extends CompElem {
     return [style];
   }
   /////////////////////////////////// watches
+  propsReady(props: Record<string, any>) {
+    super.propsReady(props)
+    const cfg = this.formConfig.value
+    if (cfg?.density && props.density === AppearanceDensity.Default) {
+      this.updateProps({ density: cfg.density })
+    }
+  }
+  @watch('density', { immediate: true })
+  watchDensity(nv: string) {
+    // 宿主属性供样式表 :host([density="..."]) 选择器命中（全局配置经 updateProps 写入时也同步）
+    const next = normalizeDensity(nv)
+    if (this.getAttribute('density') !== next) this.setAttribute('density', next)
+    applyDensityVars(this, next)
+    // 与 ce-list 一致：密度由 form 统一下发，item 的 margin / min-height / 变量同口径
+    each(this.formItems, item => item.setAttribute('density', next))
+  }
   @watch(['disabled', 'readonly', 'plaintext'])
   function(nv: any, ov: any, sourceName: string) {
     this._changeDisplay(sourceName, nv)
@@ -155,6 +177,8 @@ export class Form extends CompElem {
     }
     // 同步 form 级 label 排版配置
     this._propagateLabelOptsTo(item)
+    // 新登记 / 重连的 item 补一次密度下发（watch 只覆盖已在册的 item）
+    item.setAttribute('density', normalizeDensity(this.density))
     // auto 模式：新 item 的 label 可能比现有都宽 → 排一次（rAF 去重）
     this.#scheduleMeasure()
   }

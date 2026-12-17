@@ -123,8 +123,8 @@
 
 /////////////////// appearance
 :host(ce-tag[appearance="pale"]) {
-  &::part(__underlay) {
+  &::part(ce-appearance-underlay) {
     background: var(--color, var(--ce-color-text-desc));
-    opacity: var(--ce-opacity-underlay);
+    opacity: var(--ce-opacity-underlay, 0.1);
   }
 }

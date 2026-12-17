@@ -25,22 +25,22 @@
 
 :host([appearance][disabled]) {
   cursor: not-allowed !important;
-  opacity: var(--ce-disabled-opacity);
+  opacity: var(--ce-disabled-opacity, 0.4);
 }
 
 :host([appearance][active]) {
-  &::part(__overlay) {
+  &::part(ce-appearance-overlay) {
     background-color: currentColor;
     // 状态底统一 10%（产品决策 2026-12-16）：与 pale / tree / 级联同密度，
     // 不再 ×2（旧 20%）；list 选中行、listpicker 选中行同跟
-    opacity: var(--ce-opacity-overlay);
+    opacity: var(--ce-opacity-overlay, 0.1);
   }
 }
 
-[appearance][hoverable][active]:not([disabled], [loading]):hover::part(__overlay),
-[appearance][hoverable][active]:not([disabled], [loading]):focus-visible::part(__overlay) {
+[appearance][hoverable][active]:not([disabled], [loading]):hover::part(ce-appearance-overlay),
+[appearance][hoverable][active]:not([disabled], [loading]):focus-visible::part(ce-appearance-overlay) {
   // 选中上悬浮 = 状态底 + hover 叠加，与 flat 选中悬浮同公式
-  opacity: calc(var(--ce-opacity-overlay) + var(--ce-opacity-hover));
+  opacity: calc(var(--ce-opacity-overlay, 0.1) + var(--ce-opacity-hover, 0.08));
 }
 
 :host([pill]) {
@@ -58,8 +58,8 @@
   background-color: var(--active-color, var(--color, var(--ce-color-info)));
 }
 
-[appearance="flat"][hoverable][active]:hover::part(__overlay) {
-  opacity: calc(var(--ce-opacity-overlay) + var(--ce-opacity-hover));
+[appearance="flat"][hoverable][active]:hover::part(ce-appearance-overlay) {
+  opacity: calc(var(--ce-opacity-overlay, 0.1) + var(--ce-opacity-hover, 0.08));
 }
 
 :host([appearance="outlined"]) {
@@ -88,10 +88,10 @@
 }
 
 // 边框不随语义色变，悬浮反馈改用 10% 同色底（state layer）。
-[appearance="outlined"]:not([disabled], [loading]):hover::part(__underlay),
-[appearance="outlined"]:not([disabled], [loading]):focus-visible::part(__underlay) {
+[appearance="outlined"]:not([disabled], [loading]):hover::part(ce-appearance-underlay),
+[appearance="outlined"]:not([disabled], [loading]):focus-visible::part(ce-appearance-underlay) {
   background: var(--color, var(--ce-color-text));
-  opacity: var(--ce-opacity-underlay);
+  opacity: var(--ce-opacity-underlay, 0.1);
 }
 :host([appearance="pale"]) {
   color: var(--color-fg, var(--color, var(--ce-color-text)));
@@ -102,10 +102,10 @@
   color: var(--active-color, var(--color-fg, var(--ce-color-primary)));
 }
 
-[appearance="pale"][hoverable]:not([disabled], [loading]):hover::part(__overlay),
-[appearance="pale"][hoverable]:not([disabled], [loading]):focus-visible::part(__overlay) {
+[appearance="pale"][hoverable]:not([disabled], [loading]):hover::part(ce-appearance-overlay),
+[appearance="pale"][hoverable]:not([disabled], [loading]):focus-visible::part(ce-appearance-overlay) {
   background: var(--color, var(--ce-color-text));
-  opacity: var(--ce-opacity-overlay);
+  opacity: var(--ce-opacity-overlay, 0.1);
 }
 
 :host([appearance="subtle"]) {
@@ -122,10 +122,10 @@
 }
 
 [appearance="subtle-invert"][hoverable]:not([disabled], [loading]) {
-  &:hover::part(__underlay),
-  &:focus::part(__underlay),
-  &:hover::part(__overlay),
-  &:focus::part(__overlay) {
+  &:hover::part(ce-appearance-underlay),
+  &:focus::part(ce-appearance-underlay),
+  &:hover::part(ce-appearance-overlay),
+  &:focus::part(ce-appearance-overlay) {
     background: transparent;
     opacity: 0;
   }
@@ -136,8 +136,8 @@
   opacity: 1;
 }
 
-[appearance="flat"][hoverable]:not([disabled], [loading]):hover::part(__overlay),
-[appearance="flat"][hoverable]:not([disabled], [loading]):focus::part(__overlay) {
+[appearance="flat"][hoverable]:not([disabled], [loading]):hover::part(ce-appearance-overlay),
+[appearance="flat"][hoverable]:not([disabled], [loading]):focus::part(ce-appearance-overlay) {
   background: var(--ce-color-on-primary);
   opacity: 0.1;
 }
@@ -148,10 +148,10 @@
   outline-offset: 2px;
 }
 
-[appearance="subtle"][hoverable]:not([disabled], [loading]):hover::part(__underlay),
-[appearance="subtle"][hoverable]:not([disabled], [loading]):focus::part(__underlay) {
+[appearance="subtle"][hoverable]:not([disabled], [loading]):hover::part(ce-appearance-underlay),
+[appearance="subtle"][hoverable]:not([disabled], [loading]):focus::part(ce-appearance-underlay) {
   background: var(--color, var(--ce-color-text));
-  opacity: var(--ce-opacity-underlay);
+  opacity: var(--ce-opacity-underlay, 0.1);
 }
 
 ///////////////////////////////////////////////// 阴影

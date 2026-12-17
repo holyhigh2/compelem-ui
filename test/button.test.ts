@@ -32,6 +32,39 @@ describe('ce-button 行为', () => {
     expect(clicks).toBe(0)
   })
 
+  it('disabled 时宿主 click 被捕获拦截，外部监听不触发；启用后恢复', async () => {
+    const host = mount(`<ce-button disabled>停</ce-button>`)
+    await flush()
+    const btn = host.querySelector('ce-button') as any
+    let clicks = 0
+    btn.addEventListener('click', () => clicks++)
+    btn.click()
+    expect(clicks).toBe(0)
+
+    btn.removeAttribute('disabled')
+    await flush()
+    btn.click()
+    expect(clicks).toBe(1)
+  })
+
+  it('disabled 拦截在重连后仍生效，启用后只触发一次（监听不叠加）', async () => {
+    const host = mount(`<ce-button disabled>停</ce-button>`)
+    await flush()
+    const btn = host.querySelector('ce-button') as any
+    let clicks = 0
+    btn.addEventListener('click', () => clicks++)
+    btn.remove()
+    host.append(btn)
+    await flush()
+    btn.click()
+    expect(clicks).toBe(0)
+
+    btn.removeAttribute('disabled')
+    await flush()
+    btn.click()
+    expect(clicks).toBe(1)
+  })
+
   it('loading 隐藏文本并点亮进度环，结束后收回', async () => {
     const host = mount(`<ce-button loading>提交中</ce-button>`)
     await flush()

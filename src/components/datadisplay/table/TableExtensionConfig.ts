@@ -79,38 +79,40 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
 
     /////////////////////////////////////////////////// configs
     __rowHeightType: string
-    _setRowHeightType(rowHeightType: string, cancelEmit = false) {
+    _setRowHeightType(rowHeightType: string, silent = false) {
       // 性能：`this.vRowHeight = h` 走 @state setter，**同值赋值会被 setterValue 的
       //    `Object.is` 短路**（连派发都不会发生）。
-      //    副作用（__onRowHeightChange 的 emit / tableBar 同步）保持无条件执行。
+      //    tableBar 同步始终执行；公开事件（rowheightchange / configchange）仅在用户经
+      //    工具条改行高时派发——内部同步（mounted / density 切换 / rowHeight 回退 / setConfig
+      //    恢复）传 silent，避免宿主把非用户动作当成行高配置持久化。
       const typeChanged = this.__rowHeightType !== rowHeightType
       this.__rowHeightType = rowHeightType
       let h: number
-      switch (rowHeightType) {
-        case RowHeightType.Compact:
-          h = this.__fontSize * 1.5/* lineheight */ + this.__fontSize * 0.75 /* padding */
-          break;
-        case RowHeightType.Medium:
-          h = this.__fontSize * 1.5 * 3/* lineheight */ + this.__fontSize * 0.65  /* padding */
-          break;
-        case RowHeightType.Loose:
-          h = this.__fontSize * 1.5 * 5/* lineheight */ + this.__fontSize * 0.65  /* padding */
-          break;
-        default:
-          // 非三档（如应用侧覆写后的 'custom'）：保持当前行高不变（与原 switch 无命中时一致）
-          h = this.vRowHeight
-          break;
-      }
-      // 行高与控件高度同源（Compact = 2.25 × 表格正文字号，与 --ce-control-h-md 一致）。
-      // 只保留一个触控下限，不用绝对 36px 兜底：那会让 14px 根字号下出现
-      // 14px 的字配 36px 的行，行内余量随字号变小而变大。
+        switch (rowHeightType) {
+          case RowHeightType.Compact:
+            h = this.__fontSize * 1.5 + this.__fontSize * 0.5 /* padding */
+            break;
+          case RowHeightType.Medium:
+            h = this.__fontSize * 1.5 + this.__fontSize * 0.75 /* padding */
+            break;
+          case RowHeightType.Loose:
+            h = this.__fontSize * 1.5 + this.__fontSize * 1.25 /* padding */
+            break;
+          default:
+            // 非三档（如应用侧覆写后的 'custom'）：保持当前行高不变
+            h = this.vRowHeight
+            break;
+        }
+      // 行高 = 正文字号 ×(1.5 + padding 系数)：compact 2.0× / medium 2.25× / loose 2.75×
+      // （14px 下 28 / 31.5 / 38.5）。只保留一个触控下限，不用绝对 36px 兜底：那会让
+      // 14px 根字号下出现 14px 的字配 36px 的行，行内余量随字号变小而变大。
       if (h < 26) {
         h = 26
       }
       const heightChanged = this.vRowHeight !== h
       this.vRowHeight = h
-      this.__onRowHeightChange(rowHeightType)
-      if (!cancelEmit) {
+      this.__onRowHeightChange(rowHeightType, silent)
+      if (!silent) {
         this.emit(TableEvents.ConfigChange, { type: ConfigType.RowHeight })
       }
       if (typeChanged || heightChanged) this.forceUpdate()

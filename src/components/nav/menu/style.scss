@@ -18,6 +18,8 @@
   left: -9999px;
   z-index: 9999;
   display: block;
+  // 同 ListItem：菜单自身契约默认从起始边排列，不继承外部布局容器（ce-aside 等）的 text-align
+  text-align: start;
   font-size: var(--ce-control-font-size, var(--ce-font-md));
   color: var(--menu-fg);
 
@@ -40,8 +42,11 @@
   --menu-row-py: 3px;
   --menu-row-px: 6px;
   --menu-row-line-height: 1.5;
-  --menu-row-min-height: 0;
-  --menu-item-gap: 0;
+  // 行高与间距由库级密度档位（AppearanceElem/DENSITY_TOKENS）注入的 --ce-density-* 提供：
+  // 默认 default = 行高 2em（16px 字号下 32px）+ 项间距 2px；紧凑/宽松各一档。
+  // 仍可用 --menu-row-min-height / --menu-item-gap 做最后一级局部覆盖。
+  --menu-row-min-height: var(--ce-density-row-min-height, 0);
+  --menu-item-gap: var(--ce-density-item-gap, 2px);
   --menu-label-gap: 0;
   /** description 第二行默认单行省略；设为 normal 时按 label 列宽换行 */
   --menu-desc-white-space: nowrap;
@@ -58,8 +63,9 @@
   // 暗色又要单独换成 55% 白，两套口径。
   --menu-section-color: var(--ce-color-text-group);
   --menu-section-py: 4px;
-  --menu-section-pt: var(--menu-section-py, 4px);
-  --menu-section-pb: var(--menu-section-py, 4px);
+  // 分组标题上下留白随密度档位：default 8/4px，靠近其下属菜单项、远离上一组
+  --menu-section-pt: var(--ce-density-section-pt, var(--menu-section-py, 4px));
+  --menu-section-pb: var(--ce-density-section-pb, var(--menu-section-py, 4px));
   --menu-section-px: 0.25rem;
   --menu-section-min-height: 0;
   --menu-check-col: 1.15rem;
@@ -199,8 +205,14 @@
     }
   }
 
-  &:not(.is-horizontal) .ce-menu__list > .ce-menu__item:not(.is-section) + .ce-menu__item:not(.is-section) {
-    margin-top: var(--menu-item-gap, 0);
+  // 纵向列表（根层与子层）都按项间距分开圆角色块；横向根层保持连续（下划线/通栏外观），
+  // 不能用 :not(.is-horizontal) 一刀切掉横向导航里的纵向下拉子菜单。
+  .ce-menu__list > .ce-menu__item:not(.is-section) + .ce-menu__item:not(.is-section) {
+    margin-top: var(--menu-item-gap, 2px);
+  }
+
+  &.is-horizontal > .ce-menu__list--root > .ce-menu__item:not(.is-section) + .ce-menu__item:not(.is-section) {
+    margin-top: 0;
   }
 
   &.is-collapsed:not(.is-horizontal) {
@@ -457,6 +469,7 @@
  */
 .ce-menu__row {
   display: grid;
+  text-align: start;
   grid-template-columns:
     var(--menu-col-check, 0) var(--menu-col-icon, 0) minmax(0, 1fr)
     var(--menu-col-shortcut, 0) var(--menu-col-extra, 0) var(--menu-col-caret, 0)

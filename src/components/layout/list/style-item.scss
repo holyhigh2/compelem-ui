@@ -9,6 +9,9 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
 :host {
   color: var(--ce-color-text-secondary);
   display: grid;
+  // 文本对齐是组件自身契约：不继承外部容器（如 ce-aside / ce-footer）的 text-align，
+  // 否则放在居中宿主里标题/副标题会整体居中错位；LTR 下 start 即左对齐
+  text-align: start;
   --list-item-height: 2rem;
   // 行盒要容纳 CJK 字形度量（约 1.31em）：.ce-list-heading 与 slotted span 都带
   // overflow:hidden，行盒不足会裁掉字形上下缘。单行项高度由 min-height 档位
@@ -37,6 +40,12 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
 
 :host(ce-list-item[collapsed])::part(append) {
   width: 0 !important;
+}
+
+/* 折叠态只剩 prepend 图标，槽间距会让图标偏移，统一清零 */
+:host(ce-list-item[collapsed])::part(prepend),
+:host(ce-list-item[collapsed])::part(append) {
+  margin-inline: 0;
 }
 
 :host(ce-list-item[appearance="underline"]) {
@@ -88,25 +97,15 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
 }
 
 :host(ce-list-item[active]) {
-  &::part(__overlay) {
+  &::part(ce-appearance-overlay) {
     background-color: var(--active-color, var(--ce-color-primary));
   }
 }
 
-// 行高下限档位：只写 --list-item-min-height，由 :host 的 min-height 统一消费。
-// 24/32/40 是**单行项**的行高基准；两行项实际高度由 padding-block + 内容决定，
-// 恒大于此值，所以这里只是下限，不会把两行项压矮。
-:host([space="loose"]) {
-  --list-item-min-height: calc(var(--list-item-height) + 8px);
-}
-
-:host([space="default"]) {
-  --list-item-min-height: var(--list-item-height);
-}
-
-:host([space="compact"]) {
-  --list-item-min-height: calc(var(--list-item-height) - 8px);
-}
+// 行高下限由 ListItem cssVars 按生效密度写入内部变量 --list-item-min-height
+// （28/32/40，基准 --list-item-height 32px），:host 的 min-height 统一消费。
+// 公开 token --ce-list-item-min-height 只由外部覆盖，组件内联不写它。
+// 两行项实际高度由 padding-block + 内容决定，恒大于下限，不会被压矮。
 
 :host(ce-list-item[link]),
 :host(ce-list-item[value]) {
@@ -127,6 +126,15 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
   .ce-list-prepend {
     grid-area: prepend;
     @include row.cell;
+
+    &.is-empty {
+      display: none;
+    }
+
+    // 与内容列的槽间距：仅在有 prepend 内容时生效，避免空槽多出一段空白
+    &:not(.is-empty) {
+      margin-inline-end: var(--ce-list-item-prepend-gap, var(--ce-spacing-sm));
+    }
   }
 
   .ce-list-content {
@@ -173,6 +181,15 @@ $_hover: background-color var(--ce-list-item-hover-transition-duration, var(--ce
     > * {
       grid-area: 1 / 1;
       min-width: 0;
+    }
+
+    &.is-empty {
+      display: none;
+    }
+
+    // 与内容列的槽间距：append / append-hover 任一有内容即生效
+    &:not(.is-empty) {
+      margin-inline-start: var(--ce-list-item-append-gap, var(--ce-spacing-sm));
     }
   }
 

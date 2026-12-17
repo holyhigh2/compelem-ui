@@ -22,6 +22,8 @@ export class ConfigProvider extends CompElem {
   @prop({ type: String }) locale!: string
   /** 默认控件尺寸 xs/sm/md/lg/xl */
   @prop({ type: String }) size!: string
+  /** 默认密度档位 compact/default/loose；作为子树内未显式设置 density 组件的默认值 */
+  @prop({ type: String }) density!: string
   /** 默认禁用状态 */
   @prop({ type: Boolean }) disabled = false
   /** 主题标识，写入宿主 data-theme */
@@ -32,7 +34,7 @@ export class ConfigProvider extends CompElem {
     this.__provide()
   }
 
-  @watch(['locale', 'size', 'disabled', 'theme'])
+  @watch(['locale', 'size', 'density', 'disabled', 'theme'])
   __watchConfig() {
     this.__provide()
   }
@@ -42,6 +44,7 @@ export class ConfigProvider extends CompElem {
     const ctx: ConfigContext = {}
     if (this.locale) ctx.locale = this.locale
     if (this.size) ctx.size = this.size
+    if (this.density) ctx.density = this.density
     if (this.theme) ctx.theme = this.theme
     if (this.disabled) ctx.disabled = true
     this.provide(CONFIG_KEY, ctx)

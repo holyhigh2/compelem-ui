@@ -291,7 +291,7 @@ export class ColumnConfigPane extends CompElem {
       [(v: string) => v === 'number' && condi.operator == '><', () => h`<ce-input-number-range ${model(condi.values)} style="width: calc(var(--ce-space-16) * 3.5);min-width: calc(var(--ce-space-16) * 3.5);" .placeholder="${['最小值', '最大值']}" maxlength="100" clearable></ce-input-number-range>`],
       [(v: string) => (v === 'date' || v === 'datetime') && condi.operator != '><', () => h`<ce-input-date maxlength="12" ${model(condi.values)} clearable style="width: calc(var(--ce-space-16) * 2);min-width: calc(var(--ce-space-16) * 2);"></ce-input-date>`],
       [(v: string) => (v === 'date' || v === 'datetime') && condi.operator == '><', () => h`<ce-input-date-range maxlength="12" ${model(condi.values)} clearable></ce-input-date-range>`],
-      [() => true, () => h`<ce-input ${model(condi.values)} style="width: calc(var(--ce-space-16) * 2.5);min-width: calc(var(--ce-space-16) * 2.5);" size="md" space="default" maxlength="20" clearable ></ce-input>`]
+      [() => true, () => h`<ce-input ${model(condi.values)} style="width: calc(var(--ce-space-16) * 2.5);min-width: calc(var(--ce-space-16) * 2.5);" size="md" density="default" maxlength="20" clearable ></ce-input>`]
     ])}
               </span>
               <ce-button slot="append" prop="${condi.id}" appearance="subtle" size="md" @click="${this.delFillColorCondition}" .icon="${Close}"></ce-button>
@@ -315,14 +315,14 @@ export class ColumnConfigPane extends CompElem {
         <div class="t-c-dt dt-number">
           <ce-input-number-range class="ce-table-filter-number" style="width: calc(var(--ce-space-16) * 4)" .placeholder="${['最小值', '最大值']}" maxlength="100" @change="${this.onFilterNumber}" @clear="${this.onFilterNumber}" clearable></ce-input-number-range>
         </div>
-        <ce-input class="t-c-dt dt-text ce-table-filter-text" hide-hint space="default" maxlength="100" ${model(this.filterText)} clearable @change="${this.onFilterText}" @clear="${this.clearInput}"></ce-input>
+        <ce-input class="t-c-dt dt-text ce-table-filter-text" hide-hint density="default" maxlength="100" ${model(this.filterText)} clearable @change="${this.onFilterText}" @clear="${this.clearInput}"></ce-input>
         <div class="t-c-dt dt-date" >
           <ce-input-date-range class="ce-table-filter-date" maxlength="12" @change="${this.onFilterDate}" @clear="${this.onFilterDate}" clearable></ce-input-date-range>
         </div>
         <div class="t-c-dt dt-time">
-          <ce-input-time class="ce-table-filter-time" hide-hint space="compact" clearable maxlength="8" @change="${this.onFilterTime}" @clear="${this.onFilterTime}" ></ce-input-time>
+          <ce-input-time class="ce-table-filter-time" hide-hint density="compact" clearable maxlength="8" @change="${this.onFilterTime}" @clear="${this.onFilterTime}" ></ce-input-time>
             ~ 
-          <ce-input-time class="ce-table-filter-time" hide-hint space="compact" clearable maxlength="8" @change="${this.onFilterTime}" @clear="${this.onFilterTime}" ></ce-input-time>
+          <ce-input-time class="ce-table-filter-time" hide-hint density="compact" clearable maxlength="8" @change="${this.onFilterTime}" @clear="${this.onFilterTime}" ></ce-input-time>
         </div>
         <div class="t-c-dt dt-datetime" >
           <ce-input-date-range type="datetime" class="ce-table-filter-datetime" maxlength="19" @change="${this.onFilterDateTime}" @clear="${this.onFilterDateTime}" clearable></ce-input-date-range>
@@ -359,7 +359,7 @@ export class ColumnConfigPane extends CompElem {
     ${ifTrue(this.overlayInitedList.includes('config-panel'), () => h`
       <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);" ref="${this.configPane}">
         <ce-list class="sort-pane" nav gap=".2rem" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding-block: var(--ce-spacing-xs)" @select="${this.onSort}">
-          <ce-list-header space="compact">快捷操作</ce-list-header>
+          <ce-list-header density="compact">快捷操作</ce-list-header>
           <ce-list-item ${show(this.sortable)} ?disabled="${!this.singleSort && this.sortedSize >= MAX_SORT_COUNT && !this.configSortedMap[this.settingsColProp]}" name="${SortType.Asc}" value="${SortType.Asc}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon slot="append" class="t-c-st st-asc" .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
             <ce-icon .svg="${SortUp}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>
@@ -449,7 +449,7 @@ export class ColumnConfigPane extends CompElem {
     ${ifTrue(this.overlayInitedList.includes('stats-panel'), () => h`
       <ce-card class="config-card" ref="${this.statPane}">
         <ce-list gap=".2rem" nav selectable style="min-width: calc(var(--ce-space-16) * 2.5);" @select="${this.onStat}" ${model(this.statsColValue, 'select')}>
-          <ce-list-header space="compact">设置统计指标</ce-list-header>
+          <ce-list-header density="compact">设置统计指标</ce-list-header>
           ${forEach(this.statsFns, fn => fn.value, fn => h`
             <ce-list-item value="${fn.value}"  hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
               <ce-icon slot="append"  .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>

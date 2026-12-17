@@ -119,7 +119,7 @@ export class CardGridBar extends BarActions {
     <ce-overlay surface placement="bottom-start" auto-active close-on-click opacity="0.25" class="ce-card-grid-appearance-panel" waiguan>
       <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);padding: var(--ce-spacing-sm);" ref="${this.appearancePane}" >
         <ce-list gap=".2rem" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)">
-          <ce-list-header space="compact">
+          <ce-list-header density="compact">
             外观设置
           </ce-list-header>
           <ce-list-item ripple="false" style="padding-inline: var(--ce-spacing-md)">
@@ -135,7 +135,7 @@ export class CardGridBar extends BarActions {
             <ce-toggle slot="append" size="sm" style="color: var(--ce-color-primary)" ${model(this.showLabelMargin)}></ce-toggle>
           </ce-list-item>
           <ce-divider></ce-divider>
-          <ce-list-header space="compact">
+          <ce-list-header density="compact">
             卡片标题
           </ce-list-header>
           <ce-list-item ripple="false" style="padding-inline: var(--ce-spacing-md)">
@@ -180,7 +180,7 @@ export class CardGridBar extends BarActions {
             ${ifTrue(this.overlayInitedList.includes('sort-panel'), () => h`
             <ce-card class="config-card" style="padding: var(--ce-spacing-sm);resize: both;max-height: 50vh;min-width: calc(var(--ce-space-16) * 3.5);max-width: calc(var(--ce-space-16) * 4);" ref="${this.sortPane}" >
             <ce-list gap=".2rem" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)">
-                <ce-list-header space="compact">
+                <ce-list-header density="compact">
                 排序设置
                 <ce-button appearance="text" color="red" size="sm" style="padding: 0;float: right;" ripple="false" @click="${this.cancelSort}">取消</ce-button>
                 </ce-list-header>

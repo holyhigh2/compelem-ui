@@ -84,19 +84,19 @@
     }
   }
 
-  &[space="loose"] {
+  &[density="loose"] {
     padding-top: var(--ce-spacing-md);
     padding-bottom: var(--ce-spacing-md);
     min-height: calc(var(--tab-height) + var(--ce-space-1-5));
   }
 
-  &[space="default"] {
+  &[density="default"] {
     padding-top: var(--ce-spacing-sm);
     padding-bottom: var(--ce-spacing-sm);
     min-height: var(--tab-height);
   }
 
-  &[space="compact"] {
+  &[density="compact"] {
     padding-top: var(--ce-spacing-xs);
     padding-bottom: var(--ce-spacing-xs);
     min-height: calc(var(--tab-height) - var(--ce-space-1-5));

@@ -296,11 +296,14 @@ export enum AppearanceSize {
     XL = 'xl'
 }
 
-/** 垂直间距档位（表单/列表类组件的 space 属性） */
-export enum AppearanceSpace {
+/**
+ * 垂直密度档位（`density` 属性）：控制行高、项间距与纵向留白，
+ * 与 `size`（字号/图标/控件高度比例）正交。
+ */
+export enum AppearanceDensity {
     //紧凑
     Compact = 'compact',
-    //舒适
+    //舒适（默认）
     Default = 'default',
     //宽松
     Loose = 'loose'

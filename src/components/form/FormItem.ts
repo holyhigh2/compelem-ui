@@ -1,5 +1,7 @@
 import { classes, CompElem, computed, css, csscope, Csscope, emits, h, ifTrue, prop, query, state, tag, Template, watch } from "compelem";
 import { closest, get, isArray, isEmpty, isNil } from "myfx";
+import { AppearanceDensity, densityCssVars, normalizeDensity } from "../../base/Appearance";
+import { CONFIG_KEY, EMPTY_CONFIG } from "../../config";
 import { Form } from "./Form";
 import { FormControl } from "./FormControl";
 import style from "./style.scss?tmpl";
@@ -9,6 +11,7 @@ import style from "./style.scss?tmpl";
  *  label {string} label内容
  *  prop {string} 属性名，用于关联校验规则
  *  required {boolean} 必填
+ *  density {string} 垂直密度档位 compact/default/loose；在 ce-form 内由 form 统一下发（与 ce-list 一致），单独使用时继承全局配置
  *  validateOn {string} 触发验证的事件，默认change
  * @slots
  *  - 表单项内容
@@ -24,6 +27,20 @@ export class FormItem extends CompElem {
   @prop({ type: Boolean, model: true }) required = false;
   @prop({ type: [Object, Array] }) rule: Record<string, any> | Record<string, any>[];
   @prop validateOn = 'change'
+  @prop({ type: String }) density: string = AppearanceDensity.Default
+  formItemConfig = this.inject(CONFIG_KEY, EMPTY_CONFIG)
+  get cssVars() {
+    // 始终按自身 density 写变量（含 default）：与宿主 [density] 的 min-height 同口径。
+    // 若 default 返回空对象，margin 会继承父级 compact 而 min-height 仍按 default，口径分裂。
+    return densityCssVars(this.density)
+  }
+  propsReady(props: Record<string, any>) {
+    super.propsReady(props)
+    const cfg = this.formItemConfig.value
+    if (cfg?.density && props.density === AppearanceDensity.Default) {
+      this.updateProps({ density: cfg.density })
+    }
+  }
   // Item 级 label 排版；缺省时回落到 form 级（通过 _applyFormLabelOpts 写入 @state）
   // labelWidth：形如 '120px' 或数字 120（=120px）
   @prop({ type: [String, Number] }) labelWidth: string | number;
@@ -44,13 +61,14 @@ export class FormItem extends CompElem {
   static get css() {
     return [style, css`
       :host{
-        margin-bottom: var(--ce-space-4);
+        /* 表单项纵向间距随密度档位；default = 16px（保持原值） */
+        margin-bottom: var(--ce-density-form-item-gap, var(--ce-space-4));
         vertical-align: top;
         display: block;
       }
-      // inline 布局：整行（宿主元素）需改为 inline-block 才能横向排列。
-      // 注意：表单的 ::slotted(ce-form-item){display:inline-block} 特异性低于本组件
-      // 的 :host{display:block}（0,0,1 < 0,1,0）而失效，故改由宿主类驱动，确保生效。
+      /* inline 布局：整行（宿主元素）需改为 inline-block 才能横向排列。
+         表单的 ::slotted(ce-form-item){display:inline-block} 特异性低于本组件
+         的 :host{display:block}（0,0,1 < 0,1,0）而失效，故改由宿主类驱动，确保生效。 */
       :host(.ce-form-layout-inline){
         display: inline-block;
         vertical-align: top;
@@ -64,6 +82,13 @@ export class FormItem extends CompElem {
   @watch('layout')
   private onLayoutChange() {
     this.#syncLayoutHostClass()
+  }
+  // 单独使用时把非法 density 归一化写回宿主属性，供 :host([density="..."]) min-height 命中；
+  // 在 ce-form 内由 form 下发已归一值，此处再归一为幂等。变量走 cssVars（densityCssVars 已归一）。
+  @watch('density', { immediate: true })
+  private onDensityChange(nv: string) {
+    const next = normalizeDensity(nv)
+    if (this.getAttribute('density') !== next) this.setAttribute('density', next)
   }
   //////////////////////////////////// lifecycles
 
@@ -144,6 +169,8 @@ export class FormItem extends CompElem {
     // mounted 时可能尚未就绪，需延迟到下一帧再挂校验触发监听
     this.#attachValidateListener();
     this.nextTick(() => this.#attachValidateListener());
+    // item 可能晚于 form 的 density watch 才升级，反过来向 form 拉一次密度
+    if (this.form) this.setAttribute('density', normalizeDensity(this.form.density))
   }
 
   //////////////////////////////////// methods

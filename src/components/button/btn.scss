@@ -126,7 +126,7 @@
 /////////////////// 外观层
 /* APPEARANCE_LAYER 的两个空 div 只有在拿到「绝对定位 + 满铺 + 初始透明」这三条时才有意义。
    这三条原本写在 base/appearance.scss，但那张表并没有随组件宿主样式表进入 shadow，
-   实测两个 div 是 `position: static; width: 0`——于是所有 `::part(__underlay)` 的
+   实测两个 div 是 `position: static; width: 0`——于是所有 `::part(ce-appearance-underlay)` 的
    悬浮/按下着色都在渲染层无事发生（pale 的淡底也一起失效）。这里补上几何。 */
 .ce-appearance-underlay,
 .ce-appearance-overlay {
@@ -160,10 +160,10 @@
 
 // 边框不变，悬浮反馈靠同色底：10% 的语义原色叠在表面上（M3 state layer 做法）。
 // 原色在这里只当填充，不参与对比度判定，所以 warning 的黄底也安全。
-:host(ce-button[appearance="outlined"]:not([disabled], [loading]):hover)::part(__underlay),
-:host(ce-button[appearance="outlined"]:not([disabled], [loading]):focus-visible)::part(__underlay) {
+:host(ce-button[appearance="outlined"]:not([disabled], [loading]):hover)::part(ce-appearance-underlay),
+:host(ce-button[appearance="outlined"]:not([disabled], [loading]):focus-visible)::part(ce-appearance-underlay) {
   background: var(--color, var(--ce-color-text));
-  opacity: var(--ce-opacity-underlay);
+  opacity: var(--ce-opacity-underlay, 0.1);
 }
 
 // 选中态例外：边框用主色表达「选中了它」，与「颜色主题」无关。
@@ -189,9 +189,9 @@
   --color-fg: var(--ce-color-primary-fg);
   color: var(--color-fg, var(--color, var(--ce-color-text)));
 
-  &::part(__underlay) {
+  &::part(ce-appearance-underlay) {
     background: var(--color, var(--ce-color-text));
-    opacity: var(--ce-opacity-underlay);
+    opacity: var(--ce-opacity-underlay, 0.1);
   }
 }
 
@@ -210,9 +210,9 @@
 :host(ce-button[appearance="subtle-invert"]) {
   color: var(--color-fg, var(--color, var(--ce-color-text)));
 
-  &::part(__underlay) {
+  &::part(ce-appearance-underlay) {
     background: var(--color, var(--ce-color-text));
-    opacity: var(--ce-opacity-underlay);
+    opacity: var(--ce-opacity-underlay, 0.1);
   }
 }
 

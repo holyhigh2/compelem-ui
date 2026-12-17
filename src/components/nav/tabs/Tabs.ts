@@ -1,7 +1,7 @@
 import { ICloseable } from "@/interfaces/ICloseable";
 import { classes, csscope, Csscope, emits, h, prop, query, show, state, tag, Template, watch } from "compelem";
 import { each, find, isEmpty } from "myfx";
-import { AppearanceElem, AppearanceSpace } from "../../../base/Appearance";
+import { AppearanceElem } from "../../../base/Appearance";
 import { activatable } from "../../../directives/a11y/Activatable";
 import { ChevronLeft, ChevronRight } from "../../../icons/icons";
 import { t } from "../../../locale";
@@ -49,7 +49,6 @@ export class Tabs extends AppearanceElem implements ICloseable {
   @prop full = false
   @prop({ type: [Boolean, String] }) ripple: boolean | string = true;
   @prop reversed = false
-  @prop space = AppearanceSpace.Default
 
   @state showSlide = false
 
@@ -124,11 +123,19 @@ export class Tabs extends AppearanceElem implements ICloseable {
   updateSlide() {
     this.showSlide = this.nav.offsetWidth > this.navCon.offsetWidth
   }
+  // density 变化时同步到已挂载页签：与 size 的 slotChange 下发一致
+  @watch('density')
+  watchDensity() {
+    const items = (this.slots.default ?? []) as Tab[]
+    each(items, (it: Tab) => {
+      if (it instanceof Tab) it.setAttribute('density', this.effectiveDensity)
+    })
+  }
   slotChange(slot: HTMLSlotElement, name: string): void {
     let items = slot.assignedElements({ flatten: true })
     items.forEach(it => {
       if (it instanceof Tab) {
-        it.setAttribute('space', this.space)
+        it.setAttribute('density', this.effectiveDensity)
         it.setAttribute('size', this.size)
       }
     })

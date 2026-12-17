@@ -125,7 +125,7 @@
 }
 
 .ce-transfer__actions button:disabled {
-  opacity: var(--ce-disabled-opacity);
+  opacity: var(--ce-disabled-opacity, 0.4);
   cursor: not-allowed;
 }
 

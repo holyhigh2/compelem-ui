@@ -405,7 +405,7 @@ $ce-palette: (
   --ce-focus-ring-width: 2px;
   --ce-focus-ring-offset: 2px;
   --ce-focus-ring-color: var(--ce-color-primary);
-  --ce-state-hover-opacity: var(--ce-opacity-hover);
+  --ce-state-hover-opacity: var(--ce-opacity-hover, 0.08);
   --ce-state-pressed-opacity: 0.1;
   --ce-state-selected-opacity: 0.12;
 
@@ -422,7 +422,7 @@ $ce-palette: (
   --ce-ui-handle-width: 3px;
 
   // 鼠标浮动显示底层背景色时可用
-  // ._appearance__underlay {
+  // .ce-appearance-underlay {
   //   opacity: 0.035;
   //   background-color: currentColor;
   // }

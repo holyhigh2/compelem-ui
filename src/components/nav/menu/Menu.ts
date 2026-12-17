@@ -1,7 +1,8 @@
 import { bind, classes, CompElem, csscope, Csscope, emits, forEach, h, html, prop, state, styles, tag, Template, watch } from "compelem";
 import { capitalize, concat, each, filter, get, isArray, isFunction, isNil, isObject, join, map, split, trim } from "myfx";
 import { getBox } from "uiik";
-import { CONTROL_SIZE_TOKENS } from "../../../base/Appearance";
+import { applyDensityVars, AppearanceDensity, CONTROL_SIZE_TOKENS, normalizeDensity } from "../../../base/Appearance";
+import { CONFIG_KEY, EMPTY_CONFIG } from "../../../config";
 import { measureRowColumn, RowColumnFlags, rowColumnVars } from "../../../base/RowColumns";
 import { CaretRight, Check } from "../../../icons/icons";
 import { tooltip } from "../../../directives/tooltip/Tooltip";
@@ -12,6 +13,27 @@ const enum CheckMode {
   CHECKBOX = "checkbox",
 }
 const EDGE = 20;
+
+/**
+ * 右侧定制区里真正的交互控件。
+ * 命中这些元素的点击由控件自行消费（不选中菜单行、不冒泡到宿主，避免误关浮层）；
+ * 其余展示型内容（计数、文本、图标、ce-tag 等）与行内其他位置等价，点击应选中该行。
+ * 自定义内容可用 `[data-menu-extra-stop]` 显式声明需要拦截行点击。
+ */
+const EXTRA_INTERACTIVE = [
+  "input", "textarea", "select", "option", "button", "label", "summary", "a[href]",
+  "[contenteditable]:not([contenteditable='false'])",
+  "[role='button']", "[role='checkbox']", "[role='radio']", "[role='switch']",
+  "[role='textbox']", "[role='combobox']", "[role='listbox']", "[role='slider']",
+  "[role='spinbutton']", "[role='menuitemcheckbox']", "[role='menuitemradio']",
+  "ce-input", "ce-textarea", "ce-select", "ce-button", "ce-checkbox", "ce-radio",
+  "ce-switch", "ce-toggle", "ce-slider", "ce-input-number", "ce-date-picker",
+  "ce-timer-picker", "ce-cascader", "ce-upload",
+  "ce-input-date", "ce-input-date-range", "ce-input-time", "ce-input-time-range",
+  "ce-input-number-range", "ce-input-color", "ce-input-tag", "ce-input-mask", "ce-input-otp",
+  "ce-color-picker", "ce-list-picker", "ce-checkbox-group", "ce-radio-group",
+  "[data-menu-extra-stop]",
+].join(",");
 
 /** 把 item.extra 归一化为可渲染内容：string=HTML 片段，Element=渲染后命令式挂载 */
 function resolveExtra(v: any, item: any): { html: string; el: HTMLElement | null } {
@@ -298,14 +320,20 @@ export type MenuEntry = MenuItem | null
  *    变量控制。默认项不受影响。
  *  - `description`：双行项的第二行（**纯文本**，省略即单行）。选择显隐用
  *    display —— 未提供时该行不占第二行高度。
- *  - `extra`：右侧定制操作区（如输入框）。字符串按 HTML 片段渲染（走 html()
- *    通道）；传 Element（或返回 Element 的函数）时，组件在渲染后把它挂进该行的
- *    `.ce-menu__extra`，宿主自持引用即可直接操作真组件。点击该区域不会触发
- *    `select`，且不向上冒泡（宿主的 outside-click 不会误关菜单）。
+ *  - `extra`：右侧定制操作区（如计数、徽标、输入框、小按钮）。字符串按 HTML 片段渲染（走
+ *    html() 通道）；传 Element（或返回 Element 的函数）时，组件在渲染后把它挂进该行的
+ *    `.ce-menu__extra`，宿主自持引用即可直接操作真组件。
+ *    **整行都是点击热区**：只有点击落在交互控件（input/button/select 等或
+ *    `[data-menu-extra-stop]`）上才由控件自己处理，不触发 `select`、也不向上冒泡（宿主
+ *    outside-click 不会误关菜单）；纯展示内容（计数、文本、图标）点击等同点行，会触发
+ *    `select`。
  *  - `separate`：与 `children` 同时存在时，该项**整行可点击**（触发 select），
  *    子菜单**只在鼠标悬浮到最右侧箭头时**展开（仅 hover 模式）。
- *  theme {string} light/dark，默认 light
  *  round {boolean} 圆角，默认 false
+ *  density {string} 垂直密度档位 compact/default/loose，默认 default：
+ *        控制纵向菜单行高（28/32/40px @16px 字号）、项间距（2/2/4px）与分组标题上下留白；
+ *        横向根层（vertical=false 的根菜单）不受影响，仍由 --menu-root-row-min-height 控制
+ *  theme {string} light/dark，默认 light
  *  submenuTrigger {string} hover/click，默认 hover
  *  submenuDelay {number} 子菜单展开延迟(ms)，默认 200
  *  minWidth {string} 最小宽度，默认 8rem
@@ -362,6 +390,8 @@ export class Menu extends CompElem {
   //////////////////////////////////// props
   @prop({ type: Array }) items: Array<Record<string, any>>;
   @prop({ type: String }) size = "md";
+  /** 垂直密度档位 compact/default/loose；见 @attrs density */
+  @prop({ type: String }) density: string = AppearanceDensity.Default;
   @prop round = false;
   @prop theme = "light";
   @prop submenuTrigger = "hover";
@@ -412,6 +442,11 @@ export class Menu extends CompElem {
     this.style.setProperty("--ce-control-font-size", tokens.font)
     this.style.setProperty("--ce-control-height", tokens.height)
   }
+  menuConfig = this.inject(CONFIG_KEY, EMPTY_CONFIG)
+  @watch("density", { immediate: true })
+  watchDensity(nv: string) {
+    applyDensityVars(this, normalizeDensity(nv))
+  }
   @watch("items", { deep: true, immediate: true })
   watchItems(nv: any) {
     // 插槽写法优先：只要 light DOM 里有 ce-menu-item，items 数据就不参与
@@ -441,6 +476,10 @@ export class Menu extends CompElem {
    */
   propsReady(props: Record<string, any>) {
     super.propsReady(props);
+    const cfg = this.menuConfig.value;
+    if (cfg?.density && props.density === AppearanceDensity.Default) {
+      this.updateProps({ density: cfg.density });
+    }
     this.#syncSlotItems();
     if (this.#slotObserver || typeof MutationObserver === "undefined") return;
     this.#slotObserver = new MutationObserver(() => this.#syncSlotItems());
@@ -955,8 +994,14 @@ export class Menu extends CompElem {
   //---------- 点击
   onClick(e: MouseEvent) {
     let t = e.target as Element;
-    //右侧定制区（输入框等）自己处理交互：不选中、也不冒泡给宿主的 outside-click
-    if (t.closest?.(".ce-menu__cell--extra")) {
+    // 右侧定制区只有在命中真实交互控件时才拦截：由控件处理交互、不选中行，
+    // 同时阻止冒泡（宿主的 outside-click 不会把菜单误关）。
+    // 展示型 extra（计数/文本/图标）不拦截，继续走整行点击逻辑。
+    // 命中点必须落在同一个 extra 格内：closest 可能越过 extra 命中行级 role（如
+    // menuitemcheckbox），那样会把整行点击误判成交互控件点击。
+    const extraCell = t.closest?.(".ce-menu__cell--extra")
+    const hit = t.closest?.(EXTRA_INTERACTIVE)
+    if (extraCell && hit && extraCell.contains(hit)) {
       e.stopPropagation();
       return;
     }

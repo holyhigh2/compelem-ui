@@ -1,6 +1,8 @@
 import { classes, CompElem, computed, css, csscope, Csscope, debounced, emits, forEach, h, prop, query, state, styles, tag, Template, watch } from "compelem";
 import { arrayToTree, assign, each, filterTree, get, isEmpty, isUndefined, range, remove, size, tail, test, trim, walkTree } from "myfx";
 import { getBox } from "uiik";
+import { AppearanceDensity, applyDensityVars, DENSITY_ROW_PX, normalizeDensity } from "../../../base/Appearance";
+import { CONFIG_KEY, EMPTY_CONFIG } from "../../../config";
 import { CaretDown, CaretRight, CaretUp, Drag, MoveIn } from "../../../icons/icons";
 import type { IconFactory } from "../../../icons/registry";
 import { CLASS_EXPAND, TreeStructured } from "../../../mixins/TreeStructured";
@@ -68,6 +70,8 @@ export enum CheckType {
  *  selectedKey {string|number|null} 受控选中键
  *  checkedKeys {Array<string|number>} 受控勾选键；省略时使用节点 checked 状态
  *  scrollerSize {number} 竖向滚动条占位宽度，节点区据此收窄。默认10
+ *  density {string} 垂直密度档位 compact/default/loose，默认 default：节点行高 28/32/40px
+ *  rowHeight {number} 自定义节点行高（px），设置后优先于 density；默认 0 表示按 density 档位
  *
  * @methods
  *  appendNode(parentNodeKey,data) 追加一个子节点，parentNode为null时，追加到根
@@ -211,7 +215,26 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   treeCon: HTMLElement
 
   ///////////////////////////////////////////虚拟化
-  @prop rowHeight = 30;
+  @prop({ type: String }) density: string = AppearanceDensity.Default;
+  /** 自定义行高（px）；0 表示按 density 档位取 28/32/40 */
+  @prop rowHeight = 0;
+  treeConfig = this.inject(CONFIG_KEY, EMPTY_CONFIG)
+  get rowSize(): number {
+    if (this.rowHeight > 0) return this.rowHeight
+    return DENSITY_ROW_PX[normalizeDensity(this.density)] ?? DENSITY_ROW_PX[AppearanceDensity.Default]
+  }
+  /** 虚拟列表内部按 vRowHeight 计算几何；Tree 的 rowHeight prop 为 0 时由 rowSize 供给 */
+  syncVRowHeight() {
+    const rh = this.rowSize
+    if (this.vRowHeight !== rh) this.vRowHeight = rh
+  }
+  propsReady(props: Record<string, any>) {
+    super.propsReady(props)
+    const cfg = this.treeConfig.value
+    if (cfg?.density && props.density === AppearanceDensity.Default) {
+      this.updateProps({ density: cfg.density })
+    }
+  }
   /** 竖向滚动条占用的宽度，节点区按此值收窄，避免条带压住节点背景与文字 */
   @prop scrollerSize = 10
   @state vRowHeight = 0
@@ -288,7 +311,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   }
   get cssVars() {
     return {
-      treeRowHeight: `${this.rowHeight}px`,
+      treeRowHeight: `${this.rowSize}px`,
       treeScrollSize: `${this.scrollerSize}px`
     }
   }
@@ -394,7 +417,12 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     })
   }
 
-  @watch('rowHeight')
+  @watch('density', { immediate: true })
+  watchDensity(nv: string) {
+    applyDensityVars(this, nv)
+  }
+
+  @watch(['rowHeight', 'density'])
   watchRowHeight() {
     this.nextTick(() => {
       this.resetVirtualList()
@@ -427,7 +455,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
           <ul class="ce-tree-container"  @mutate.child.debounce:100="${this.onListReady}">
             <li id="vpillar" ></li>
             ${forEach(range(this.vCachedRows), (data, i) => i, (data, i) => h`
-            <li part="node" role="treeitem" @click="${this.onClick}" @contextmenu="${this.onContextMenu}" data-row-index="${i}" ${styles({ transform: `translateY(${i * this.rowHeight}px)` })}
+            <li part="node" role="treeitem" @click="${this.onClick}" @contextmenu="${this.onContextMenu}" data-row-index="${i}" ${styles({ transform: `translateY(${i * this.rowSize}px)` })}
                 class="ce-tree-node" ${classes({
       [`ce-tree-hover-${this.clickType}`]: this.hover,
       "ce-tree-round": this.round,
@@ -438,7 +466,7 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
                   @mousedown="${this.onNodeContentMouseDown}"
                   class="ce-tree-node-content"
                 >
-                  <span class="ce-tree-caret" part=""><ce-icon style="display:none" .svg="${this.caretIconName}"></ce-icon></span>
+                  <span class="ce-tree-caret"><ce-icon style="display:none" .svg="${this.caretIconName}"></ce-icon></span>
                   <span class="ce-tree-checkbox"><ce-checkbox tabindex="-1" @click.stop @change="${this.onCheck}"></ce-checkbox></span>
                   <span class="ce-tree-dragflag" style="display:none" @mousedown="${this.onDragEmit}"><ce-icon .svg="${Drag}"></ce-icon></span>
                   <span class="ce-tree-label" part="node-label">
@@ -693,10 +721,10 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
   __syncVList() {
     const rows = Array.from(this.treeCon.querySelectorAll<HTMLElement>('.ce-tree-node'))
     if (!rows.length) return
-    const firstRowNoInView = this.scroller.y / this.rowHeight >> 0
+    const firstRowNoInView = this.scroller.y / this.rowSize >> 0
     rows.forEach((row, i) => {
       const rowIndex = firstRowNoInView + i
-      row.style.transform = `translateY(${rowIndex * this.rowHeight}px)`
+      row.style.transform = `translateY(${rowIndex * this.rowSize}px)`
       row.dataset.rowIndex = rowIndex + ''
     })
     this.vList = rows
@@ -862,11 +890,11 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     this.scroller.calcBounding()
     this.vList = Array.from(this.treeCon.querySelectorAll('.ce-tree-node'))
 
-    let firstRowNoInView = this.scroller.y / this.rowHeight >> 0
+    let firstRowNoInView = this.scroller.y / this.rowSize >> 0
 
     this.vList.forEach((row, i) => {
       let rowIndex = firstRowNoInView + i
-      row.style.transform = `translateY(${rowIndex * this.rowHeight}px)`
+      row.style.transform = `translateY(${rowIndex * this.rowSize}px)`
       row.dataset.rowIndex = rowIndex + ''
 
       this.#fillRow(row, rowIndex)
@@ -1342,11 +1370,11 @@ export class Tree extends TreeStructured(Virtualized(CompElem<any>)) {
     if (!this.scroller || this.activeNodeKey == null) return
     const index = this.renderList.findIndex(node => String(node[this.nodeKey]) === String(this.activeNodeKey))
     if (index < 0) return
-    const top = index * this.rowHeight
-    const height = Math.max(this.vViewRows || 0, 1) * this.rowHeight
+    const top = index * this.rowSize
+    const height = Math.max(this.vViewRows || 0, 1) * this.rowSize
     const current = this.scroller.y || 0
     if (top < current) this.scroller.scrollYTo(top)
-    else if (top + this.rowHeight > current + height) this.scroller.scrollYTo(top - height + this.rowHeight)
+    else if (top + this.rowSize > current + height) this.scroller.scrollYTo(top - height + this.rowSize)
   }
   /** Overlay/Picker 首开时刷新虚拟结构，不依赖布局尺寸是否已经稳定。 */
   relocate() {

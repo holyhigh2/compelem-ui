@@ -26,7 +26,7 @@ import { TableExtensionFx } from "./TableExtensionFx";
 import { TableExtensionOperation } from "./TableExtensionOperation";
 import { TableExtensionSpan } from "./TableExtensionSpan";
 import { TableExtensionStats } from "./TableExtensionStats";
-import { ColumnProp, ColumnType, ConfigType, RowHeightType, StyleType, TableEvents } from "./types";
+import { ColumnProp, ColumnType, ConfigType, RowHeightType, StyleType, TableEvents, rowHeightTypeForDensity } from "./types";
 export const EDGE_COL = 'edge-column'
 const GROUP_STATS = 'group-stats'
 
@@ -117,7 +117,8 @@ export const AVAILABLE_ROW_TAG = 'available'
  *  stripeColor {string} 条纹色
  *  columnLine {boolean} 是否开启垂直线，默认true
  *  borderColor {string} 内边框色，默认 #ebebeb
- *  rowHeight {number} 行高，默认为字体大小*2
+ *  rowHeight {number} 自定义行高（px）；设置后优先于 density，不设置时由 density 决定
+ *  density {string} 垂直密度档位 compact/default/loose，默认 default（行高 = 字号 ×2.0/2.25/2.75，14px 下约 28/31.5/38.5px）
  *  headerHeight {number} 表头行高，默认40
  *  footerHeight {number} 表尾行高，默认32
  *  fit {boolean} 开启后，当总列宽小于table视口宽度时，自动均分未设置宽度的列
@@ -550,16 +551,24 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       if (!nv && this._firstFilled) this.__fillCells()
     })
   }
-  /** 显式设置 rowHeight 时退回 custom 档位。 */
+  /** 显式设置 rowHeight 时退回 custom 档位；清零时恢复 density 档位。 */
   @watch('rowHeight')
-  watchRowHeightProp() {
-    if (this.__rowHeightType && this.__rowHeightType !== 'custom') {
+  watchRowHeightProp(nv: number) {
+    if (nv > 0) {
       this.__rowHeightType = 'custom'
+    } else {
+      this._setRowHeightType(rowHeightTypeForDensity(this.density), true)
     }
     this.syncVRowHeight()
     this.nextTick(() => {
       this.resetVirtualList()
     })
+  }
+  /** density 档位变化：未设置自定义 rowHeight 时按档位切换行高；自定义 rowHeight 优先 */
+  @watch('density')
+  watchTableDensity(nv: string) {
+    if (this.rowHeight > 0) return
+    this._setRowHeightType(rowHeightTypeForDensity(nv), true)
   }
   @watch(['rowHeight', 'vRowHeight'])
   watchRowHeight(v: number) {
@@ -751,7 +760,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         <ce-scroller style="height: 100%" size="${this.scrollerSize}" .scrollable="${!this.externalScroll}" @scrollchange="${this.onScrollChange}" @scroll="${this.onScroll}" @scrollend="${this.onScrollEnd}" wheel-step="80" .s-width="${this.vScrollWidth}">
           <div class="ce-table-body-container" ${classes({
       ['row-height-type-' + this.__rowHeightType]: true
-    })} @scroll="${this.fixScrollLeft}}" virtualized @click="${this.onClickBody}" @dblclick="${this.onDblClickBody}" @pointerdown="${this.onBodyPointerDown}" @mousedown="${this.onMouseDown}" @mutate.child.debounce:100="${this.onListReady}" @mouseenter.capture="${this.onMouseEnterNoteContainer}" @mouseleave.capture="${this.onMouseLeaveNoteContainer}">
+    })} @scroll="${this.fixScrollLeft}}" virtualized @click="${this.onClickBody}" @keydown="${this.onBodyKeydown}" @dblclick="${this.onDblClickBody}" @pointerdown="${this.onBodyPointerDown}" @mousedown="${this.onMouseDown}" @mutate.child.debounce:100="${this.onListReady}" @mouseenter.capture="${this.onMouseEnterNoteContainer}" @mouseleave.capture="${this.onMouseLeaveNoteContainer}">
             <div id="vpillar"></div>
             ${ifTrue(this.showEditableExtras, () => h`
               <div class="ce-table-selector-caret" @click="${this.onClickCaret}">
@@ -926,6 +935,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }, 0)
   }
   __updatableStyleColumn!: CSSStyleSheet | null;
+  __updatableStyleLink!: CSSStyleSheet | null;
   __updatableStyleRow!: CSSStyleSheet | null;
   __updatableStyleInvisible!: CSSStyleSheet | null;
   __updatableStyleScrollColumn!: CSSStyleSheet | null;
@@ -946,8 +956,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         ${CssHelper.getCssText(this.fixedStyle)}
       }
     `)
-    this.__insertOwnSheet(this.getColumnLinkStyle(this.columnLinkStyle))
     //更新
+    this.__updatableStyleLink = this.__insertOwnSheet(this.getColumnLinkStyle(this.columnLinkStyle))
     this.__updatableStyleRow = this.__insertOwnSheet(css`${this.getRowStyle(this.colStyle, this.rowStyle, this.rowKeyStyle)}`)
     this.__updatableStyleInvisible = this.__insertOwnSheet(css`${this.getInvisibleStyle(this.invisibleFields)}`)
     this.__updatableStyleScrollColumn = this.__insertOwnSheet(
@@ -984,7 +994,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.__fontSize = fontSize
     // 不能跳过 `_setRowHeightType`：行高必须走 vRowHeight（虚拟列表按它计算），
     // 纯 CSS 改行高会造成行内容与虚拟列表定位错位。
-    this._setRowHeightType(RowHeightType.Compact)
+    this._setRowHeightType(rowHeightTypeForDensity(this.density), true)
     if (this.rowHeight > 0) {
       this.__rowHeightType = 'custom'
       this.syncVRowHeight()
@@ -1480,6 +1490,16 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       this.__cancelTreeAnim()
     }
     super.scrollV(scrollTop, cbk)
+  }
+
+  /** 布尔 link 渲染为 span[role=link]，无原生激活能力：Enter/空格合成 click，复用鼠标的 cellclick 链路。 */
+  onBodyKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    const link = (e.target as Element).closest?.('.ce-table-link[role="link"]') as HTMLElement | null
+    if (!link) return
+    e.preventDefault()
+    e.stopPropagation()
+    link.click()
   }
 
   onClickBody(e: Event, cancelFullView = false) {
@@ -2279,6 +2299,12 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       }
     })
     this.columnLinkStyle = cls
+    const linkStyle = this.getColumnLinkStyle(cls)
+    if (this.__updatableStyleLink) {
+      this.__updatableStyleLink.replaceSync(linkStyle.getCssText())
+    } else {
+      this.__updatableStyleLink = this.__insertOwnSheet(linkStyle)
+    }
 
     this.onColumnChange && this.onColumnChange()
 
@@ -2772,7 +2798,13 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       if (colEl?.link && !isGroupRow) {
         isHtml = true
-        html = `<a href="${colEl.link}" target="${get(colEl, 'linkOptions.target')}">${html}</a>`
+        // Icon.svg 是 attribute:false 的 prop，innerHTML 里写 svg="..." 不会赋值，渲染后按 property 写入
+        const linkIcon = colEl.linkIcon ? `<ce-icon class="ce-table-link-icon"></ce-icon>` : ''
+        const linkText = `<span class="ce-table-link-inner">${linkIcon}<span>${html}</span></span>`
+        const href = isString(colEl.link) && colEl.link ? colEl.link : ''
+        html = href
+          ? `<a class="ce-table-link" href="${href}" target="${get(colEl, 'linkOptions.target')}">${linkText}</a>`
+          : `<span class="ce-table-link" role="link" tabindex="0">${linkText}</span>`
       }
 
       if (legacy) {
@@ -2788,6 +2820,16 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         if (textContentEl.innerHTML !== html) textContentEl.innerHTML = html
       } else {
         writeText(textContentEl, html)
+      }
+
+      if (colEl?.link && !isGroupRow && colEl.linkIcon) {
+        const iconEl = textContentEl.querySelector('.ce-table-link-icon') as any
+        if (iconEl && iconEl.svg !== colEl.linkIcon) {
+          // ce-icon 已注册时 innerHTML 解析即同步升级，直接走 svg 访问器；未注册则等定义
+          // 完成（元素随之升级）再写——提前赋值会落成自有属性，升级后遮蔽原型访问器使图标永不渲染。
+          if (customElements.get('ce-icon')) iconEl.svg = colEl.linkIcon
+          else customElements.whenDefined('ce-icon').then(() => { iconEl.svg = colEl.linkIcon })
+        }
       }
     }
   }
@@ -3501,6 +3543,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   __tableBar!: TableBar;
   _setTableBar(bar: TableBar) {
     this.__tableBar = bar
+    // 首次挂载时把当前行高档位同步给工具条（density 默认 default 对应 medium）
+    if (this.__rowHeightType) bar._onRowHeightChange(this.__rowHeightType)
   }
   /////////////////////////////////////////////////// fieldContainer
   __onReady() {
@@ -3547,10 +3591,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     //update tableBar
     this.__tableBar?._onGroupChange(grouped)
   }
-  __onRowHeightChange(rowHeightType: string) {
-    this.emit(TableEvents.RowHeightChange, { type: rowHeightType })
-    //update column
-
+  __onRowHeightChange(rowHeightType: string, silent = false) {
+    if (!silent) this.emit(TableEvents.RowHeightChange, { type: rowHeightType })
     //update tableBar
     this.__tableBar?._onRowHeightChange(rowHeightType)
   }

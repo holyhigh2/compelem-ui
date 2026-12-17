@@ -14,9 +14,8 @@ import style from "./style.scss?tmpl";
  *        默认 var(--ce-list-gap, var(--ce-spacing-xs))（4px @16px 根字号）；
  *        --ce-list-gap 是全局开关。组内 ce-list-group 的列表项同样生效，
  *        间距经 --ce-list-item-gap 继承到 group 的默认 slot。
- *  space {string} 列表项空间尺寸，默认 AppearanceSpace.Default（继承自 AppearanceElem）。
- *        该值会透传给所有子 ce-list-item；两行列表项的**行间内距/主副标题间距**按其分档
- *        （compact 数据列表式 / default 设置面板式 / loose），见 ListItem.TWO_LINE_SPACING。
+ *  density {string} 垂直密度档位 compact/default/loose（继承自 AppearanceElem），默认 default；
+ *        透传给所有子 ce-list-item，决定行高下限与两行项内距/主副标题间距
  *  size {boolean} 尺寸，sm/md/lg，默认md
  *  selectable {boolean} 是否可选择列表项并应用已选择样式，默认false
  *  multiple {boolean} 是否多选模式，默认根据select的值类型判定
@@ -31,7 +30,7 @@ import style from "./style.scss?tmpl";
  *  clear() 清除选中
  * @cssvars
  *  --list-collapsed-width 折叠后的列表宽度，默认 56px
- *  --list-item-height 单行项行高基准，默认 32px（space 档位在此基础上 ±8px）
+ *  --list-item-height 单行项行高基准，默认 32px（density 档位：compact -4px / loose +8px）
  *  --ce-list-gap 全局列表项间距开关：仅在未显式设置 gap 时生效（gap 的默认值引用它）
  *  --ce-list-transition-duration / --ce-list-transition-timing-function
  *        折叠/展开几何动画的时长与缓动，默认 .3s / ease。
@@ -123,14 +122,15 @@ export class List extends AppearanceElem {
     })
   }
   /**
-   * space 变化时同步给已挂载的列表项。
+   * density 变化时同步给已挂载的列表项。
    * 与 appearance / collapsed 的 watch 保持一致。
    */
-  @watch('space', { immediate: false })
-  watchSpace(nv: string) {
+  @watch('density', { immediate: false })
+  watchDensity() {
     let items = this.slotEl?.assignedElements({ flatten: true }) || []
+    const d = this.effectiveDensity
     items.forEach(it => {
-      if (it instanceof ListItem) it.setAttribute('space', nv)
+      if (it instanceof ListItem) it.setAttribute('density', d)
     })
   }
   //////////////////////////////////// lifecycles
@@ -207,7 +207,7 @@ export class List extends AppearanceElem {
    * 恒为 false ⇒ 「初始就折叠的列表」永远漏掉这些子项（只有之后再切换才生效）。
    */
   _syncItem(it: ListItem): void {
-    it.setAttribute('space', this.space)
+    it.setAttribute('density', this.effectiveDensity)
     it.setAttribute('size', this.size)
     it.setAttribute('appearance', this.appearance)
     it.toggleAttribute('collapsed', this.collapsed)

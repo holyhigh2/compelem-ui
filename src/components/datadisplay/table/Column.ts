@@ -52,8 +52,9 @@ import { ColumnProp, ColumnType, DataSelectionOption } from "./types";
  *  groupable {boolean} 是否可分组数据，默认false。影响config及TableBar
  *  colorable {boolean} 是否可填色，默认false。影响config及TableBar
  *  config {boolean} 是否开启列配置面板，默认false。开启后会在表头可点击，点击后会弹出配置面板，可对列进行排序、冻结、隐藏、分组等操作。
- *  link {string} 内容显示为连接。当dataType为tag/user/image时无效
+ *  link {boolean|string} 让列内容以文字链接格式显示（主色/下划线/手型指针）。传字符串时同时作为链接 href；传 true/bool 时仅呈现链接样式，点击照常派发 cellclick。当dataType为tag/user/image时无效
  *  linkOptions {object} 连接选项 {target: _self, defaultColor: var(--ce-color-primary-fg), }
+ *  linkIcon {string} 当 link 开启时，单元格链接文字前置的内置图标名（如 c-svg-open-new-window）
  *  header-icon {string} 列头图标，支持svg图标名称
  *  silent {boolean} 设置列静止，不响应列操作。可用于占位符
  *  sameSpan {boolean} 相同内容会自动合并为一个单元格
@@ -125,7 +126,8 @@ export class Column extends Field {
    * 组件内不内置任何弹层。默认 false
    */
   @prop({ type: Boolean }) picker = false;
-  @prop({ type: String }) link: string;
+  @prop({ type: [Boolean, String] }) link: boolean | string = false;
+  @prop({ type: String }) linkIcon: string = '';
   // 默认色注入 CSS 变量（暗色自动翻 blue-300）；getColumnLinkStyle 以 color: 声明落值，
   // 缺省会让回退行 color: blue 生效，故必须显式给值
   @prop({ type: Object }) linkOptions: Record<string, any> = { target: '_self', defaultColor: 'var(--ce-color-primary-fg)' }
@@ -174,6 +176,12 @@ export class Column extends Field {
     if (this.rootCol) {
       this.rootCol.calcRootWidth()
     }
+  }
+  @watch(['link', 'linkIcon', 'linkOptions'], { immediate: false })
+  watchLink() {
+    if (this.silent || !this.tableRef) return;
+    // 走列样式重算（内含 refreshView 重填），链接/图标变更即时生效，不必整表重建
+    this.tableRef._updateColumnStyleD(this);
   }
   @watch('hidden')
   watchHidden(hidden: boolean) {
