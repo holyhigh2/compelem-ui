@@ -266,6 +266,9 @@ export class DatePicker extends AppearanceElem {
       this.selectedDate = date
 
       this.nextTick(() => {
+        // 模型绑定（model(value)）监听的是 update:value；只发 change 时父级双向绑定
+        // 收不到新值（日期范围组件因此无法把选中日期回填到输入框）
+        this.emit('update:value', { value: this.value })
         this.emit('change', { value: this.value })
       })
     }
@@ -294,6 +297,7 @@ export class DatePicker extends AppearanceElem {
     this.value = next
     if (changed) {
       this.nextTick(() => {
+        this.emit('update:value', { value: this.value })
         this.emit('change', { value: this.value })
       })
     }
@@ -317,7 +321,14 @@ export class DatePicker extends AppearanceElem {
     return Number.isNaN(native.getTime()) ? null : native
   }
   setValue(value: string | number) {
-    this.value = formatDate(value, this.valuePattern)
+    const next = formatDate(value, this.valuePattern)
+    const changed = next !== this.value
+    this.value = next
+    if (changed) {
+      // 快捷选项（今天/过去一周等）经 setValue 编程式改值，同样要驱动模型与 change
+      this.emit('update:value', { value: this.value })
+      this.emit('change', { value: this.value })
+    }
   }
   _gotoMonth(gotoDate: Date, forceUpdate = false) {
     if (this.isYmPane) {

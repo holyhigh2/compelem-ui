@@ -232,7 +232,7 @@ describe('ce-calendar', () => {
     expect(el.ymOpen).toBe(false)
   })
 
-  it('面板选年只切上下文，不跳月也不关闭', async () => {
+  it('面板选年保留当前月份、立即更新日历并保持面板打开', async () => {
     const el = await createFreeCalendar()
     let monthchange: any
     el.addEventListener('monthchange', (event: CustomEvent) => { monthchange = event.detail })
@@ -245,7 +245,8 @@ describe('ce-calendar', () => {
 
     expect(panel.selectedyear).toBe(2027)
     expect(el.selectedYear).toBe('2027')
-    expect(monthchange).toBeUndefined()
+    expect(monthchange.value).toBe('2027-11')
+    expect(el.shadowRoot.querySelector('.ce-calendar-title-btn').textContent.trim()).toBe('2027年11月')
     expect(el.ymOpen).toBe(true)
 
     el.ymPanel.close()
@@ -263,5 +264,49 @@ describe('ce-calendar', () => {
     await flush()
 
     expect(el.ymOpen).toBe(false)
+  })
+
+  it('年月面板收起为 0 高度时不收缩虚拟行缓存', async () => {
+    const el = await createFreeCalendar()
+    el.shadowRoot.querySelector('.ce-calendar-title-btn').click()
+    await flush()
+
+    const panel = queryYearMonthPanel()
+    let height = 240
+    Object.defineProperty(panel.renderRoot, 'offsetHeight', { configurable: true, get: () => height })
+    panel.onResize()
+    await flush()
+
+    const rowCount = panel.shadowRoot.querySelectorAll('.ce-date-picker-v-wrapper').length
+    expect(rowCount).toBeGreaterThan(6)
+    expect(panel.vCachedRows).toBe(rowCount)
+
+    // 浮层 display:none 收起时 ResizeObserver 回报 0，不应裁剪虚拟行与已填充内容
+    height = 0
+    panel.onResize()
+    await flush()
+
+    expect(panel.vCachedRows).toBe(rowCount)
+    expect(panel.shadowRoot.querySelectorAll('.ce-date-picker-v-wrapper')).toHaveLength(rowCount)
+  })
+
+  it('首次挂载时为 0 高度的面板可见后按真实高度补全虚拟行缓存', async () => {
+    const el = await createFreeCalendar()
+    el.shadowRoot.querySelector('.ce-calendar-title-btn').click()
+    await flush()
+
+    const panel = queryYearMonthPanel()
+    // 面板在浮层首次打开前处于未挂载/0 高度，mount 会算成 vCachedRows=6
+    panel.updateV(131, 0)
+    await flush()
+    expect(panel.vCachedRows).toBe(6)
+    expect(panel.vViewRows).toBe(0)
+
+    // 挂载到 body 后第一次可见：@resize 的首次回调会被跳过，需主动按 240 高度同步
+    panel.__syncVisibleSize(240)
+    await flush()
+    expect(panel.vViewRows).toBe(8)
+    expect(panel.vCachedRows).toBe(14)
+    expect(panel.shadowRoot.querySelectorAll('.ce-date-picker-v-wrapper')).toHaveLength(14)
   })
 })

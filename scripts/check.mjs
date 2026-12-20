@@ -450,6 +450,10 @@ function runFonts({ verbose = false } = {}) {
   const EM_LITERAL_WHITELIST = [
     'components/layout/list/style-item.scss',
     'components/datadisplay/stat/style.scss',
+    // 关闭 X 跟随自身宿主（tag 档位 / 输入框）字号缩放：0.875em 比宿主正文小一号
+    'components/datadisplay/tag/style.scss',
+    'components/form/input/input.scss',
+    'components/form/input/style.scss',
   ]
   /**
    * R5 专用白名单：em 经变量间接进来，但属合法用法。

@@ -123,12 +123,21 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
     this.nextTick(() => this.__scrollToSelectedYear())
   }
   //////////////////////////////////// lifecycles
+  connectedCallback(): void {
+    super.connectedCallback()
+    // 浮层首次打开时才把面板挂到 body，之前可能一直处于未挂载/0 高度状态；
+    // 挂载后等布局完成再按真实高度同步一次虚拟行缓存
+    this.__scheduleSizeSync()
+  }
   mounted(): void {
     this.vRowHeight = this.rowH
-    this.updateV(this.yearRows.length, this.renderRoot?.offsetHeight || 0)
+    const roh = this.renderRoot?.offsetHeight || 0
+    this.updateV(this.yearRows.length, roh)
+    if (roh > 0) this.lastOH = roh
     this.__updatableStyleSelectedyear = this.insertStyleSheet(css`${this.__selectedYearCss()}`)
     // 面板会被浮层搬进自己的 shadow，容器未就绪时定位会落在 1970 那端
     this.nextTick(() => this.__ensurePositioned())
+    this.__scheduleSizeSync()
   }
   render(): Template {
     return h`
@@ -169,9 +178,51 @@ export class YearMonthPanel extends Virtualized(AppearanceElem) {
 
   //////////////////////////////////// methods
   lastOH = 0
+  __syncSizeRaf = 0
+  __syncSizeTries = 0
+  /**
+   * 面板所在的浮层首次打开时才真正挂进 body（此前 0 高度），而 compelem 的
+   * `@resize` 会跳过 ResizeObserver 对每个 target 的首次回调；若挂载时按 0 高度
+   * 算出了 vCachedRows=6，之后高度稳定在 240 就再也不会收到 onResize，面板会
+   * 永久只剩 6 行缓冲、只露出 2~3 个年份。
+   * 因此在挂载/重新连接后主动等一帧布局，按真实高度补一次 updateV 并重新铺行。
+   */
+  __scheduleSizeSync(tries = 120) {
+    if (typeof requestAnimationFrame !== 'function' || this.__syncSizeRaf) return
+    this.__syncSizeTries = tries
+    const tick = () => {
+      this.__syncSizeRaf = 0
+      if (this.isDestroyed) return
+      if (!this.isMounted) {
+        if (--this.__syncSizeTries > 0) this.__syncSizeRaf = requestAnimationFrame(tick)
+        return
+      }
+      const roh = this.renderRoot?.offsetHeight || 0
+      if (roh > 0) {
+        this.__syncVisibleSize(roh)
+        return
+      }
+      if (--this.__syncSizeTries > 0) this.__syncSizeRaf = requestAnimationFrame(tick)
+    }
+    this.__syncSizeRaf = requestAnimationFrame(tick)
+  }
+  __syncVisibleSize(roh: number) {
+    const viewRows = Math.ceil(roh / this.vRowHeight)
+    const cachedRows = viewRows + this.vBufferSize * 2
+    if (this.vViewRows === viewRows && this.vCachedRows === cachedRows && this.lastOH === roh) return
+    this.updateV(this.yearRows.length, roh)
+    this.lastOH = roh
+    this.nextTick(() => {
+      if (!this.isMounted || this.isDestroyed || !this.container) return
+      this.__ensurePositioned()
+      this.__primeVisibleRows()
+    })
+  }
   onResize() {
     let roh = this.renderRoot?.offsetHeight!
-    if (roh === this.lastOH) return
+    // 浮层收起（display:none）时高度为 0：不能把虚拟行缓存收缩到 0 高度对应的 6 行，
+    // 否则再次打开时保留下来的少数行带着旧 transform，面板会只剩几行、其余空白。
+    if (!roh || roh === this.lastOH) return
 
     this.updateV(this.yearRows.length, roh)
     this.lastOH = roh

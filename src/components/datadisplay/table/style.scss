@@ -577,10 +577,12 @@
     }
 
     ce-img {
-      margin-right: var(--ce-spacing-sm);
+      // ce-img 内部图片是 absolute 铺满宿主，宿主必须同时有宽高，否则 width:auto 会塌成 0
+      width: calc(0.8 * var(--table-row-height));
       height: calc(0.8 * var(--table-row-height));
+      max-width: calc(0.8 * 34px);
       max-height: calc(0.8 * 34px);
-      max-width: var(--table-row-height);
+      margin-right: var(--ce-spacing-sm);
     }
 
     ce-tag {

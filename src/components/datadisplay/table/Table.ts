@@ -265,18 +265,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @prop extended = true
   /** 视口外内容跳过渲染与列窗口填充；打印、导出、整表截图需设为 false。 */
   @prop optimizeRender = true
-  /** 仅供 demo/table-perf.html 性能对比的旧版填充开关。 */
-  __legacyFill = false
-  /** 压测开关：关闭列窗口填充（每次填满整行）。 */
-  __noWindow = false
-  /** 压测开关：不给窗口外格子打跳过渲染标记。 */
-  __noOffscreen = false
-  /** 压测开关：true 时关闭甩动降级（每步都同步填数据）。 */
-  __noSnap = false
   /** 甩动降级期间有行只重定位、没填数据，等 `scrollend` 补 */
   __snapPending = false
-  /** 压测开关：true 时关闭结构虚拟化（窗口外的格子留在 DOM 里，只跳过渲染）。 */
-  __noMaterialize = false
 
   /** 展开前的 `data-row-key → 定位Y` 快照，仅在一次树形展开周期内有效。 */
   #treeAnimSnapshot: Map<string, number> | null = null
@@ -516,7 +506,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
 
     this.nextTick(() => {
-      this.renderRoot?.classList.toggle('__empty', isEmpty(data))
+      // 空态样式按 `.ce-table.is-empty` 写的（见 style.scss），这里必须挂同名类；
+      // 之前误写成 `__empty` 导致内置 `<ce-empty class="is-empty">` 一直不显示。
+      this.renderRoot?.classList.toggle('is-empty', isEmpty(data))
     })
 
     if (this._isReady) {
@@ -560,9 +552,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       this._setRowHeightType(rowHeightTypeForDensity(this.density), true)
     }
     this.syncVRowHeight()
-    this.nextTick(() => {
-      this.resetVirtualList()
-    })
+    this.#queueResetVirtualList()
   }
   /** density 档位变化：未设置自定义 rowHeight 时按档位切换行高；自定义 rowHeight 优先 */
   @watch('density')
@@ -572,7 +562,15 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   @watch(['rowHeight', 'vRowHeight'])
   watchRowHeight(v: number) {
+    this.#queueResetVirtualList()
+  }
+  /** rowHeight/vRowHeight 同轮变更只重建一次虚拟列表。 */
+  #resetVListPending = false
+  #queueResetVirtualList() {
+    if (this.#resetVListPending) return
+    this.#resetVListPending = true
     this.nextTick(() => {
+      this.#resetVListPending = false
       this.resetVirtualList()
     })
   }
@@ -1118,7 +1116,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       const win = this.__currentColWindow()
       // 甩动降级：先重定位，数据留给 onScrollEnd 补。
       const rowH = (this.vRowHeight + this.vRowGap) || 1
-      const snap = this.optimizeRender && !this.__noSnap && Math.abs(to - prevYTo) > SNAP_FILL_ROWS * rowH
+      const snap = this.optimizeRender && Math.abs(to - prevYTo) > SNAP_FILL_ROWS * rowH
       if (snap) this.__snapPending = true
       this.scrollV(to, (rowEl, rowIndex) => {
         if (rowIndex < 0 || rowIndex >= this.renderList.length) return;
@@ -1883,7 +1881,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   /** 当前视口覆盖的列窗口 [from, to)；返回 null 表示按全列处理。 */
   #computeColWindow(): [number, number] | null {
-    if (!this.optimizeRender || this.__legacyFill || this.__noWindow) return null
+    if (!this.optimizeRender) return null
     if (!this.#colX) {
       if (this.#colMeasureFailed) return null
       this.#measureColX()
@@ -1909,7 +1907,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   /** 当前窗口；未算过就算一次并缓存（null 也缓存，表示全列填充） */
   __currentColWindow(): [number, number] | null {
     // 开关每次都查：`#colWin` 可能缓存着另一套配置下算出的窗口
-    if (!this.optimizeRender || this.__legacyFill || this.__noWindow) {
+    if (!this.optimizeRender) {
       this.#colWin = null
       return null
     }
@@ -1922,7 +1920,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (this.#matOn) return
     const rows = this.vList
     if (!rows?.length) return
-    const on = win != null && !this.__noOffscreen && this.optimizeRender
+    const on = win != null && this.optimizeRender
     // 要打标记就必须有 prop→索引：没有就补量一次，量不到就**保持现状**——
     // 分不出窗口内外时全清会让整表重新解冻，比不改更贵。
     if (on && !this.#scrollIdx) this.#measureColX()
@@ -1939,7 +1937,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   /** 结构虚拟化：只保留窗口内列在 DOM，窗口外格子移入 #cellPark；有横向合并时关闭。 */
   __applyMaterialize(win: [number, number] | null, prev?: [number, number] | null) {
-    const on = win != null && this.optimizeRender && !this.__noWindow && !this.__noMaterialize && !this.__hasSpan
+    const on = win != null && this.optimizeRender && !this.__hasSpan
     if (!on) {
       if (this.#matOn) this.#dematerializeAll()
       return
@@ -2541,19 +2539,16 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     } else if (row.classList.contains(GROUP_STATS)) {
       row.classList.remove(GROUP_STATS)
     }
-    const legacy = this.__legacyFill
     const cellMap = new Map<string, HTMLElement>()
     const contentMap = new Map<string, HTMLElement>()
-    if (!legacy) {
-      const cellEls = row.querySelectorAll<HTMLElement>('.ce-table-cell')
-      for (let i = 0; i < cellEls.length; i++) {
-        const el = cellEls[i]
-        const prop = el.getAttribute('column')
-        if (prop === null) continue
-        cellMap.set(prop, el)
-        const contentEl = el.querySelector<HTMLElement>('.ce-table-cell-content')
-        if (contentEl) contentMap.set(prop, contentEl)
-      }
+    const cellEls = row.querySelectorAll<HTMLElement>('.ce-table-cell')
+    for (let i = 0; i < cellEls.length; i++) {
+      const el = cellEls[i]
+      const prop = el.getAttribute('column')
+      if (prop === null) continue
+      cellMap.set(prop, el)
+      const contentEl = el.querySelector<HTMLElement>('.ce-table-cell-content')
+      if (contentEl) contentMap.set(prop, contentEl)
     }
     for (let i = 0; i < this.allColumns.length; i++) {
       const c = this.allColumns[i];
@@ -2566,12 +2561,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
           if (ranges && !inRanges(ranges, si)) continue
         }
       }
-      const cellEl = legacy
-        ? (row.querySelector('.ce-table-cell[column="' + c.prop + '"]') as HTMLElement)
-        : cellMap.get(c.prop)
-      const content = legacy
-        ? (row.querySelector('.ce-table-cell[column="' + c.prop + '"] .ce-table-cell-content') as HTMLElement)
-        : contentMap.get(c.prop)
+      const cellEl = cellMap.get(c.prop)
+      const content = contentMap.get(c.prop)
       if (!cellEl || !content) continue
 
       // 纵向合并块内非锚行沿用锚行样式，宿主对该行显式设置的样式优先。
@@ -2592,8 +2583,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       this._renderCellSelector(cellEl, rowIndex, c.prop)
 
-      // 无合并时 `__matchSpanStyle` 只是立即返回；`legacy` 下必须真的走一遍清理。
-      if (legacy || this.__hasSpan) this.__matchSpanStyle(cellEl, rowIndex, c.prop, legacy)
+      // 无合并时 `__matchSpanStyle` 只是立即返回。
+      if (this.__hasSpan) this.__matchSpanStyle(cellEl, rowIndex, c.prop)
 
       cellEl.toggleAttribute(NOTE_ATTR, false)
       let msg = this.keyNotes[rowId + '_' + c.prop] || this.notes[rowIndex + '_' + c.prop]
@@ -2712,7 +2703,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       // 纵向合并块内中间行取不到内容时回落到锚行。
       const valueRowIndex = spanTopRow ?? rowIndex
       let val = this._getCellValue(valueRowIndex, c.prop)
-      if (!val) return
+      if (!val) continue
       let [html, isHtml] = val
 
       let textContentEl = content.querySelector('[name="text"]')!
@@ -2807,14 +2798,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
           : `<span class="ce-table-link" role="link" tabindex="0">${linkText}</span>`
       }
 
-      if (legacy) {
-        // 优化前：每次都整体重写
-        if (isHtml) {
-          textContentEl.innerHTML = html
-        } else {
-          textContentEl.textContent = html
-        }
-      } else if (isHtml) {
+      if (isHtml) {
         // 比较后再写：`innerHTML` 每次赋值都会丢掉旧子树重建，格内挂着组件
         // （tag 列、操作列）时等于把组件全部重新构造一遍。
         if (textContentEl.innerHTML !== html) textContentEl.innerHTML = html
@@ -3007,6 +2991,24 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       })
     })
   }
+  /** hideZero 与 pattern 的统一格式化口径；slot/回调产生的 HTML 不做数值格式化。 */
+  #formatCellValue(col: Column, val: string, isHtml = false) {
+    // 0 值留空必须在 pattern 格式化前判断。
+    if (col.hideZero && !isHtml && isNumeric(val) && Number(val) === 0) return col.emptyText ?? ''
+    if (col.pattern) {
+      switch (col.dataType) {
+        case DataType.Number:
+          // 非数字**保留原文**，不清空：格式化只负责"美化可解析的值"，
+          // 把无法格式化的内容吞成空串会让"表头行文字落在 number 列上"整格消失。
+          return isNumeric(val) ? formatNumber(val, col.pattern) : val
+        case DataType.Time:
+        case DataType.DateTime:
+        case DataType.Date:
+          return isNumeric(val) ? val : formatDate(val, col.pattern)
+      }
+    }
+    return val
+  }
   __getRenderValue(colProp: string, rowIndex: number) {
     let colEl = this._fieldMap.get(colProp)
     if (colEl?.slots?.cell) return ''
@@ -3023,22 +3025,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       rs = rIndex + 1
     } else {
       rs = get<string>(rowData, colProp, '');
-      // 0 值留空与 _getCellValue 同口径（必须在格式化前判断）
-      if (colEl?.hideZero && isNumeric(rs) && Number(rs) === 0) return colEl.emptyText ?? ''
-      if (colEl?.pattern) {
-        switch (colEl.dataType) {
-          case DataType.Number:
-            // 非数字**保留原文**，不清空：格式化只负责"美化可解析的值"，
-            // 把无法格式化的内容吞成空串会让"表头行文字落在 number 列上"整格消失。
-            rs = isNumeric(rs) ? formatNumber(rs, colEl.pattern) : rs
-            break;
-          case DataType.Time:
-          case DataType.DateTime:
-          case DataType.Date:
-            rs = isNumeric(html) ? html : formatDate(rs, colEl.pattern)
-            break;
-        }
-      }
+      if (colEl) rs = this.#formatCellValue(colEl, rs)
     }
     return rs ?? ''
   }
@@ -3056,7 +3043,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     return parseInt(rowEl.dataset.rowIndex!);
   }
 
-  //修正右侧边界越界导致的视图空白
+  //修正右侧边界越界导致的视图空白。与 onScroll('h') 里的复位是同一职责的两个入口：
+  //这里兜住浏览器原生越界滚动（passive scroll 事件），onScroll 兜住 scroller 驱动的滚动。
   fixScrollLeft() {
     this.bodyCon.scrollLeft = 0
   }
@@ -3097,22 +3085,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     let isHtml = false
     let html = this._getValue(rowIndex, prop, v => { isHtml = v })!
 
-    // 0 值留空需在 pattern 格式化前判断。
-    if (col.hideZero && !isHtml && isNumeric(html) && Number(html) === 0) {
-      html = col.emptyText ?? ''
-    } else if (col.pattern) {
-      switch (col.dataType) {
-        case DataType.Number:
-          // 同 __getRenderValue：非数字保留原文（表头行文字不该被吞成空）
-          html = isNumeric(html) ? formatNumber(html, col.pattern) : html
-          break;
-        case DataType.Time:
-        case DataType.DateTime:
-        case DataType.Date:
-          html = isNumeric(html) ? html : formatDate(html, col.pattern)
-          break;
-      }
-    }
+    html = this.#formatCellValue(col, html, isHtml)
     // 空值归一化：NaN / null / undefined / 空串统一走列级占位，避免 writeText 的
     // String(text) 把它们写成 "NaN"/"null"/"undefined"。
     if (html === '' || isNil(html) || (typeof html === 'number' && Number.isNaN(html))) {

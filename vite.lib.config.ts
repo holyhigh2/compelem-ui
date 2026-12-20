@@ -3,7 +3,6 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
-import { compelemCss } from 'vite-plugin-compelem-css'
 import dts from 'vite-plugin-dts'
 
 // 组件源码里出现的 @tag 名。编译器预扫只覆盖 vite root，多入口构建下
@@ -143,7 +142,6 @@ export default defineConfig({
     // 编译（例如 AppearanceElem），合并结果就是 undefined —— 继承来的
     // appearance / hoverable 等 prop 全部不注册，且没有任何报错。
     compelemCompiler({ knownTags: collectKnownTags() }),
-    compelemCss(),
     emitIndexCssPlugin(),
     emitEntryTypesPlugin(),
     dts({

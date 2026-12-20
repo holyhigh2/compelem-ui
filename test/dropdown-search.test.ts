@@ -122,5 +122,118 @@ describe('ce-dropdown 搜索过滤', () => {
     await type(again, '印')
     expect(dd.visibleItems).toEqual(['打印'])
   })
+
+  it('输入过滤后自动高亮首项，焦点留在搜索框，并同步 aria-activedescendant', async () => {
+    const dd = mount()
+    await flush()
+    const input = await open(dd)
+    input.focus()
+    const aria = input.getAttribute('aria-activedescendant')
+    expect(aria).toBeFalsy()
+    expect(input.getAttribute('role')).toBe('combobox')
+
+    await type(input, '导出')
+    expect(dd.visibleItems).toEqual(['导出为 PDF'])
+    const menu = dd.overlay.renderRoot.querySelector('ce-menu')
+    const rows = [...menu.shadowRoot.querySelectorAll('li.ce-menu__item')] as HTMLElement[]
+    expect(rows[0].classList.contains('is-active')).toBe(true)
+    expect(input.getAttribute('aria-activedescendant')).toBe(rows[0].id)
+    expect(input.getAttribute('aria-controls')).toBe(menu.id)
+    expect(rows[0].id).toBeTruthy()
+    expect(menu.shadowRoot.activeElement).toBeNull()
+
+    // 清空查询：不预高亮
+    await type(input, '')
+    expect(menu.shadowRoot.querySelector('li.ce-menu__item.is-active')).toBeNull()
+    expect(input.getAttribute('aria-activedescendant')).toBeFalsy()
+  })
+
+  it('↑/↓ 在可用项之间循环移动高亮，禁用项与分割线不参与', async () => {
+    const host = document.createElement('div')
+    const items = ['一', { text: '禁用', disabled: true }, null, '二', '三']
+    host.innerHTML = `<ce-dropdown searchable trigger="click" items='${JSON.stringify(items)}'><button slot="trigger">菜单</button></ce-dropdown>`
+    document.body.append(host)
+    const dd = host.querySelector('ce-dropdown') as any
+    await flush()
+    const input = await openCustom(dd)
+    input.focus()
+    const menu = dd.overlay.renderRoot.querySelector('ce-menu')
+    const texts = () => [...menu.shadowRoot.querySelectorAll('li.ce-menu__item.is-active')].map(el => (el as HTMLElement).textContent.trim())
+
+    // 空查询不预高亮；ArrowDown 从首项开始，跳过禁用项和分割线
+    expect(texts()).toEqual([])
+    key(input, 'ArrowDown')
+    expect(texts()).toEqual(['一'])
+    key(input, 'ArrowDown')
+    expect(texts()).toEqual(['二'])
+    key(input, 'ArrowDown')
+    expect(texts()).toEqual(['三'])
+    key(input, 'ArrowDown')
+    expect(texts()).toEqual(['一'])
+    key(input, 'ArrowUp')
+    expect(texts()).toEqual(['三'])
+    expect(menu.shadowRoot.activeElement).toBeNull()
+    expect(input.getAttribute('aria-activedescendant')).toBe(menu.shadowRoot.querySelector('li.ce-menu__item.is-active')!.id)
+  })
+
+  it('Enter 触发当前高亮项并收起面板；hover 与键盘高亮同步', async () => {
+    const dd = mount()
+    await flush()
+    const input = await open(dd)
+    const menu = dd.overlay.renderRoot.querySelector('ce-menu')
+    let picked: any = null
+    dd.on('select', (e: any) => { picked = e })
+    const rows = () => [...menu.shadowRoot.querySelectorAll('li.ce-menu__item')] as HTMLElement[]
+
+    await type(input, '文件')
+    expect(rows()[0].textContent.trim()).toBe('新建文件')
+    // hover 第二项后高亮同步，且只剩一行高亮
+    rows()[1].dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }))
+    await flush()
+    expect(rows().filter(el => el.classList.contains('is-active')).map(el => el.textContent.trim())).toEqual(['打开文件'])
+    expect(input.getAttribute('aria-activedescendant')).toBe(rows()[1].id)
+
+    key(input, 'Enter')
+    await flush()
+    expect(picked).toMatchObject({ item: '打开文件', index: 1 })
+    expect(dd.overlay.__visible).toBe(false)
+
+    // 重新打开后状态复位
+    const again = await open(dd)
+    expect(again.getAttribute('aria-activedescendant')).toBeFalsy()
+    expect(menu.shadowRoot.querySelector('li.ce-menu__item.is-active')).toBeNull()
+  })
+
+  it('无匹配项时 Enter 不派发选择', async () => {
+    const dd = mount()
+    await flush()
+    const input = await open(dd)
+    let picked = false
+    dd.on('select', () => { picked = true })
+    await type(input, 'zzz')
+    expect(dd.visibleItems).toEqual([])
+    expect(input.getAttribute('aria-activedescendant')).toBeFalsy()
+    key(input, 'Enter')
+    await flush()
+    expect(picked).toBe(false)
+    expect(dd.overlay.__visible).toBe(true)
+  })
 })
+
+async function openCustom(dd: any) {
+  click(dd.querySelector('[slot=trigger]'))
+  let input: HTMLInputElement | null = null
+  for (let i = 0; i < 40; i++) {
+    await nextFrame()
+    input = dd.overlay?.renderRoot?.querySelector('.ce-dropdown__search-input') as HTMLInputElement | null
+    if (input) break
+    await new Promise(r => setTimeout(r, 10))
+  }
+  await flush()
+  return input as HTMLInputElement
+}
+
+function key(input: Element, k: string) {
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }))
+}
 

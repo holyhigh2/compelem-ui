@@ -514,7 +514,7 @@ export class Cascader extends PickerBase {
             <ce-progress-circular slot="append" class="ce-picker-caret" r="9" width="3" indeterminate="true" @mousedown.stop></ce-progress-circular>
           `, () => h`
             <ce-icon slot="append" class="ce-picker-caret" size="${this.size}" .svg="${ChevronDown}"
-              ${show(!this.clearable || this.value == null || (Array.isArray(this.value) && !this.value.length))}
+              ${show(this.showAppendIcon(this.value))}
               @mousedown.stop @click.prevent="${this.onCaretClick}"></ce-icon>
           `)}
         </ce-input-tag>

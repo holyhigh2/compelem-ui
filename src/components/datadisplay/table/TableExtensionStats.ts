@@ -1,5 +1,5 @@
 import { Constructor } from "compelem";
-import { clone, each, filter, find, get, groupBy, isDefined, isString, keys, map, size, subtract, walkTree } from "myfx";
+import { clone, each, find, get, groupBy, isDefined, isString, keys, map, size, subtract, walkTree } from "myfx";
 import { DataType, STATS_METRICS, STATS_METRICS_BASE, type StatMetric } from "../../../constants";
 import { ColumnFoot } from "./ColumnFoot";
 import { Table } from "./Table";
@@ -169,15 +169,13 @@ export function TableExtensionStats<T extends Constructor<any>>(spuerClass: T) {
           let rowData = this.renderList[Number(rk)]
           dataList.push(rowData)
         })
-        filter(this.__selectedCells, (c: CellPos) => {
+        each(this.__selectedCells, (c: CellPos) => {
           let col = this._columnFootMap.get(c.prop)
           if (col?.stats) {
             if (isString(col.stats)) {
               statsColStatMap[c.prop] = col.stats
             }
-            let colData: any[] = []
-
-            statsColData[c.prop] = colData
+            statsColData[c.prop] = []
           }
         })
         this.__calcStat(dataList, statsColData as any, this._calcFn, statsColStatMap, STATS_METRICS_BASE, STATS_METRICS)

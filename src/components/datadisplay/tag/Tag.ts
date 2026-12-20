@@ -1,7 +1,7 @@
 import { ICloseable } from "@/interfaces/ICloseable";
 import { csscope, Csscope, emits, h, html, ifTrue, prop, tag, Template } from "compelem";
 import { isBlank } from "myfx";
-import { Close } from "../../../icons/icons";
+import { CloseLine } from "../../../icons/icons";
 import type { IconFactory } from "../../../icons/registry";
 import { APPEARANCE_LAYER, AppearanceElem, AppearanceSize } from "../../../base/Appearance";
 import style from "./style.scss?tmpl";
@@ -78,7 +78,7 @@ export class Tag extends AppearanceElem implements ICloseable {
           </ce-icon>
         `)}
         <slot name="append"></slot>
-        ${ifTrue(this.closable, () => h`<ce-icon part="close" class="ce-tag-close" .svg="${Close}" role="button" tabindex="0" aria-label="关闭标签" @click="${this.onClose}"></ce-icon>`)}
+        ${ifTrue(this.closable, () => h`<ce-icon part="close" class="ce-tag-close" .svg="${CloseLine}" role="button" tabindex="0" aria-label="关闭标签" @click="${this.onClose}"></ce-icon>`)}
       </div>
       ${html(APPEARANCE_LAYER)}
     `;

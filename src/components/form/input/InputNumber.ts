@@ -140,7 +140,7 @@ export class InputNumber extends ControlBox implements IInputRange {
       loading: this.loading,
       label: this.label
     }, this.attrs))} @focus="${this.onFocus}" @input="${this.onInput}" @change="${this.onChange}" @blur="${this.onBlur}" @clear="${this.onClear}">
-          ${ifTrue(this.control, () => h`
+          ${ifTrue(this.control && this.showAppendIcon(this.__innerValue), () => h`
             <div class="ce-input-control" slot="append" @mousedown="${this.onControlClick}">
               <ce-icon .svg="${ChevronUp}"></ce-icon>
               <ce-icon .svg="${ChevronDown}"></ce-icon>

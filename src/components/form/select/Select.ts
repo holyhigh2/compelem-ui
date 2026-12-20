@@ -439,7 +439,7 @@ export class Select extends ControlBox {
               slot="append"
               .svg="${ChevronDown}"
               @mousedown.stop="${this.onClickIcon}"
-              ${show(!this.clearable || (!this.value))}
+              ${show(this.showAppendIcon(this.value))}
             >
             </ce-icon>
           `)}

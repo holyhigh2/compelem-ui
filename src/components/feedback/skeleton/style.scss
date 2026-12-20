@@ -7,6 +7,15 @@
 
 .ce-skeleton {
   width: 100%;
+  // 切换 loading 时离场分支与入场分支会短暂同时在 DOM 中；
+  // 用同一网格单元叠放，避免两段高度相加把下方内容顶下去再弹回。
+  display: grid;
+}
+
+.ce-skeleton-wrap,
+.ce-skeleton-slot {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
 
 .ce-skeleton-wrap {

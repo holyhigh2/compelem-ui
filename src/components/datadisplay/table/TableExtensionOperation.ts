@@ -274,7 +274,6 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
         }
       }
 
-      let checking = false;
       let rowHeight = this.vRowHeight;
       let maxRowIndex = this.renderList.length
       let scroller = this.scroller
@@ -283,13 +282,15 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       let sx = e.clientX, sy = e.clientY
       let posMap: Record<number, number> = {};
       let startPos = this.fixedLeftConHead.previousElementSibling ? this.fixedLeftConHead.previousElementSibling.offsetWidth : 0;
-      let fixedRightCols: any = []
       each(this.getRenderColumns(), (c: Record<string, any>, i: number) => {
         posMap[startPos] = i;
-        startPos += c.width ?? c.minWidth;
-        if (this._fieldMap.get(c.prop).fixed === 'right') {
-          fixedRightCols.push([c, i])
-        }
+        // 列宽以列元素的实时宽度为准：表格可被外部（fill 撑满、列宽 API）改写
+        // `renderWidth`，此时缓存的列元数据 `c.width` 可能还没回写；框选坐标必须
+        // 和实际渲染宽度一致，否则鼠标映射会横向偏移到右侧多列。
+        const colEl = this._fieldMap.get(c.prop) as any
+        const liveWidth = Number(colEl?.renderWidth ?? colEl?.width)
+        const width = liveWidth > 0 ? liveWidth : Number(c.width ?? c.minWidth) || 0
+        startPos += width;
       });
       let viewWidth = this.offsetWidth
       let headerHeight = this.tableHead.offsetHeight
@@ -365,21 +366,13 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
         },
         onEnd: () => {
           throttledMove.cancel()
-          mouseUp(e, checking, startCellPos, endCellPos);
+          // 第 2 个占位参数保留：句柄可能来自宿主/填充柄（getFillerDragHandles），按位置取后续参数
+          mouseUp(e, false, startCellPos, endCellPos);
         }
       })
     }
-    __lastStartPos: CellPos
-    __lastEndPos: CellPos
     __locateSelector(startPos: CellPos, endPos: CellPos) {
       let scs: CellPos[] = []
-      if (startPos) {
-        this.__lastStartPos = startPos
-        this.__lastEndPos = endPos
-      } else if (this.__lastStartPos) {
-        startPos = this.__lastStartPos
-        endPos = this.__lastEndPos
-      }
       let minR = Math.min(startPos.rowIndex, endPos.rowIndex)
       let minC = Math.min(startPos.colIndex, endPos.colIndex)
       let maxR = Math.max(startPos.rowIndex, endPos.rowIndex)
@@ -412,15 +405,13 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       this.__selectedCells = []
       this.__renderSelector()
     }
-    __getSelectDragHandles(se: MouseEvent) {
+    __getSelectDragHandles(_se: MouseEvent) {
       let that = this;
       return {
         mouseMove: function (
-          moe: MouseEvent,
+          _moe: MouseEvent,
           startPos: CellPos,
-          endPos: CellPos,
-          moveX: number,
-          moveY: number
+          endPos: CellPos
         ) {
           that.__locateSelector(startPos, endPos)
 
@@ -433,7 +424,7 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
             }
           }
         },
-        mouseUp: function (e: MouseEvent, checking: boolean, startPos: CellPos,
+        mouseUp: function (e: MouseEvent, _checking: boolean, startPos: CellPos,
           endPos: CellPos) {
           if (e.button === 2) {
             let sc = find(that.__selectedCells, (sc: any) => sc.rowIndex === startPos.rowIndex && sc.prop === startPos.prop)

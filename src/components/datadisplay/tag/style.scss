@@ -109,12 +109,18 @@
     background: transparent;
     border-radius: inherit;
     color: inherit;
+    // 与输入框清除 X 同一规格：0.875em（md = 14px，随 tag 字号档缩放）的线性细描边，
+    // 比标签文字小一号；2px 内边距后悬停区 18×18，比 24px 的标签再小一圈。
+    box-sizing: content-box;
+    padding: var(--ce-spacing-xxs);
+    font-size: 0.875em;
     transition: all var(--ce-motion-duration-base);
 
     &:hover {
       // font-size: var(--ce-font-md);
-      color: var(--ce-color-on-primary, var(--ce-color-bg));
-      background: rgb(var(--ce-color-text-desc-rgb) / .5);
+      // 悬停叠系统状态层（浅灰底 + 图标加深），与输入框清除 X 共用同一组 token，避免两处 hover 底色漂移
+      color: var(--ce-close-hover-color);
+      background: var(--ce-close-hover-bg);
     }
   }
 }

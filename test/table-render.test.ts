@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import '../.generated/entries/ce-column'
 import { Table } from '../src/components/datadisplay/table/Table'
 import { ConfigType, RowHeightType, TableEvents } from '../src/components/datadisplay/table/types'
+import { DataType } from '../src/constants'
 import { flush } from './helpers'
 
 /**
@@ -61,20 +62,26 @@ describe('ce-table 逐格跳过渲染', () => {
 })
 
 describe('ce-table 填充热路径', () => {
-  it('_fillRow 每行只建一次格子索引，逐格全行查找只留给 __legacyFill 分支', () => {
+  it('_fillRow 每行只建一次格子索引，格子和内容层都走 Map 直取', () => {
     const body = tableSource.match(/_fillRow\(row: HTMLElement, rowIndex: number[^)]*\)\s*\{([\s\S]*?)\n  \}/)
     expect(body, '_fillRow 实现缺失').toBeTruthy()
-    expect(body![1]).toMatch(/const legacy = this\.__legacyFill/)
     expect(body![1]).toMatch(/const cellMap = new Map<string, HTMLElement>\(\)/)
     expect(body![1]).toMatch(/const contentMap = new Map<string, HTMLElement>\(\)/)
-    // 逐格 `row.querySelector('.ce-table-cell[column=…]')` 是 O(行内格子数)，100 列时这一段最贵，
-    // 默认路径必须仍走 Map 直取（旧写法只能出现在 `legacy ?` 的另一支）
-    expect(body![1]).toMatch(/const cellEl = legacy\s*\?[\s\S]{0,260}?: cellMap\.get\(c\.prop\)/)
-    expect(body![1]).toMatch(/const content = legacy\s*\?[\s\S]{0,260}?: contentMap\.get\(c\.prop\)/)
+    // 逐格 `row.querySelector('.ce-table-cell[column=…]')` 是 O(行内格子数)，100 列时最贵，
+    // 不允许回退到逐格全行查找
+    expect(body![1]).toMatch(/const cellEl = cellMap\.get\(c\.prop\)/)
+    expect(body![1]).toMatch(/const content = contentMap\.get\(c\.prop\)/)
+    expect(body![1]).not.toMatch(/row\.querySelector\('\.ce-table-cell\[column=/)
   })
 
-  it('__legacyFill 默认关闭', () => {
-    expect(tableSource).toMatch(/__legacyFill = false/)
+  it('压测调试开关已移除，热路径不再留双轨分支', () => {
+    expect(tableSource).not.toMatch(/__legacyFill|__noWindow|__noOffscreen|__noSnap|__noMaterialize/)
+  })
+
+  it('某列取不到值只跳过该格，不截断整行填充', () => {
+    const body = tableSource.match(/_fillRow\(row: HTMLElement, rowIndex: number[^)]*\)\s*\{([\s\S]*?)\n  \}/)
+    expect(body![1]).toMatch(/if \(!val\) continue/)
+    expect(body![1]).not.toMatch(/if \(!val\) return/)
   })
 
   it('文本写入走 writeText（复用节点、值未变不写）', () => {
@@ -82,9 +89,8 @@ describe('ce-table 填充热路径', () => {
   })
 
   it('无合并数据时 __matchSpanStyle 直接返回', () => {
-    // force 只服务 __legacyFill 压测分支，默认路径仍由 __hasSpan 早退
-    expect(spanSource).toMatch(/if \(!force && !this\.__hasSpan\) return/)
-    expect(tableSource).toMatch(/__matchSpanStyle\(cellEl, rowIndex, c\.prop, legacy\)/)
+    expect(spanSource).toMatch(/if \(!this\.__hasSpan\) return/)
+    expect(tableSource).toMatch(/__matchSpanStyle\(cellEl, rowIndex, c\.prop\)/)
   })
 
   it('合并痕迹用 SPAN_MARK 判定，不再逐格 remove 7 个 class', () => {
@@ -103,7 +109,7 @@ describe('ce-table 列窗口', () => {
   })
 
   it('窗口化在 optimizeRender=false 时关闭（打印/导出要整表内容）', () => {
-    expect(tableSource).toMatch(/#computeColWindow\(\)[^{]*\{\s*if \(!this\.optimizeRender \|\| this\.__legacyFill \|\| this\.__noWindow\) return null/)
+    expect(tableSource).toMatch(/#computeColWindow\(\)[^{]*\{\s*if \(!this\.optimizeRender\) return null/)
   })
 
   it('窗口外的格子被标记跳过渲染，并随关闭标记还原', () => {
@@ -166,7 +172,7 @@ describe('ce-table 结构虚拟化', () => {
 
 describe('ce-table 甩动降级', () => {
   it('一步跨过阈值就只重定位，数据留给 scrollend', () => {
-    expect(tableSource).toMatch(/const snap = this\.optimizeRender && !this\.__noSnap && Math\.abs\(to - prevYTo\) > SNAP_FILL_ROWS \* rowH/)
+    expect(tableSource).toMatch(/const snap = this\.optimizeRender && Math\.abs\(to - prevYTo\) > SNAP_FILL_ROWS \* rowH/)
     expect(tableSource).toMatch(/if \(snap\) return/)
   })
 
@@ -334,5 +340,40 @@ describe('ce-scroller 滚动顺序', () => {
     // 反过来写会在监听者改完大批 transform 之后强制一次 style + layout
     expect(scrollerSource).toMatch(/const prevTop = this\.contentWrapper\.scrollTop\s*this\.contentWrapper\.scrollTop = scrollTo\s*this\.emit\('scroll'/)
     expect(scrollerSource).toMatch(/if \(!doScroll\) this\.contentWrapper\.scrollTop = prevTop/)
+  })
+})
+
+describe('ce-table 单元格格式化统一口径', () => {
+  const makeTable = (col: any, row: any) => {
+    if (!customElements.get('ce-table')) customElements.define('ce-table', Table)
+    const table = document.createElement('ce-table') as any
+    Object.defineProperties(table, {
+      renderList: { value: [row], configurable: true },
+      rowKey: { value: 'id', configurable: true },
+      _fieldMap: { value: new Map([['t', col]]), configurable: true },
+    })
+    return table
+  }
+
+  it('数字时间戳在编辑/复制取值路径原样保留，不再误走 formatDate', () => {
+    const table = makeTable({ dataType: DataType.DateTime, pattern: 'yyyy-MM-dd HH:mm' }, { id: 'r1', t: 1700000000000 })
+    expect(table.__getRenderValue('t', 0)).toBe(1700000000000)
+  })
+
+  it('hideZero 在 pattern 格式化前生效，0 值走列级占位', () => {
+    const table = makeTable({ dataType: DataType.Number, pattern: '###.00', hideZero: true, emptyText: '-' }, { id: 'r1', t: 0 })
+    expect(table.__getRenderValue('t', 0)).toBe('-')
+  })
+
+  it('_getCellValue 与 __getRenderValue 共用同一格式化实现', () => {
+    expect(tableSource).toMatch(/#formatCellValue\(col: Column, val: string, isHtml = false\)/)
+    expect(tableSource).toMatch(/rs = this\.#formatCellValue\(colEl, rs\)/)
+    expect(tableSource).toMatch(/html = this\.#formatCellValue\(col, html, isHtml\)/)
+  })
+
+  it('rowHeight/vRowHeight 同轮变更只重建一次虚拟列表', () => {
+    expect(tableSource).toMatch(/#queueResetVirtualList\(\) \{\s*if \(this\.#resetVListPending\) return/)
+    const body = tableSource.match(/watchRowHeightProp\(nv: number\)\s*\{([\s\S]*?)\n  \}/)
+    expect(body![1]).toMatch(/this\.#queueResetVirtualList\(\)/)
   })
 })

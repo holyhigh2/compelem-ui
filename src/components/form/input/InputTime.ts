@@ -36,6 +36,8 @@ export class InputTime extends BaseInput {
 
   //////////////////////////////////// props
   @prop hideSeconds = false;
+  /** 隐藏尾部时钟图标（范围组件在任意一端有值时统一下发） */
+  @prop noIcon = false;
   @prop({ type: String, model: true }) value = ''
 
   @state __innerValue: string | number = '';
@@ -105,7 +107,7 @@ export class InputTime extends BaseInput {
       label: this.label
     }, this.attrs))} @clear="${this.onClear}" @change="${this.onChangeMask}">
         <div slot="append">
-          <ce-icon .svg="${Clock}" style="color:var(--ce-color-placeholder);cursor:pointer;" @click="${this.openTimePanel}"></ce-icon>
+          ${ifTrue(!this.noIcon && this.showAppendIcon(this.__innerValue), () => h`<ce-icon class="ce-input-clock" .svg="${Clock}" @click="${this.openTimePanel}"></ce-icon>`)}
           <slot name="append"></slot>
         </div>
       </ce-input-mask>

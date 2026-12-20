@@ -26,14 +26,7 @@ export function TableExtensionCellNote<T extends Constructor<any>>(spuerClass: T
       this.onLeaveCell(target as HTMLElement);
     }
     onEnterCell(cell: HTMLElement) {
-      let cellContent: HTMLElement | null = cell
-      if (!cell.classList.contains('c-table-cell-content')) {
-        cellContent = cell?.querySelector('.ce-table-cell-content') || null
-      }
-
       if (cell) {
-        if (cellContent && cellContent.scrollWidth > cellContent.clientWidth) {
-        }
         let keyNote = cell.hasAttribute(NOTE_ATTR)
         if (keyNote) {
           let prop = cell.getAttribute('column')

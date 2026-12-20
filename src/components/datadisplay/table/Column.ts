@@ -163,7 +163,7 @@ export class Column extends Field {
   rootCol: Column | null = null;
   tableRef: Table
   /////////////////////////////////// watches
-  @watch(['width', 'minWidth', 'align', 'renderWidth'], { immediate: false })
+  @watch(['width', 'minWidth', 'renderWidth'], { immediate: false })
   watchStyle(nv: string, ov: string, srcName: string) {
     if (this.silent) return;
     // 列尚未接入表格时 tableRef 为空，跳过样式回写（挂载时序问题，接入后由 Report/Table 重算）
@@ -270,9 +270,6 @@ export class Column extends Field {
   }
 
   //////////////////////////////////// lifecycles
-  constructor(...args: any[]) {
-    super(...args)
-  }
   render(): Template {
     return h`<div part="columnheader" role="columnheader" class="ce-table-cell" ?config="${this.config && !this.hasChild && !!this.prop && !this.type}" data-action="config">
       <div class="ce-table-cover" part="cover"></div>
@@ -339,9 +336,6 @@ export class Column extends Field {
     if (isUndefined(this.renderWidth) && this.minWidth) {
       this.renderWidth = this.minWidth
     }
-
-    setTimeout(() => {
-    }, 100)
 
     // renderRoot / tableRef 在列挂载阶段可能尚未就绪（挂载时序问题），未就绪时跳过分隔条绑定，待列接入表格后由 Report/Table 重新补设样式
     if (!this.renderRoot || !this.tableRef) return;

@@ -1,4 +1,4 @@
-import { CompElem, css, csscope, Csscope, emits, h, ifTrue, isInEventPath, prop, query, state, styles, tag, Template, watch } from "compelem";
+import { bind, CompElem, css, csscope, Csscope, emits, h, ifTrue, isInEventPath, prop, query, state, styles, tag, Template, watch } from "compelem";
 import { escapeHtml, isString, map } from "myfx";
 import { Menu } from "../menu/Menu";
 import { Overlay } from "../../overlays/overlay/Overlay";
@@ -23,6 +23,8 @@ function resolveOriginalItem(items: Array<any>, path: string) {
 
 /** 指针打开后，首次用这些键才把焦点移进菜单 */
 const FOCUS_ON_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter", " "]);
+/** 下拉实例序号：用于关联 combobox 与菜单 id */
+let dropdownSeq = 0;
 
 /**
  * 下拉菜单
@@ -57,6 +59,8 @@ const FOCUS_ON_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter", " "]);
 @emits('select', 'hover', 'open', 'close')
 @tag('ce-dropdown')
 export class Dropdown extends CompElem {
+  /** 当前实例的 id 前缀：用于搜索输入框与菜单的 aria 关联 */
+  uid = `ce-dropdown-${++dropdownSeq}`;
 
   @query('ce-overlay')
   overlay: Overlay
@@ -87,6 +91,8 @@ export class Dropdown extends CompElem {
   @state rev = 0
   /** 搜索关键字 */
   @state query = ""
+  /** 搜索高亮项的 id（供 input[aria-activedescendant] 引用） */
+  @state activeDescendant = ""
   /** Overlay 的 open 桥接会触发两次；按「每次打开派发一次」去重，关闭时复位 */
   openNotified = false
   /** 点触发器收起时吞掉紧随其后的 mousedown/click，避免 Overlay 再次打开 */
@@ -183,6 +189,7 @@ export class Dropdown extends CompElem {
         ${ifTrue(this.opened, () => h`
         <div class="ce-dropdown__panel" ${styles(this.offsetStyle)}>
           <ce-menu inline round keyboard
+            id="${this.uid}-menu"
             theme="${this.theme}"
             min-width="${this.menuMinWidth}"
             maxHeight="${this.maxHeight}"
@@ -212,7 +219,16 @@ export class Dropdown extends CompElem {
                 "border-radius": "8px",
               })}>
                 <ce-icon class="ce-dropdown__search-icon" .svg="${Search}" size="14" ${styles({ flex: "none", color: "var(--menu-fg-muted)" })}></ce-icon>
-                <input class="ce-dropdown__search-input" type="text" placeholder="${this.searchPlaceholder}" @input="${this.onSearchInput}" ${styles({
+                <input class="ce-dropdown__search-input" type="text" placeholder="${this.searchPlaceholder}" autocomplete="off"
+                  ${bind({
+                    role: "combobox",
+                    "aria-autocomplete": "list",
+                    "aria-expanded": "true",
+                    "aria-haspopup": "menu",
+                    "aria-controls": `${this.uid}-menu`,
+                    "aria-activedescendant": this.activeDescendant || null,
+                  })}
+                  @input="${this.onSearchInput}" @keydown="${this.onSearchKeydown}" ${styles({
                   flex: "1",
                   "min-width": "0",
                   padding: "0",
@@ -313,8 +329,71 @@ export class Dropdown extends CompElem {
     if (e.key === "ArrowUp") this.focusLast(0)
     else this.focusMenu(0)
   }
+  getMenu(): Menu | null {
+    return (this.overlay?.renderRoot?.querySelector('ce-menu') as Menu | null) ?? null
+  }
   onSearchInput(e: Event) {
     this.query = (e.target as HTMLInputElement).value
+    // 等过滤后的 items 同步到 ce-menu 再决定高亮：输入非空自动高亮首项，清空则不预高亮
+    this.nextTick(() => this.refreshSearchHighlight())
+  }
+  /** 输入框内键盘导航：焦点始终留在输入框，只移动菜单高亮 */
+  onSearchKeydown(e: KeyboardEvent) {
+    if (e.isComposing) return
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault()
+      const menu = this.getMenu()
+      if (!menu) return
+      const li = menu.moveHighlight(e.key === "ArrowDown" ? 1 : -1)
+      this.activeDescendant = li?.id || ""
+      return
+    }
+    if (e.key === "Enter") {
+      e.preventDefault()
+      const menu = this.getMenu()
+      if (!menu) return
+      // 选中当前高亮项；由 ce-menu 的 click 路径复用 select 事件与收起逻辑
+      menu.clickHighlighted()
+    }
+  }
+  /** 过滤结果同步到菜单后，非空关键字高亮首项；空查询/无结果清掉高亮 */
+  refreshSearchHighlight(attempt = 0) {
+    if (!this.overlay?.__visible) {
+      this.activeDescendant = ""
+      return
+    }
+    const menu = this.getMenu()
+    if (!menu) {
+      if (attempt < 20) setTimeout(() => this.refreshSearchHighlight(attempt + 1), 20)
+      return
+    }
+    if (!this.query.trim()) {
+      menu.clearHighlight()
+      this.activeDescendant = ""
+      return
+    }
+    const want = this.visibleItems
+    if (!want.length) {
+      menu.clearHighlight()
+      this.activeDescendant = ""
+      return
+    }
+    const first = want[0]
+    const wantText = isString(first) ? first : (first?.text ?? first?.label ?? "")
+    const list = menu.getItems() ?? []
+    const curFirst = list[0]
+    const curText = isString(curFirst) ? curFirst : (curFirst?.text ?? curFirst?.label ?? "")
+    const synced = list.length === want.length && String(curText) === String(wantText)
+    if (!synced) {
+      if (attempt < 20) setTimeout(() => this.refreshSearchHighlight(attempt + 1), 20)
+      return
+    }
+    const li = menu.highlightFirst()
+    if (!li?.id && attempt < 20) {
+      setTimeout(() => this.refreshSearchHighlight(attempt + 1), 20)
+      return
+    }
+    this.activeDescendant = li?.id || ""
   }
   focusSearch(attempt: number) {
     const input = this.overlay?.renderRoot?.querySelector(".ce-dropdown__search-input") as HTMLInputElement | null
@@ -334,6 +413,8 @@ export class Dropdown extends CompElem {
     }
     if (this.searchable) {
       this.query = ""
+      this.activeDescendant = ""
+      this.nextTick(() => this.getMenu()?.clearHighlight())
       // hover 打开不抢焦点，避免扫过触发器就把光标吸进搜索框
       if (this.trigger !== "hover") this.focusSearch(0)
       return
@@ -368,13 +449,17 @@ export class Dropdown extends CompElem {
   onOverlayClose() {
     if (this.searchable) {
       this.query = ""
+      this.activeDescendant = ""
       const input = this.overlay?.renderRoot?.querySelector(".ce-dropdown__search-input") as HTMLInputElement | null
       if (input) input.value = ""
     }
     // 收起上次打开时展开的子菜单：内联模式不能调用 menu.close()（它会写 left:-9999px），
-    // setItems 会重置 expandedMap 与子层定位。
-    const menu = this.overlay?.renderRoot?.querySelector('ce-menu') as Menu | null
-    if (menu) menu.setItems(menu.getItems())
+    // setItems 会重置 expandedMap 与子层定位，同时清掉旧高亮。
+    const menu = this.getMenu()
+    if (menu) {
+      menu.clearHighlight()
+      menu.setItems(menu.getItems())
+    }
     this.openNotified = false
     this.pointerOpened = true
     this.emit('close', {})
@@ -384,6 +469,12 @@ export class Dropdown extends CompElem {
   }
   onHover(obj: Record<string, any>) {
     const { item, index } = resolveOriginalItem(this.visibleItems, obj.path)
+    // 搜索模式下 hover 与键盘高亮保持同一份状态，避免两行同时高亮
+    if (this.searchable && obj.el) {
+      const menu = this.getMenu()
+      menu?.highlightElement(obj.el)
+      this.activeDescendant = obj.el.id || ""
+    }
     const arg = { item, index, el: obj.el }
     this.emit('hover', arg as any)
   }

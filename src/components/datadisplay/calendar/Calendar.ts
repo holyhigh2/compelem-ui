@@ -432,9 +432,10 @@ export class Calendar extends AppearanceElem {
     const month = pair[1] ? parseInt(pair[1], 10) : (parseInt(this.selectedMonth, 10) || 1);
     this.selectedYear = String(year);
     this.selectedMonth = String(month);
-    // 选年只切换面板上下文；选月才跳转并关闭
+    // 选年也要按当前月份跳转，保证日历日期立刻跟着年变化；面板保持打开继续选月
+    const target = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
+    this.navigate(target);
     if (obj?.type === "m") {
-      this.navigate(`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`);
       this.ymPanel?.close();
     }
   }

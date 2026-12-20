@@ -206,7 +206,7 @@ export class InputDate extends ControlBox implements IInputRange {
       label: this.label
     }, this.attrs))} >
         <div slot="append" >
-          ${ifTrue(isEmpty(this.slots.append) && !this.noIcon, () => h`<ce-icon class="ce-input-calendar" ${show(!this.clearable || (!this.value))} .svg="${Calendar}" @click="${this.openDatePanel}"></ce-icon>`)}
+          ${ifTrue(isEmpty(this.slots.append) && !this.noIcon, () => h`<ce-icon class="ce-input-calendar" ${show(this.showAppendIcon(this.__innerValue))} .svg="${Calendar}" @click="${this.openDatePanel}"></ce-icon>`)}
           <slot name="append"></slot>
         </div>
       </ce-input-mask>

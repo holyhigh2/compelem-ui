@@ -360,9 +360,14 @@
 
       ce-icon {
         &.ce-input-close {
-          color: fn.color(--ce-color-placeholder-rgb);
+          // 0.875em（md = 14px，比标签/控件文字小一号，随输入框字号档缩放）+ 2px 内边距 + content-box：
+          // 悬停底色有一圈留白（总盒 18×18），不再紧贴笔画，也不显大；色值 / 圆角与标签关闭 X 一致。
+          color: rgb(var(--ce-color-placeholder-rgb) / 0.75);
           visibility: visible;
-          border-radius: var(--ce-round-circle);
+          font-size: 0.875em;
+          box-sizing: content-box;
+          padding: var(--ce-spacing-xxs);
+          border-radius: var(--ce-round-sm);
           flex: 0 0 auto;
         }
       }
@@ -374,18 +379,14 @@
 
       ce-icon.ce-input-close {
         transform: scale(1) !important;
-        font-weight: bolder;
-        // color: fn.color(--ce-color-error-rgb) !important;
-        border-radius: var(--ce-round-circle);
-
         cursor: pointer;
       }
 
+      // 悬停走系统状态层：浅灰底 + 图标加深（与标签关闭 X 共用 --ce-close-hover-* token），不做缩放，避免视觉尺寸跳动
       &:hover {
         ce-icon.ce-input-close {
-          background: rgb(var(--ce-color-text-rgb) / 0.08);
-          border-radius: inherit;
-          transform: scale(1.1) !important;
+          color: var(--ce-close-hover-color);
+          background: var(--ce-close-hover-bg);
         }
       }
     }

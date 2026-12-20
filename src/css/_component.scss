@@ -50,6 +50,11 @@
     // 图标基准：1.2 = 1 / 墨迹占比（24-viewBox 图标约 0.833）。与文字并排时
     // 视觉墨迹才与汉字等重；纯图标控件在组件内覆盖为 1.35。
     --ce-icon-unit: 1.2em;
+    //可关闭图标（输入框清除 X / 标签关闭 X）的悬停态：统一走系统状态层（文字色叠加）。
+    //8% 叠在 pale 标签底（约 #edeef0）上只差十几个色阶，几乎看不出 hover，故提到 14%：
+    //在白底输入框上仍是浅灰（约 #e4e5e6），在标签灰底上是清晰但不过重的一档深灰（约 #d4d6d9）。
+    --ce-close-hover-bg: rgb(var(--ce-color-text-rgb) / 0.14);
+    --ce-close-hover-color: var(--ce-color-text);
     //skeleton
     --ce-skeleton-base: rgb(var(--ce-color-border-secondary-rgb, 229 231 235));
     --ce-skeleton-highlight: rgb(var(--ce-color-bg-rgb, 244 245 247));

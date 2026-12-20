@@ -13,6 +13,8 @@ const enum CheckMode {
   CHECKBOX = "checkbox",
 }
 const EDGE = 20;
+/** 菜单实例序号：给 li 生成稳定 id，供外部 aria-activedescendant 引用 */
+let menuSeq = 0;
 
 /**
  * 右侧定制区里真正的交互控件。
@@ -374,6 +376,8 @@ export type MenuEntry = MenuItem | null
 @emits("select", "hover", "submenu-open", "submenu-close", "escape")
 @tag("ce-menu")
 export class Menu extends CompElem {
+  /** 当前实例的 id 前缀（每个 li 的 id 为 `${menuUid}-item-${path}`） */
+  menuUid = `ce-menu-${++menuSeq}`;
   #expanded: Record<string, HTMLElement> = {};
   /** path → 元素型 extra（渲染后被挂进 .ce-menu__extra，宿主自持引用） */
   /**
@@ -695,6 +699,8 @@ export class Menu extends CompElem {
     // 类型只能是 any：本方法体会被编译器内联进 forEach 回调，prelude 里
     //任何类型标识符（Record / 索引签名的 k…）都会撞 D3 自由标识符检查
     const aria: any = {
+      // 稳定 id：搜索下拉的高亮项通过 input[aria-activedescendant] 关联
+      id: `${this.menuUid}-item-${pathKey || "0"}`,
       role: visible
         ? section
           ? "presentation"
@@ -1165,15 +1171,32 @@ export class Menu extends CompElem {
     if (next) this.#focus(next);
   }
   #focus(li: HTMLElement) {
+    this.#setActive(li, true);
+  }
+  /**
+   * 切换当前高亮项。
+   * @param focus true 时移动 DOM 焦点（常规菜单键盘导航）；false 时只切 `.is-active`，
+   *   焦点留在外部（搜索下拉的输入框）继续接收键盘输入
+   */
+  #setActive(li: HTMLElement | null, focus: boolean) {
     if (this.#activeLi && this.#activeLi !== li) {
       this.#activeLi.classList.remove("is-active");
     }
     this.#activeLi = li;
+    if (!li) return;
     li.classList.add("is-active");
+    if (!focus) return;
     li.focus();
     if (isArray(this.#resolveItem(li)?.children) && this.submenuTrigger === "hover") {
       this._expandChildren(li);
     }
+  }
+  /** 根层可见且可交互的项（高亮导航的候选集） */
+  #rootFocusable(): HTMLElement[] {
+    const root = this.renderRoot;
+    if (!root) return [];
+    return Array.from(root.querySelectorAll<HTMLElement>("ul.ce-menu__list--root > li.ce-menu__item"))
+      .filter((el) => this.#isFocusable(el));
   }
   //////////////////////////////////// public api
   setItems(items: Array<any>) {
@@ -1184,6 +1207,8 @@ export class Menu extends CompElem {
     this.extraEls = {};
     this.#pendingLi = null;
     this.#clearExpandTimer();
+    // 重设列表后旧高亮可能指向被过滤掉的节点，先清空由使用方决定是否重建
+    this.clearHighlight();
   }
   getItems() {
     return this.itemList;
@@ -1212,10 +1237,52 @@ export class Menu extends CompElem {
     if (list[0]) this.#focus(list[0])
   }
   focusLast() {
-    const list = Array.from(this.renderRoot!.querySelectorAll<HTMLElement>(
-      "ul.ce-menu__list--root > li.ce-menu__item"
-    )).filter(el => this.#isFocusable(el))
+    const list = this.#rootFocusable()
     if (list[list.length - 1]) this.#focus(list[list.length - 1])
+  }
+  /** 仅高亮首个可用项，不移动 DOM 焦点（搜索下拉用） */
+  highlightFirst(): HTMLElement | null {
+    const li = this.#rootFocusable()[0] ?? null;
+    this.#setActive(li, false);
+    return li;
+  }
+  /** 仅高亮末个可用项，不移动 DOM 焦点 */
+  highlightLast(): HTMLElement | null {
+    const list = this.#rootFocusable();
+    const li = list[list.length - 1] ?? null;
+    this.#setActive(li, false);
+    return li;
+  }
+  /** 仅高亮指定项（如鼠标 hover 同步），不移动 DOM 焦点 */
+  highlightElement(li: HTMLElement | null) {
+    if (!li || !this.#isFocusable(li) || !this.renderRoot?.contains(li)) return;
+    this.#setActive(li, false);
+  }
+  /** 在根层可用项之间移动高亮（step=±1，循环），不移动 DOM 焦点 */
+  moveHighlight(step: number): HTMLElement | null {
+    const list = this.#rootFocusable();
+    if (!list.length) {
+      this.clearHighlight();
+      return null;
+    }
+    const idx = this.#activeLi ? list.indexOf(this.#activeLi) : -1;
+    const next = idx < 0
+      ? (step > 0 ? list[0] : list[list.length - 1])
+      : list[(idx + step + list.length) % list.length];
+    this.#setActive(next, false);
+    return next;
+  }
+  /** 清空高亮（不移除 DOM 焦点） */
+  clearHighlight() {
+    this.#setActive(null, false);
+  }
+  /** 触发当前高亮项；无高亮/已失效时返回 false（不移除 DOM 焦点） */
+  clickHighlighted(): boolean {
+    const li = this.#activeLi;
+    if (!li || !this.renderRoot?.contains(li) || !this.#isFocusable(li)) return false;
+    // 用 composed 点击模拟真实用户点击：事件能穿过各层 shadow 到达菜单与浮层的路径判定
+    li.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true }));
+    return true;
   }
   /**
    * 定位并显示菜单。定位是可选的 —— 宿主完全可以自己摆位置，只用面板。
@@ -1289,9 +1356,6 @@ export class Menu extends CompElem {
     this.#clearExpandTimer();
     each(this.#expanded, (li) => this.#collapse(li));
     this.#expanded = {};
-    if (this.#activeLi) {
-      this.#activeLi.classList.remove("is-active");
-      this.#activeLi = null;
-    }
+    this.clearHighlight();
   }
 }

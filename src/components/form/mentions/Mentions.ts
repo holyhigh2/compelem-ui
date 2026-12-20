@@ -102,6 +102,15 @@ export class Mentions extends CompElem<null> {
   }
 
   /**
+   * 模板渲染用的行数据：把下标显式带在行对象上。
+   * 不能依赖 forEach 项模板的第二参当下标——那里收到的是 keyFn 的返回值（候选 value），
+   * 会让 optionId / 高亮比较拿到字符串，aria-activedescendant 与选项 id 对不上、高亮永不更新。
+   */
+  private get rows(): Array<{ item: MentionOption; index: number }> {
+    return this.panel.items.map((item, index) => ({ item, index }));
+  }
+
+  /**
    * 在光标之前找最近的前缀，并确认前缀与光标之间没有空白。
    * 按光标而不是整段文本末尾判断，才能在任意位置（含行中）触发。
    */
@@ -289,26 +298,26 @@ export class Mentions extends CompElem<null> {
             ${ifTrue(!this.loading && this.panel.count > 0, () => h`
               <div class="ce-picker-panel__viewport">
                 <div class="ce-picker-panel__spacer">
-                  ${forEach(this.panel.items, (item: PickerOption) => String(item.value), (item: PickerOption, i: number) => h`
+                  ${forEach(this.rows, (row) => `${row.index}:${row.item.value}`, (row) => h`
                     <div
                       class="ce-picker-option"
                       part="option"
-                      id="${this.panel.optionId(i)}"
+                      id="${this.panel.optionId(row.index)}"
                       role="option"
                       aria-selected="false"
-                      aria-disabled="${item.disabled ? 'true' : 'false'}"
-                      ${classes({ 'is-active': i === this.panel.activeIndex, 'is-disabled': !!item.disabled })}
+                      aria-disabled="${row.item.disabled ? 'true' : 'false'}"
+                      ${classes({ 'is-active': row.index === this.panel.activeIndex, 'is-disabled': !!row.item.disabled })}
                       @mouseenter="${() => {
-                        if (item.disabled) return;
-                        this.panel.activeIndex = i;
+                        if (row.item.disabled) return;
+                        this.panel.activeIndex = row.index;
                         this.forceUpdate();
                       }}"
                       @mousedown.prevent
                       @click="${() => {
-                        if (item.disabled) return;
-                        this.select(item);
+                        if (row.item.disabled) return;
+                        this.select(row.item);
                       }}"
-                    >${item.label}</div>
+                    >${row.item.label}</div>
                   `)}
                 </div>
               </div>

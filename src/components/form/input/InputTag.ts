@@ -1,6 +1,6 @@
 import { bind, computed, csscope, Csscope, emits, forEach, h, html, ifElse, ifTrue, prop, query, show, state, tag, Template, watch } from "compelem";
 import { isBlank, isEmpty, isString, size, slice, trim } from "myfx";
-import { Close } from "../../../icons/icons";
+import { CloseLine } from "../../../icons/icons";
 import { nodesToHTML } from "../../../utils/utils";
 
 import appearanceStyle from "../../../base/appearance.scss?tmpl";
@@ -106,7 +106,7 @@ export class InputTag extends BaseInput {
         </div>
         ${this.clearable}
         <span slot="append" class="ce-input-floating is-not-empty" >
-          <ce-icon class="ce-input-close" size="sm" .svg="${Close}" @mousedown.stop @click.prevent="${this.onClear}" ${show(this.clearable && !isEmpty(this.__innerValue))}></ce-icon>
+          <ce-icon class="ce-input-close" .svg="${CloseLine}" @mousedown.stop @click.prevent="${this.onClear}" ${show(this.clearable && !isEmpty(this.__innerValue))}></ce-icon>
           <slot name="append"></slot>
         </span>
       </ce-input>

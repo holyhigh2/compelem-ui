@@ -111,6 +111,34 @@
 }
 
 /* ------------------------------------------------------------------
+   InputTag 多选标签的内边距与排布
+   ------------------------------------------------------------------ */
+
+// 有标签时四边统一留白：此前沿用的是输入框 padding（左右 10px、上下 4px），
+// 加上标签按基线排版多出的 2px 行盒，实际肉眼看是 左 11 / 上 7 / 下 5。
+// 空值时不命中，占位文字仍保持普通输入框的 10px 左右内边距。
+:host(ce-input-tag) ce-input.ce-input-tag:not(.ce-input-tag-hideinput):has(.ce-input-tags > *) {
+  padding: var(--ce-spacing-xs);
+}
+
+:host(ce-input-tag[size="sm"]) ce-input.ce-input-tag[size="sm"]:not(.ce-input-tag-hideinput):has(.ce-input-tags > *),
+:host(ce-input-tag[size="xs"]) ce-input.ce-input-tag[size="xs"]:not(.ce-input-tag-hideinput):has(.ce-input-tags > *) {
+  padding: var(--ce-spacing-xxs);
+}
+
+// ce-tag 经 slot 透传进 .ce-input 后仍按 inline-block + vertical-align:middle 参与行盒，
+// 会把 24px 标签撑成 26px 行盒并整体下沉 1px（上下留白不一致、行间距也不受 gap 控制）。
+// Select 的 chip 包在 .ce-input-tag-display 里，先把它 display:contents 展开，
+// 再把 ce-tag 块级化成为 .ce-input 真正的 flex 子项：居中与 gap 行间距才按预期生效。
+:host(ce-input-tag) ce-input.ce-input-tag:not(.ce-input-tag-hideinput) .ce-input-tags .ce-input-tag-display {
+  display: contents;
+}
+
+:host(ce-input-tag) ce-input.ce-input-tag:not(.ce-input-tag-hideinput) .ce-input-tags ce-tag {
+  display: block;
+}
+
+/* ------------------------------------------------------------------
    ce-select 的多选 chip（tag 插槽）
    chip 由 ce-select 生成，但渲染在 ce-input-tag 的 shadow 里（它把 chip
    回调作为 default 插槽交出去），所以样式必须落在这个作用域，写在

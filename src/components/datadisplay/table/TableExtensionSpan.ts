@@ -269,18 +269,15 @@ export function TableExtensionSpan<T extends Constructor<any>>(spuerClass: T) {
         cells[i].removeAttribute(SPAN_MARK)
       }
     }
-    /**
-     * @param force 无视 `__hasSpan` 强制走一遍清理，用于 `Table.__legacyFill` 压测路径
-     */
-    __matchSpanStyle(cellEl: HTMLElement, rIndex: number, prop: string, force = false) {
-      if (!force && !this.__hasSpan) return
+    __matchSpanStyle(cellEl: HTMLElement, rIndex: number, prop: string) {
+      if (!this.__hasSpan) return
       const key = rIndex + ":" + prop
       let cellCls = this.__rowCellClassMap[key]
       let cellWidth = this.__rowCellWidthMap[key]
 
       // 没有合并样式的格子占绝大多数：只有上一轮留过 `SPAN_MARK` 的才需要清理。
       if (!cellCls && !cellWidth) {
-        if (force || cellEl.hasAttribute(SPAN_MARK)) {
+        if (cellEl.hasAttribute(SPAN_MARK)) {
           cellEl.classList.remove(...SPAN_CELL_CLASSES)
           cellEl.style.width = this.__rowCellOldWidthMap[key] ?? ''
           cellEl.removeAttribute(SPAN_MARK)

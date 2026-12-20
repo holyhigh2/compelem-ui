@@ -476,6 +476,21 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     if (!BodyEl) return
     if (BodyEl.contains(overlay)) return;
 
+    // 先登记锚点再搬节点：appendChild 会同步触发子树里自定义元素的重连回调，
+    // 此时 wrapperComponent 校验（ownsNode）必须已经能看到 portal 归属，
+    // 否则面板里的组件会被改判给中间组件（ce-card / ce-overlay），@change / model 全部失联。
+    const ownRoot = this.eventRoot
+    this.setPortalRoot(ownRoot && !ownRoot.contains(overlay) ? overlay : null)
+    // 面板子树此刻可能已离开宿主的 view 树：把宿主的事件委托锚点跟过来。
+    // 模板上的 @input 等原生事件走 shadowRoot 委托，面板一搬走 composedPath 里就没有
+    // 那个 shadowRoot 了——不补锚点会静默失效（表现为「输入了但列表不过滤」）。
+    // contained 且宿主还在树内时不设：两个锚点同时命中路径会导致同一批条目派发两趟。
+    const owner = this.wrapperComponent
+    if (owner) {
+      const eventRoot = owner.eventRoot
+      owner.setPortalRoot(eventRoot && !eventRoot.contains(overlay) ? overlay : null)
+    }
+
     if (this.contained) {
       let parent = this.offsetParent || this.parentElement
       if (parent) {
@@ -485,16 +500,6 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       }
     } else {
       BodyEl.appendChild(overlay)
-    }
-
-    // 面板子树此刻可能已离开宿主的 view 树：把宿主的事件委托锚点跟过来。
-    // 模板上的 @input 等原生事件走 shadowRoot 委托，面板一搬走 composedPath 里就没有
-    // 那个 shadowRoot 了——不补锚点会静默失效（表现为「输入了但列表不过滤」）。
-    // contained 且宿主还在树内时不设：两个锚点同时命中路径会导致同一批条目派发两趟。
-    const owner = this.wrapperComponent
-    if (owner) {
-      const eventRoot = owner.eventRoot
-      owner.setPortalRoot(eventRoot && !eventRoot.contains(overlay) ? overlay : null)
     }
   }
   openBy(trigger: HTMLElement, placement?: string) {

@@ -127,6 +127,24 @@ export class Scroller extends CompElem implements IColorable {
       (this as any).calcBounding_$__ ? (this as any).calcBounding_$__() : this.calcBounding?.()
     }, 200);
   }
+  connectedCallback(): void {
+    super.connectedCallback()
+    if (!this.y && !this.x) return
+    const restore = () => {
+      if (!this.isConnected || !this.contentWrapper) return
+      if (Math.abs(this.contentWrapper.scrollTop - this.y) > 1) {
+        this.contentWrapper.scrollTop = this.y
+      }
+      if (this.x && Math.abs(this.contentWrapper.scrollLeft - this.x) > 1) {
+        this.contentWrapper.scrollLeft = this.x
+      }
+    }
+    queueMicrotask(restore)
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(restore))
+    }
+    setTimeout(restore, 0)
+  }
   mounted(): void {
   }
 

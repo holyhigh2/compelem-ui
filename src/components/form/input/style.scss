@@ -44,8 +44,12 @@
 
       ce-icon {
         &.ce-input-close {
-          color: fn.color(--ce-color-placeholder-rgb);
+          color: rgb(var(--ce-color-placeholder-rgb) / 0.75);
           visibility: visible;
+          font-size: 0.875em;
+          box-sizing: content-box;
+          padding: var(--ce-spacing-xxs);
+          border-radius: var(--ce-round-sm);
           // height: 100%;
           // display: flex;
         }
@@ -58,18 +62,14 @@
 
       ce-icon.ce-input-close {
         transform: scale(1) !important;
-        font-weight: bolder;
-        // color: fn.color(--ce-color-error-rgb) !important;
-        border-radius: var(--ce-round-circle);
-        // margin: var(--ce-space-1);
         cursor: pointer;
       }
 
+      // 与 ce-input 的清除 X 同一套系统状态层悬停（浅灰底 + 图标加深），不做缩放
       &:hover {
         ce-icon.ce-input-close {
-          background: rgb(var(--ce-color-text-rgb) / 0.08);
-          border-radius: var(--round-size, var(--ce-role-radius, var(--ce-round-field)));
-          transform: scale(1.1) !important;
+          color: var(--ce-close-hover-color);
+          background: var(--ce-close-hover-bg);
         }
       }
     }
@@ -131,7 +131,7 @@
     }
 
     .ce-input-close {
-      color: rgb(var(--ce-color-placeholder-rgb) / 1);
+      color: rgb(var(--ce-color-placeholder-rgb) / 0.75);
       visibility: visible;
     }
 
@@ -140,10 +140,33 @@
   }
 }
 
+// 时钟图标位于 append 插槽的块级包裹 div 内，若保持 ce-icon 默认的 inline-block
+// + vertical-align:middle，会按 24px 行盒的基线排版，比宿主中心低约 2px；
+// 改为块级后包裹 div 收缩为图标自身高度，由 .ce-input-append-inside 的栅格居中。
+.ce-input-time {
+  .ce-input-clock {
+    display: block;
+    color: rgb(var(--ce-color-placeholder-rgb) / 1);
+    cursor: pointer;
+
+    &:hover {
+      color: inherit;
+    }
+  }
+}
+
+:host(ce-input-time[disabled]) .ce-input-clock {
+  cursor: not-allowed;
+}
+
 // ce-input-date 内置日历图标渲染在 ce-input-mask(.ce-input-date) 的 shadow 内，
 // 颜色须与 ce-input-date-range 的 slot 图标（.ce-range-input ce-icon.ce-input-calendar）一致：placeholder 灰。
 .ce-input-date {
   .ce-input-calendar {
+    // 日历图标经多层 slot 透传后仍按 inline-block + vertical-align:middle 参与行盒排版，
+    // 会被 24px 行高撑得比容器中心低约 2px（与 flex 居中的清除 X 不在一条水平线上）；
+    // 改为块级后由外层栅格的 align-items:center 真正居中。
+    display: block;
     color: rgb(var(--ce-color-placeholder-rgb) / 1);
     cursor: pointer;
     transition: color var(--ce-motion-duration-base);
@@ -175,6 +198,8 @@
   align-items: center;
 
   ce-icon.ce-input-calendar {
+    // 同 .ce-input-date .ce-input-calendar：消除行盒带来的 ~2px 下沉，与清除 X 水平对齐
+    display: block;
     margin-right: var(--ce-spacing-xs);
     color: rgb(var(--ce-color-placeholder-rgb) / 1);
   }

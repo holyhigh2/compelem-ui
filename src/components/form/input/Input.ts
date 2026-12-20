@@ -1,7 +1,7 @@
 import { bind, classes, createRef, css, csscope, Csscope, emits, h, ifElse, ifTrue, prop, query, QueryCache, show, state, tag, Template, watch } from "compelem";
 import { isBlank, isNil } from "myfx";
 
-import { Close, EyeClosed, EyeOpened } from "../../../icons/icons";
+import { CloseLine, EyeClosed, EyeOpened } from "../../../icons/icons";
 import { formStyleSheet } from "../styleSheets";
 import { BaseInput } from "./BaseInput";
 import style from "./input.scss?tmpl";
@@ -252,7 +252,7 @@ export class Input extends BaseInput {
           `)}
           ${ifTrue(this.clearable, () => h`
             <span part="close" class="ce-input-floating" ${classes({ "is-not-empty": !!this.__innerValue })}>
-              <ce-icon class="ce-input-close" .svg="${Close}" @mousedown.stop @click.prevent="${this.onClear}"></ce-icon>
+              <ce-icon class="ce-input-close" .svg="${CloseLine}" @mousedown.stop @click.prevent="${this.onClear}"></ce-icon>
             </span>
           `)}
           ${ifTrue(this.inside, () => h`

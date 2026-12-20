@@ -228,7 +228,7 @@ export class Combobox extends ControlBox {
             slot="append"
             class="ce-combobox-caret"
             .svg="${ChevronDown}"
-            ${show(!this.loading && (!this.clearable || isBlank(this.value)))}
+            ${show(!this.loading && this.showAppendIcon(this.value))}
             @mousedown.stop="${this.togglePanel}"
           ></ce-icon>
         </ce-input>

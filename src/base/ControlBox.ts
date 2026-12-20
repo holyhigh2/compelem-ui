@@ -1,4 +1,5 @@
 import { prop } from "compelem";
+import { isBlank } from "myfx";
 import { FormControl } from "../components/form/FormControl";
 import { IClearable } from "../interfaces/IClearable";
 
@@ -31,6 +32,17 @@ export abstract class ControlBox extends FormControl implements IClearable {
      * 数值型输入（ce-input / ce-input-number）常用 right 让数字靠右
      */
     @prop align = '';
+
+    /**
+     * 尾部触发图标（日历、时钟、下拉箭头等）是否显示。
+     *
+     * 未开启 clearable 时始终显示；开启后仅在所有相关值都为空时显示，
+     * 有值时让位给清除 X，避免 X 与图标并排挤在一起。
+     * 范围输入框可传入起止两个值：任意一个有值即隐藏。
+     */
+    protected showAppendIcon(...values: any[]): boolean {
+        return !this.clearable || values.every((v) => isBlank(v));
+    }
 
     abstract clear(): void;
 }
