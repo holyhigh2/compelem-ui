@@ -1,7 +1,8 @@
 import { classes, createRef, csscope, Csscope, emits, forEach, h, ifElse, prop, query, queryAll, state, tag, Template, watch } from "compelem";
 import { addTime, compareDate, formatDate, identity, isBlank, isEmpty, isSameDay, padZ, sort } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
-import { CaretDown, CaretUp } from "../../../icons/icons";
+import { CaretDown } from "../../../icons/defs/CaretDown";
+import { CaretUp } from "../../../icons/defs/CaretUp";
 import { isVisible } from "../../../utils/utils";
 import { settleTransition } from "../../../utils/transition";
 import { Overlay } from "../../overlays/overlay/Overlay";

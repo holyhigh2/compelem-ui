@@ -4,7 +4,8 @@ import { getBox } from "uiik";
 import { applyDensityVars, AppearanceDensity, CONTROL_SIZE_TOKENS, normalizeDensity } from "../../../base/Appearance";
 import { CONFIG_KEY, EMPTY_CONFIG } from "../../../config";
 import { measureRowColumn, RowColumnFlags, rowColumnVars } from "../../../base/RowColumns";
-import { CaretRight, Check } from "../../../icons/icons";
+import { CaretRight } from "../../../icons/defs/CaretRight";
+import { Check } from "../../../icons/defs/Check";
 import { tooltip } from "../../../directives/tooltip/Tooltip";
 import style from "./style.scss?tmpl";
 

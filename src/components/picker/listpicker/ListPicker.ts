@@ -1,7 +1,8 @@
 import { computed, csscope, Csscope, debounced, emits, forEach, h, ifElse, ifTrue, model, prop, query, QueryCache, show, state, styles, tag, Template, watch } from "compelem";
 import { clone, cloneDeep, compact, concat, each, filter, find, first, flatMap, get, isArray, isDefined, isEmpty, isEqual, isNumber, isObject, isString, isUndefined, map, range, reject, size, some, test, values } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
-import { Check, Question } from "../../../icons/icons";
+import { Check } from "../../../icons/defs/Check";
+import { Question } from "../../../icons/defs/Question";
 import { Virtualized } from "../../../mixins/Virtualized";
 import { Scroller } from "../../datadisplay/scroller/Scroller";
 import { Input } from "../../form/input/Input";

@@ -5,7 +5,17 @@ import { tooltip } from "../../../directives/tooltip/Tooltip";
 import { Field } from "../../base/Field";
 import { Button } from "../../button/Button";
 import { Overlay } from "../../overlays/overlay/Overlay";
-import { BrushBroad, CaretRight, Check, Close, Drag, EyeClosed, FilterListLight, Plus, Sort, SortDown, SortUp } from "../../../icons/icons";
+import { BrushBroad } from "../../../icons/defs/BrushBroad";
+import { CaretRight } from "../../../icons/defs/CaretRight";
+import { Check } from "../../../icons/defs/Check";
+import { Close } from "../../../icons/defs/Close";
+import { Drag } from "../../../icons/defs/Drag";
+import { EyeClosed } from "../../../icons/defs/EyeClosed";
+import { FilterListLight } from "../../../icons/defs/FilterListLight";
+import { Plus } from "../../../icons/defs/Plus";
+import { Sort } from "../../../icons/defs/Sort";
+import { SortDown } from "../../../icons/defs/SortDown";
+import { SortUp } from "../../../icons/defs/SortUp";
 import { SortType } from "../../../constants";
 import { CardGrid } from "./CardGrid";
 enum Control {

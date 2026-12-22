@@ -1,6 +1,6 @@
 
 import { classes, CompElem, h, prop, tag, Template, watch, csscope, Csscope } from "compelem";
-import { Loading } from "../../../icons/icons";
+import { Loading } from "../../../icons/defs/Loading";
 import style from "./style.scss?tmpl";
 /**
  * 加载器动画

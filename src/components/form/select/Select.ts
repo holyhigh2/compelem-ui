@@ -1,7 +1,8 @@
 import { bind, classes, computed, csscope, Csscope, emits, forEach, h, html, ifElse, ifTrue, prop, query, QueryCache, show, slot, state, tag, Template, watch } from "compelem";
 import { each, find, isArray, isBlank, isEmpty, isNumeric, isObject, isString, kebabCase, slice, size, toString } from "myfx";
 import { ControlBox } from "../../../base/ControlBox";
-import { Check, ChevronDown } from "../../../icons/icons";
+import { Check } from "../../../icons/defs/Check";
+import { ChevronDown } from "../../../icons/defs/ChevronDown";
 import { PickerOption, PickerPanel, PickerRow } from "../../picker/picker-panel/PickerPanel";
 import { filterPickerRows, toPickerRows } from "../../picker/picker-panel/rows";
 import { computePopupRect } from "../../picker/picker-panel/position";

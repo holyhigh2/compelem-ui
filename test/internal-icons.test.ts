@@ -32,10 +32,15 @@ describe('组件内置图标', () => {
     // 不渲染任何像素，只是把 svg 内容的包围盒撑满视口；图标本身已带 width/height=1em + viewBox，
     // 不需要它定尺寸，留着反而会让 bbox / 墨迹占比审计把图标的实际大小算大（Plus 曾因此 0.5625 → 满幅）。
     // 描边几何上的 fill="none" 是必需的（开放路径的填充区会被隐式闭合填黑），只针对「无描边」的那类。
-    const source = readFileSync(join(process.cwd(), 'src/icons/icons.ts'), 'utf8')
-    const offenders = [...source.matchAll(/<(rect|path)\b[^>]*fill="none"[^>]*\/>/g)]
-      .map(match => match[0])
-      .filter(tag => !tag.includes('stroke='))
+    const defsDir = join(process.cwd(), 'src/icons/defs')
+    const offenders = readdirSync(defsDir)
+      .filter(file => file.endsWith('.ts'))
+      .flatMap(file => {
+        const source = readFileSync(join(defsDir, file), 'utf8')
+        return [...source.matchAll(/<(rect|path)\b[^>]*fill="none"[^>]*\/>/g)]
+          .map(match => `${file}: ${match[0]}`)
+          .filter(tag => !tag.includes('stroke='))
+      })
     expect(offenders).toEqual([])
   })
 })

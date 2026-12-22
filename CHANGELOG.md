@@ -25,6 +25,7 @@
 
 ### Changed
 
+- 全量注册入口更名为 `compelem-ui/all`（遵循子路径入口「导入即注册」规则，导入全部组件并注册全部标签）；原 `compelem-ui/register` 保留为指向同一产物的兼容别名。
 - **破坏性变更**：库级密度轴 `space` 重命名为 `density`（`compact` / `default` / `loose`），Appearance / List / Menu / Tree / Table / Form / Tabs / Input 等统一消费 `--ce-density-*` token（`DENSITY_TOKENS` 单一真源）。迁移：`space="compact"` → `density="compact"`；`import { AppearanceSpace } from 'compelem-ui'` → `AppearanceDensity`（旧导出已移除，见 Removed）。非法 density 值统一回落 `default`。
 - **破坏性变更**：外观层 part 名由 `__underlay` / `__overlay` 改为 `ce-appearance-underlay` / `ce-appearance-overlay`：旧短名会被外部文档的全局 CSS 用 `::part(...)` 越树命中且优先级高于 shadow 内规则（历史上曾把悬浮按钮整块刷深）。迁移：外部 `::part(__underlay)` / `::part(__overlay)` 选择器改为新 part 名。
 - `ce-form` 的 `density` 与 `ce-list` 同模型：由 form 统一下发到所有 `ce-form-item`（含后登记 / 重连的 item），item 的 `margin-bottom`、`:host([density])` min-height 与 `--ce-density-*` 变量同口径；`ce-form-item` 单独使用时仍继承全局配置。
@@ -52,6 +53,7 @@
 
 ### Removed
 
+- **破坏性变更**：移除 `createIcons` 及其 `IconSets` 状态。字体图标样式与普通额外样式统一通过 `createStyles([...])` 注入（支持字符串与 `CSSStyleSheet`），每次调用以传入列表整体替换上一次列表。迁移：`createIcons({ 'element-icons': css })` → `createStyles([css])`；多种额外样式合并到同一个数组一次传入。
 - **破坏性变更**：移除 `AppearanceSpace` 导出与 `AppearanceElem` 的 `space` prop（density 重命名的一部分，见 Changed）。旧 `space="..."` 属性不再生效，需改写为 `density="..."`；不提供兼容别名。
 - **破坏性变更**：移除 `ce-accordion` / `ce-accordion-item`。二者只是把可折叠的 `ce-panel` 纵向堆叠（`ce-accordion` 仅有一个 `gap`），既不共享展开状态也无法用 `value` 受控，实际并不具备手风琴语义；等价能力早已由 `ce-panel-group`（默认手风琴模式，另有 `multiple` / `mandatory` / `max` / `inset` / `popout` / `stagger`）+ `ce-panel` 提供。已同步移除 `src/index.ts` 的导出、`HTMLElementTagNameMap` 中的两个标签映射与 `appearance.scss` 里对应的圆角分组。迁移：`<ce-accordion gap="8">` → `<ce-panel-group gap="8">`，`<ce-accordion-item header="标题">` → `<ce-panel title="标题" value="自定义值">`。
 - **破坏性变更**：移除 `ce-nav`。滑块 / 下划线 / 卡片外观与插槽激活逻辑已内联进 `ce-tabs`（内部样式 `tabs/nav-strip.scss`，只保留 tab / underlined / card 三种外观），并同步删除 `src/index.ts` 导出、`ce-nav` 标签映射与 `appearance.scss` 圆角分组。迁移：页签用 `ce-tabs`；侧边 / 层级导航用 `ce-menu`（`ce-navbar` 已改为复用 `ce-menu`）；原 Nav 的自由插槽导航条暂无等价公开组件。

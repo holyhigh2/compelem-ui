@@ -1,7 +1,7 @@
 import { classes, createRef, css, csscope, Csscope, debounced, emits, h, ifTrue, model, prop, query, show, state, tag, Template, watch } from "compelem";
 import { addTime, compareDate, formatDate, isArray, isBlank } from "myfx";
 
-import { Calendar } from "../../../icons/icons";
+import { Calendar } from "../../../icons/defs/Calendar";
 import { Overlay } from "../../overlays/overlay/Overlay";
 import { DatePicker } from "../../picker/datepicker/DatePicker";
 

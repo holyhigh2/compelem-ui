@@ -3,7 +3,7 @@ import { addTime, compareDate, formatDate, isBlank, isEmpty, merge } from "myfx"
 
 import appearanceStyle from "../../../base/appearance.scss?tmpl";
 import { ControlBox } from "../../../base/ControlBox";
-import { Calendar } from "../../../icons/icons";
+import { Calendar } from "../../../icons/defs/Calendar";
 import { IInputRange } from "../../../interfaces/IInputRange";
 import { Overlay } from "../../overlays/overlay/Overlay";
 import { formStyleSheet } from "../styleSheets";

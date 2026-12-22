@@ -1,5 +1,6 @@
 import { bind, classes, csscope, Csscope, emits, forEach, h, html, ifElse, prop, query, show, slot, state, tag, Template } from 'compelem'
-import { ChevronDown, ChevronRight } from '../../../icons/icons'
+import { ChevronDown } from '../../../icons/defs/ChevronDown';
+import { ChevronRight } from '../../../icons/defs/ChevronRight';
 import { t } from '../../../locale'
 import { CheckType } from '../../datadisplay/tree/Tree'
 import { moveIndex } from '../../picker/picker-panel/move'

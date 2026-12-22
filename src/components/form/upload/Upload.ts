@@ -3,7 +3,11 @@ import { isEmpty } from "myfx";
 
 import { ControlBox } from "../../../base/ControlBox";
 import { nodesToHTML } from "../../../utils/utils";
-import { CheckCircle, CloudUp, ExclamationCircle, ExportFile, TrashCan } from "../../../icons/icons";
+import { CheckCircle } from "../../../icons/defs/CheckCircle";
+import { CloudUp } from "../../../icons/defs/CloudUp";
+import { ExclamationCircle } from "../../../icons/defs/ExclamationCircle";
+import { ExportFile } from "../../../icons/defs/ExportFile";
+import { TrashCan } from "../../../icons/defs/TrashCan";
 import { t } from "../../../locale";
 import style from "./style.scss?tmpl";
 import type { UploadFile, UploadStatus } from "./types";

@@ -1,7 +1,8 @@
 import { classes, csscope, Csscope, emits, h, ifElse, ifTrue, prop, state, tag, Template, watch } from "compelem";
 import { isEmpty } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
-import { ChevronDown, Close } from "../../../icons/icons";
+import { ChevronDown } from "../../../icons/defs/ChevronDown";
+import { Close } from "../../../icons/defs/Close";
 import style from "./style.scss?tmpl";
 /**
  * 面板组件

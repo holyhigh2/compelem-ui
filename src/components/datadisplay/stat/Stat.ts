@@ -1,14 +1,13 @@
 import { classes, csscope, Csscope, h, ifElse, prop, show, state, tag, Template, watch } from "compelem";
 import { clamp, formatNumber, isBlank, isEmpty, isString, lerp } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
-import { ArrowDown, ArrowUp } from "../../../icons/icons";
+import { ArrowDown } from "../../../icons/defs/ArrowDown";
+import { ArrowUp } from "../../../icons/defs/ArrowUp";
 import type { IconFactory } from "../../../icons/registry";
 import style from "./style.scss?tmpl";
 
 /**
- * 趋势箭头直接用图标工厂，**不走 `c-svg-arrow-up` 字符串查找**：
- * 字符串名要求宿主先 `registerIcons({ ArrowUp, ArrowDown })`，没注册时 `ce-icon`
- * 静默渲染空白 —— 组件自己硬编码的图标不该依赖宿主注册。
+ * 趋势箭头按方向从 TREND_ICONS 取图标工厂，直接传给 ce-icon 渲染。
  */
 const TREND_ICONS: Record<string, () => Template> = { up: ArrowUp, down: ArrowDown };
 /**

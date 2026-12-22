@@ -1,6 +1,6 @@
 import { bind, computed, csscope, Csscope, emits, forEach, h, html, ifElse, ifTrue, prop, query, show, state, tag, Template, watch } from "compelem";
 import { isBlank, isEmpty, isString, size, slice, trim } from "myfx";
-import { CloseLine } from "../../../icons/icons";
+import { CloseLine } from "../../../icons/defs/CloseLine";
 import { nodesToHTML } from "../../../utils/utils";
 
 import appearanceStyle from "../../../base/appearance.scss?tmpl";

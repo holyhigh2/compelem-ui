@@ -79,17 +79,19 @@ export default {
 }
 ```
 
-It only handles HTML entries (`transformIndexHtml`). Vue / Svelte / JSX templates are compiled by their own compilers, so import the subpaths (or `compelem-ui/register`) in the app entry instead.
+It only handles HTML entries (`transformIndexHtml`). Vue / Svelte / JSX templates are compiled by their own compilers, so import the subpaths (or `compelem-ui/all`) in the app entry instead.
 
 ### Register everything at once
 
-`compelem-ui/register` exports every class and registers all 118 tags as a side effect. It is a single file and is not tree-shakable — use it for quick integration or local debugging:
+`compelem-ui/all` exports every class and registers all 118 tags as a side effect, following the same import-and-register rule as the per-component subpaths. It is a single file and is not tree-shakable — use it for quick integration or local debugging:
 
 ```js
 import 'compelem-ui/index.css'
 import 'compelem-ui/theme'
-import 'compelem-ui/register'
+import 'compelem-ui/all'
 ```
+
+`compelem-ui/register` points to the same file and remains available as a backwards-compatible alias.
 
 For production, prefer per-component entries so only the components you use are shipped.
 
@@ -99,18 +101,31 @@ For production, prefer per-component entries so only the components you use are 
 import { Button } from 'compelem-ui'
 ```
 
-The root entry exports every class but **does not register any tag**. Call `defineComponents()` (or `defineComponentsSubset([...])`) from `compelem` once after importing the classes you use. The package declares a `sideEffects` allowlist, so unused classes are dropped by Vite / Rollup / webpack; for guaranteed minimal output or strict control, use subpath imports. Global default styles are now explicit: `import 'compelem-ui/theme'`.
+The root entry exports every class but **does not register any tag**. Call `defineComponents()` (or `defineComponentsSubset([...])`) from `compelem` once after importing the classes you use. The root entry re-exports all icon factories, so importing it registers all built-in icons; for minimal icon output, use per-component and per-icon subpaths instead. Global default styles are now explicit: `import 'compelem-ui/theme'`.
+
+### Icons
+
+Importing an icon subpath registers that icon automatically, so string references work without calling `registerIcons`:
+
+```js
+import { Search } from 'compelem-ui/icons/Search'
+// <ce-icon svg="c-svg-search"> now renders
+```
+
+For string references to many icons at once, `import 'compelem-ui/icons/all'` registers the full set. Component subpaths (`compelem-ui/ce-*`) only import and register the individual icons they use.
 
 ### Importing from a path
 
 | Path | Contents |
 |---|---|
 | `compelem-ui` | all classes + helpers (no registration) |
-| `compelem-ui/register` | all classes + registers all tags (single file, not tree-shakable) |
+| `compelem-ui/all` | all classes + registers all tags (single file, not tree-shakable) |
+| `compelem-ui/register` | backwards-compatible alias of `compelem-ui/all` |
 | `compelem-ui/theme` | sets compelem default stylesheets (reset + appearance) |
 | `compelem-ui/ce-<tag>` | one component + registers it, plus the entries of `ce-*` tags it renders internally |
-| `compelem-ui/icons` | built-in SVG icon factories |
-| `compelem-ui/icons/full` | registers every built-in icon so `<ce-icon svg="…">` string references work out of the box (all icons end up in your bundle) |
+| `compelem-ui/icons` | all built-in SVG icon factories + `IconMap` (loading it registers every icon) |
+| `compelem-ui/icons/<Name>` | one built-in icon factory, auto-registered on import (e.g. `import { Search } from 'compelem-ui/icons/Search'` makes `<ce-icon svg="c-svg-search">` work with no `registerIcons` call) |
+| `compelem-ui/icons/all` | registers every built-in icon so `<ce-icon svg="…">` string references work out of the box (all icons end up in your bundle) |
 | `compelem-ui/locale` | built-in text (`zh-CN` by default); `setLocale(name, overrides?)` switches language or overrides messages |
 | `compelem-ui/resolver` | build-time helper: `ce-*` tag → subpath import (Vite plugin) |
 | `compelem-ui/index.css` | design tokens, reset, base styles |
@@ -139,13 +154,13 @@ Every color ships as a pair: `--ce-color-<name>` (full color) and `--ce-color-<n
 
 For the full token map, component-by-component typography/spacing rules, the 14/16px density contract and the flat surface model, see [docs/design-rules.md](docs/design-rules.md) (v2). The same rules are enforced by `npm run check`.
 
-Icons and extra stylesheets can be swapped at runtime:
+Extra stylesheets (including CSS font-based icon sets) can be swapped at runtime:
 
 ```js
-import { createIcons, createStyles } from 'compelem-ui'
+import { createStyles } from 'compelem-ui'
 
-createIcons({ MyIconSet })       // CSS font-family based icon sets
-createStyles(['.my-extra-css{}']) // injected into every component shadow root
+// Injected into every component shadow root; each call replaces the previous list
+createStyles([elementUiIconCss, '.my-extra-css{}'])
 ```
 
 ## Development
@@ -171,7 +186,8 @@ For a single step, pass the target directly, e.g. `node scripts/gen.mjs types`,
 
 - `compelem-ui.es.js` — root entry (re-exports only)
 - `ce-<tag>.es.js` — 118 per-component self-registering entries
-- `icons.es.js` — icon factories
+- `icons.es.js` — all icon factories + `IconMap`
+- `icons/all.es.js`, `icons/<Name>.es.js` — full-set and single auto-registering icon entries
 - `index.css` — design tokens + reset (must be imported explicitly)
 - `index.d.ts`, `entries/ce-<tag>.d.ts` — TypeScript declarations
 - `*.js` chunks — shared implementation, hashed by content

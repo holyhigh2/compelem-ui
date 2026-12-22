@@ -5,8 +5,8 @@
  * 由打包器按需 tree-shake，未使用的图标不会进入产物。
  *
  * 只有当需要以「字符串名称」动态引用图标时（如 <ce-icon svg="c-svg-search">），
- * 才需要先调用 registerIcons 注册对应图标。请只注册实际用到的图标；
- * 若确实需要全量图标，可引入 ./full（会显著增大产物）。
+ * 才需要注册对应图标。引入 ./defs/<Name> 中的单个图标会自动注册；
+ * 若需要全量图标，可引入 ./all（会显著增大产物）。
  *
  * @author holyhigh2
  */
@@ -28,6 +28,16 @@ export function registerIcons(icons: Record<string, IconFactory>): void {
       registry.set(key, factory);
     }
   });
+}
+
+/**
+ * 注册单个图标工厂并返回该工厂
+ * @param name 注册名，与图标导出的具名一致（如 "Search"）
+ * @param factory 图标工厂
+ */
+export function registerIcon(name: string, factory: IconFactory): IconFactory {
+  registry.set(name, factory);
+  return factory;
 }
 
 /** 按名称获取已注册的图标工厂 */

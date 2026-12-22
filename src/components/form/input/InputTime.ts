@@ -2,7 +2,7 @@ import { bind, createRef, css, csscope, Csscope, emits, h, ifTrue, prop, query, 
 import { isEmpty, merge, padZ, range, split } from "myfx";
 
 import appearanceStyle from "../../../base/appearance.scss?tmpl";
-import { Clock } from "../../../icons/icons";
+import { Clock } from "../../../icons/defs/Clock";
 import { Row } from "../../layout/grid/Row";
 import { LoopList } from "../../layout/list/LoopList";
 import { Overlay } from "../../overlays/overlay/Overlay";

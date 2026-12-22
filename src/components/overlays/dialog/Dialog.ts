@@ -3,7 +3,7 @@ import tooltipStyle from "../tooltip/style.scss?tmpl";
 import style from "./style.scss?tmpl";
 import { captureFocus, restoreFocus } from "../overlay/layerHost";
 import { trapFocus } from "../../../utils/focusTrap";
-import { Close } from "../../../icons/icons";
+import { Close } from "../../../icons/defs/Close";
 /**
  * 对话框容器，用于弹出方式打断提醒操作者
  * @attrs

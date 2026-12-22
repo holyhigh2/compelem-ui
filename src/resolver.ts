@@ -15,7 +15,7 @@
  *
  * 限制（有意为之）：只处理 HTML 入口（transformIndexHtml）。Vue/Svelte/JSX 的模板
  * 由各自编译器处理，请在各入口显式 `import 'compelem-ui/ce-button'`，或用
- * `import 'compelem-ui/register'` 一次性全量注册。
+ * `import 'compelem-ui/all'` 一次性全量注册。
  */
 
 const DEFAULT_PACKAGE = 'compelem-ui'

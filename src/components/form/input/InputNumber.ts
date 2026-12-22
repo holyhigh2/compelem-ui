@@ -3,7 +3,8 @@ import { formatNumber, isBlank, isNil, isNumber, isNumeric, merge, subtract, sum
 
 import appearanceStyle from "../../../base/appearance.scss?tmpl";
 import { ControlBox } from "../../../base/ControlBox";
-import { ChevronDown, ChevronUp } from "../../../icons/icons";
+import { ChevronDown } from "../../../icons/defs/ChevronDown";
+import { ChevronUp } from "../../../icons/defs/ChevronUp";
 import { IInputRange } from "../../../interfaces/IInputRange";
 import { formStyleSheet } from "../styleSheets";
 import { Input } from "./Input";

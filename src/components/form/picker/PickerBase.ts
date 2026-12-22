@@ -1,6 +1,6 @@
 import { bind, classes, createRef, csscope, Csscope, h, html, ifElse, model, prop, query, QueryCache, show, slot, state, styles, Template, watch } from 'compelem'
 import { ControlBox } from '../../../base/ControlBox'
-import { ChevronDown } from '../../../icons/icons'
+import { ChevronDown } from '../../../icons/defs/ChevronDown';
 import { Tree, CheckType } from '../../datadisplay/tree/Tree'
 import { Overlay } from '../../overlays/overlay/Overlay'
 import { InputTag } from '../input/InputTag'

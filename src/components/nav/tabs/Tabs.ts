@@ -3,7 +3,8 @@ import { classes, csscope, Csscope, emits, h, prop, query, show, state, tag, Tem
 import { each, find, isEmpty } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
 import { activatable } from "../../../directives/a11y/Activatable";
-import { ChevronLeft, ChevronRight } from "../../../icons/icons";
+import { ChevronLeft } from "../../../icons/defs/ChevronLeft";
+import { ChevronRight } from "../../../icons/defs/ChevronRight";
 import { t } from "../../../locale";
 import { Tab } from "./Tab";
 import style from "./style.scss?tmpl";

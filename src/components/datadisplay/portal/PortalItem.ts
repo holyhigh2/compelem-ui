@@ -1,5 +1,6 @@
 import { CompElem, csscope, Csscope, h, ifTrue, prop, tag, Template } from 'compelem'
-import { Gear, Times } from '../../../icons/icons'
+import { Gear } from '../../../icons/defs/Gear';
+import { Times } from '../../../icons/defs/Times';
 import itemStyle from './portalItem.scss?tmpl'
 
 /**

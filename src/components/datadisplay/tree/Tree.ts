@@ -3,7 +3,11 @@ import { arrayToTree, assign, each, filterTree, get, isEmpty, isUndefined, range
 import { getBox } from "uiik";
 import { AppearanceDensity, applyDensityVars, DENSITY_ROW_PX, normalizeDensity } from "../../../base/Appearance";
 import { CONFIG_KEY, EMPTY_CONFIG } from "../../../config";
-import { CaretDown, CaretRight, CaretUp, Drag, MoveIn } from "../../../icons/icons";
+import { CaretDown } from "../../../icons/defs/CaretDown";
+import { CaretRight } from "../../../icons/defs/CaretRight";
+import { CaretUp } from "../../../icons/defs/CaretUp";
+import { Drag } from "../../../icons/defs/Drag";
+import { MoveIn } from "../../../icons/defs/MoveIn";
 import type { IconFactory } from "../../../icons/registry";
 import { CLASS_EXPAND, TreeStructured } from "../../../mixins/TreeStructured";
 import { Virtualized } from "../../../mixins/Virtualized";

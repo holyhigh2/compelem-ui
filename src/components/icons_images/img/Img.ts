@@ -1,6 +1,12 @@
 import { csscope, Csscope, emits, h, ifTrue, prop, query, show, state, styles, tag, Template } from "compelem";
 import { AppearanceElem } from "../../../base/Appearance";
-import { ChevronLeft, ChevronRight, Close, Rotate, ShrinkDiagonal, ZoomIn, ZoomOut } from "../../../icons/icons";
+import { ChevronLeft } from "../../../icons/defs/ChevronLeft";
+import { ChevronRight } from "../../../icons/defs/ChevronRight";
+import { Close } from "../../../icons/defs/Close";
+import { Rotate } from "../../../icons/defs/Rotate";
+import { ShrinkDiagonal } from "../../../icons/defs/ShrinkDiagonal";
+import { ZoomIn } from "../../../icons/defs/ZoomIn";
+import { ZoomOut } from "../../../icons/defs/ZoomOut";
 import { t } from "../../../locale";
 
 import style from "./style.scss?tmpl";

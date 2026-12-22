@@ -1,7 +1,7 @@
 import { classes, CompElem, csscope, Csscope, emits, h, ifTrue, prop, styles, tag, Template, watch } from "compelem";
 import { scheduleSettle } from "../../../utils/transition";
 import { trapFocus } from "../../../utils/focusTrap";
-import { Close } from "../../../icons/icons";
+import { Close } from "../../../icons/defs/Close";
 import { ensurePx } from "../../../utils/utils";
 import {
   activateLayer, captureFocus, deactivateLayer, isLayerActive,

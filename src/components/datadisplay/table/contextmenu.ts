@@ -1,5 +1,16 @@
 import { isString, size } from "myfx";
-import { BlankRow, CheckSquareSolid, ClearContent, CopySelect, CopySelectFill, DeleteRow, ExpandDiagonal, FillColor, FilterListLight, Paste, Select, SelectAllDuo } from "../../../icons/icons";
+import { BlankRow } from "../../../icons/defs/BlankRow";
+import { CheckSquareSolid } from "../../../icons/defs/CheckSquareSolid";
+import { ClearContent } from "../../../icons/defs/ClearContent";
+import { CopySelect } from "../../../icons/defs/CopySelect";
+import { CopySelectFill } from "../../../icons/defs/CopySelectFill";
+import { DeleteRow } from "../../../icons/defs/DeleteRow";
+import { ExpandDiagonal } from "../../../icons/defs/ExpandDiagonal";
+import { FillColor } from "../../../icons/defs/FillColor";
+import { FilterListLight } from "../../../icons/defs/FilterListLight";
+import { Paste } from "../../../icons/defs/Paste";
+import { Select } from "../../../icons/defs/Select";
+import { SelectAllDuo } from "../../../icons/defs/SelectAllDuo";
 import { Editable } from "./Editable";
 import { Table } from "./Table";
 import { ColumnProp } from "./types";

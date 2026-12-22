@@ -5,7 +5,11 @@ import { AppearanceElem, AppearanceSize } from "../../../base/Appearance";
 import { ICloseable } from "@/interfaces/ICloseable";
 import { activatable } from "../../../directives/a11y/Activatable";
 import { announceRole } from "../../../directives/a11y/Announce";
-import { Check, Close, ExclamationTri, Info, Times } from '../../../icons/icons';
+import { Check } from '../../../icons/defs/Check';
+import { Close } from '../../../icons/defs/Close';
+import { ExclamationTri } from '../../../icons/defs/ExclamationTri';
+import { Info } from '../../../icons/defs/Info';
+import { Times } from '../../../icons/defs/Times';
 import { t } from "../../../locale";
 import style from "./style.scss?tmpl";
 /**

@@ -1,5 +1,4 @@
 import { setDefaults } from "compelem";
-import { values } from "myfx";
 import { appearanceStyleSheet, resetStyleSheet } from "./css/styleSheets";
 // registerIconsSubset 需要本地引用这两个符号（下方 export 语句只负责对外暴露，不引入本地绑定）
 import { registerIcons, type IconFactory } from "./icons/registry";
@@ -181,25 +180,20 @@ export * from "./utils/utils";
 export { NAVIGATION_KEY, getNavigatorSource, navigateTo, setNavigator } from "./utils/navigation";
 export type { Navigator, NavigatorSource } from "./utils/navigation";
 
-let IconSets: Record<string, string> = {}
-/**
- * 创建字体图标
- * 1. 引入图标库样式文件
- * 2. 创建图标集合
- * @param iconSets {Record<string, string>} 字体图标集合 {fontFamily: styleSheetStr}
- */
-export function createIcons(iconSets: Record<string, string>) {
-    IconSets = iconSets
-    defaultCss()
-}
 let Styles: Array<string | CSSStyleSheet> = []
+/**
+ * 设置注入所有组件 shadow root 的额外样式表
+ *
+ * 每次调用以传入列表整体替换上一次的列表。
+ * @param css 样式字符串或构造样式表列表
+ */
 export function createStyles(css: Array<string | CSSStyleSheet>) {
     Styles = css
     defaultCss()
 }
 const defaultCss = () => {
     setDefaults({
-        css: [resetStyleSheet, appearanceStyleSheet, ...values(IconSets), ...Styles]
+        css: [resetStyleSheet, appearanceStyleSheet, ...Styles]
     })
 }
 

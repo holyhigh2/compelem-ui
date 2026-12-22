@@ -1,7 +1,8 @@
 import { classes, computed, csscope, Csscope, emits, forEach, h, ifTrue, prop, query, state, tag, watch, type Template } from "compelem";
 import { formatDate, identity, isBlank } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
-import { ChevronLeft, ChevronRight } from "../../../icons/icons";
+import { ChevronLeft } from "../../../icons/defs/ChevronLeft";
+import { ChevronRight } from "../../../icons/defs/ChevronRight";
 import { Overlay } from "../../overlays/overlay/Overlay";
 // 年月面板在本组件的模板里以标签形式渲染，导入以登记标签
 import "../../picker/datepicker/YearMonthPanel";

@@ -1,7 +1,7 @@
 import { classes, CompElem, css, csscope, Csscope, h, ifElse, ifTrue, prop, show, state, styles, tag, Template, watch } from "compelem";
 import { formatDate, formatNumber, isEmpty, isNumeric, isString, kebabCase } from "myfx";
 import { DataType } from "../../../constants";
-import { StatsColumn } from "../../../icons/icons";
+import { StatsColumn } from "../../../icons/defs/StatsColumn";
 import columnStyle from "./column.scss?tmpl";
 import style from "./style.scss?tmpl";
 import { Table } from "./Table";

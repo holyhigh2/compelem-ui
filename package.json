@@ -1,6 +1,6 @@
 {
   "name": "compelem-ui",
-  "version": "0.5.5",
+  "version": "0.6.0",
   "description": "A UI component library built with compelem, myfx and uiik",
   "keywords": [
     "web components",
@@ -21,10 +21,13 @@
   "type": "module",
   "sideEffects": [
     "./dist/ce-*.es.js",
-    "./dist/register.es.js",
+    "./dist/all.es.js",
     "./dist/theme.es.js",
     "./dist/index.css",
-    "./dist/*.js"
+    "./dist/*.js",
+    "./dist/**/*.js",
+    "./.generated/**",
+    "./src/**"
   ],
   "main": "./dist/compelem-ui.es.js",
   "module": "./dist/compelem-ui.es.js",
@@ -47,9 +50,13 @@
       "types": "./dist/icons/icons.d.ts",
       "import": "./dist/icons.es.js"
     },
-    "./icons/full": {
-      "types": "./dist/icons/full.d.ts",
-      "import": "./dist/icons/full.es.js"
+    "./icons/all": {
+      "types": "./dist/icons/all.d.ts",
+      "import": "./dist/icons/all.es.js"
+    },
+    "./icons/*": {
+      "types": "./dist/icons/defs/*.d.ts",
+      "import": "./dist/icons/*.es.js"
     },
     "./locale": {
       "types": "./dist/locale/index.d.ts",
@@ -59,9 +66,13 @@
       "types": "./dist/resolver.d.ts",
       "import": "./dist/resolver.es.js"
     },
+    "./all": {
+      "types": "./dist/all.d.ts",
+      "import": "./dist/all.es.js"
+    },
     "./register": {
-      "types": "./dist/register.d.ts",
-      "import": "./dist/register.es.js"
+      "types": "./dist/all.d.ts",
+      "import": "./dist/all.es.js"
     },
     "./theme": {
       "types": "./dist/theme.d.ts",

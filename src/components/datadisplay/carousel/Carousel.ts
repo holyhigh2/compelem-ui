@@ -1,5 +1,6 @@
 import { classes, CompElem, csscope, Csscope, emits, forEach, h, ifTrue, prop, query, QueryCache, styles, tag, Template, watch } from "compelem";
-import { ChevronLeft, ChevronRight } from "../../../icons/icons";
+import { ChevronLeft } from "../../../icons/defs/ChevronLeft";
+import { ChevronRight } from "../../../icons/defs/ChevronRight";
 import { t } from "../../../locale";
 import style from "./style.scss?tmpl";
 

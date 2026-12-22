@@ -3,7 +3,8 @@ import { classes, CompElem, computed, css, csscope, Csscope, CssHelper, debounce
 import { alphaIndex, alphaLabel, camelCase, clone, cloneDeep, closest, debounce, each, eachRight, filter, find, findIndex, findKey, flatDeep, flatMap, formatDate, formatNumber, fval, get, groupBy, isArray, isBlank, isDefined, isEmpty, isNil, isNumeric, isObject, isString, isUndefined, kebabCase, keys, last, map, randi, range, set, size, some, sortTree, startsWith, take, takeRight, test, walkTree } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
 import { DataType, EMPTY_TAG_LABEL_COLOR, RandomColors, SortType } from "../../../constants";
-import { ChevronRight, ExpandDiagonal } from "../../../icons/icons";
+import { ChevronRight } from "../../../icons/defs/ChevronRight";
+import { ExpandDiagonal } from "../../../icons/defs/ExpandDiagonal";
 import { FieldContainer, FieldContainerEvents } from "../../../mixins/FieldContainer";
 import { CLASS_EXPAND, TreeStructured } from "../../../mixins/TreeStructured";
 import { Virtualized } from "../../../mixins/Virtualized";

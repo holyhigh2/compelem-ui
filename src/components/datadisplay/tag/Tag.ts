@@ -1,7 +1,7 @@
 import { ICloseable } from "@/interfaces/ICloseable";
 import { csscope, Csscope, emits, h, html, ifTrue, prop, tag, Template } from "compelem";
 import { isBlank } from "myfx";
-import { CloseLine } from "../../../icons/icons";
+import { CloseLine } from "../../../icons/defs/CloseLine";
 import type { IconFactory } from "../../../icons/registry";
 import { APPEARANCE_LAYER, AppearanceElem, AppearanceSize } from "../../../base/Appearance";
 import style from "./style.scss?tmpl";

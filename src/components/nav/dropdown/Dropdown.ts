@@ -2,7 +2,7 @@ import { bind, CompElem, css, csscope, Csscope, emits, h, ifTrue, isInEventPath,
 import { escapeHtml, isString, map } from "myfx";
 import { Menu } from "../menu/Menu";
 import { Overlay } from "../../overlays/overlay/Overlay";
-import { Search } from "../../../icons/icons";
+import { Search } from "../../../icons/defs/Search";
 import style from "./style.scss?tmpl";
 
 /**

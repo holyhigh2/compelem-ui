@@ -1,6 +1,6 @@
 import { bind, csscope, Csscope, emits, h, prop, tag, Template } from "compelem";
 import { AppearanceElem } from "../../../base/Appearance";
-import { Search } from "../../../icons/icons";
+import { Search } from "../../../icons/defs/Search";
 import { moveIndex } from "../../picker/picker-panel/move";
 import style from "./style.scss?tmpl";
 

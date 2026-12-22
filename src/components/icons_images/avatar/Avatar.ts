@@ -2,7 +2,7 @@ import { h, ifTrue, prop, show, state, styles, tag, Template, csscope, Csscope }
 import { isBlank, isEmpty } from 'myfx';
 import { AppearanceElem, AppearanceSize } from "../../../base/Appearance";
 
-import { AvatarDefault } from "../../../icons/icons";
+import { AvatarDefault } from "../../../icons/defs/AvatarDefault";
 import style from "./style.scss?tmpl";
 /**
  * 头像

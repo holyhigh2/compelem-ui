@@ -9,8 +9,8 @@ const SVG_PRIFFX = 'c-svg-'
  *  rotate {number} 旋转角度
  *  spin {boolean} 旋转动画
  *  spin-speed {string} 旋转速度 fast/normal/slow
- *  svg {function|string} svg模板函数；字符串形式为已注册的图标名（c-svg-xxx），需先经 registerIcons 注册
- *  icon {string} 字体图标class。通过createIcons函数安装后使用
+ *  svg {function|string} svg模板函数；字符串形式为已注册的图标名（c-svg-xxx），导入对应图标模块即自动注册，或引入 compelem-ui/icons/all 全量注册
+ *  icon {string} 字体图标class。通过 createStyles 注入字体图标样式后使用
  *  size {string} xs/sm/md/lg/xl，或纯数字（按px设置图标尺寸）。为空时按 1em 跟随宿主文字大小
  *  flip {string} 镜像翻转方向 x/y/xy
  *

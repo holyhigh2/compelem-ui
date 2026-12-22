@@ -1,7 +1,9 @@
 import { bind, classes, createRef, css, csscope, Csscope, emits, h, ifElse, ifTrue, prop, query, QueryCache, show, state, tag, Template, watch } from "compelem";
 import { isBlank, isNil } from "myfx";
 
-import { CloseLine, EyeClosed, EyeOpened } from "../../../icons/icons";
+import { CloseLine } from "../../../icons/defs/CloseLine";
+import { EyeClosed } from "../../../icons/defs/EyeClosed";
+import { EyeOpened } from "../../../icons/defs/EyeOpened";
 import { formStyleSheet } from "../styleSheets";
 import { BaseInput } from "./BaseInput";
 import style from "./input.scss?tmpl";

@@ -1,0 +1,4 @@
+import { h } from "compelem";
+import { registerIcon } from "../registry";
+
+export const CaretDown = registerIcon("CaretDown", () => h`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M18.425 10.271C19.499 8.967 18.57 7 16.88 7H7.12c-1.69 0-2.618 1.967-1.544 3.271l4.881 5.927a2 2 0 0 0 3.088 0z" clip-rule="evenodd"/></svg>`)

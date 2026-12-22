@@ -2,8 +2,8 @@ import { defineComponents } from "compelem";
 
 /**
  * 全量注册入口：
- *   import 'compelem-ui/register'
- * 会注册全部组件标签，适合快速接入 / 本地调试；
+ *   import 'compelem-ui/all'
+ * 会导入并注册全部组件标签，适合快速接入 / 本地调试；
  * 生产环境仍推荐 import 'compelem-ui/ce-xxx' 逐组件注册以控制体积。
  *
  * 与生产入口 src/index.ts 的区别：在导出全部组件的同时调用 defineComponents()，

@@ -2,7 +2,7 @@ import { classes, csscope, Csscope, h, ifTrue, prop, state, tag, Template } from
 import { closest, isBlank, isEmpty } from "myfx";
 import { AppearanceElem, AppearanceDensity } from "../../../base/Appearance";
 
-import { ChevronDown } from "../../../icons/icons";
+import { ChevronDown } from "../../../icons/defs/ChevronDown";
 import { List } from "./List";
 import style from "./style-group.scss?tmpl";
 /**

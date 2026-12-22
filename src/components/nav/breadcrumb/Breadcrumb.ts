@@ -1,5 +1,5 @@
 import { bind, classes, CompElem, csscope, Csscope, emits, forEach, h, ifTrue, prop, tag, Template } from 'compelem'
-import { ChevronRight } from '../../../icons/icons'
+import { ChevronRight } from '../../../icons/defs/ChevronRight';
 import { t } from '../../../locale'
 import { navigateTo } from '../../../utils/navigation'
 import style from './style.scss?tmpl'

@@ -1,6 +1,7 @@
 import { classes, csscope, Csscope, emits, forEach, h, ifTrue, prop, query, state, tag, Template, watch } from "compelem";
 import { clamp, range } from "myfx";
-import { ChevronLeft, ChevronRight } from "../../../icons/icons";
+import { ChevronLeft } from "../../../icons/defs/ChevronLeft";
+import { ChevronRight } from "../../../icons/defs/ChevronRight";
 import { AppearanceElem } from "../../../base/Appearance";
 import { t } from "../../../locale";
 import style from "./pagination.scss?tmpl";

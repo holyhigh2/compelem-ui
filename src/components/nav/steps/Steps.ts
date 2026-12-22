@@ -1,5 +1,6 @@
 import { bind, classes, CompElem, csscope, Csscope, emits, forEach, h, ifTrue, prop, show, tag, Template } from 'compelem'
-import { Check, Close } from '../../../icons/icons'
+import { Check } from '../../../icons/defs/Check';
+import { Close } from '../../../icons/defs/Close';
 import { t } from '../../../locale'
 import style from './style.scss?tmpl'
 

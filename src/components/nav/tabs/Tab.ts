@@ -4,7 +4,7 @@ import { isEmpty, isString, isUndefined } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
 import { activatable } from "../../../directives/a11y/Activatable";
 import { ripples } from "../../../directives/ripples/Ripples";
-import { Close } from "../../../icons/icons";
+import { Close } from "../../../icons/defs/Close";
 import { t } from "../../../locale";
 import style from "./style.scss?tmpl";
 import { Tabs } from "./Tabs";

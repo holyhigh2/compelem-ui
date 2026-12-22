@@ -1,6 +1,9 @@
 import { classes, CompElem, csscope, Csscope, h, ifTrue, prop, tag, Template } from "compelem";
 import { isEmpty } from "myfx";
-import { CheckCircleFill, ExclamationCircleFill, InfoFill, TimesCircleFill } from "../../../icons/icons";
+import { CheckCircleFill } from "../../../icons/defs/CheckCircleFill";
+import { ExclamationCircleFill } from "../../../icons/defs/ExclamationCircleFill";
+import { InfoFill } from "../../../icons/defs/InfoFill";
+import { TimesCircleFill } from "../../../icons/defs/TimesCircleFill";
 import type { IconFactory } from "../../../icons/registry";
 import { t } from "../../../locale";
 import style from "./style.scss?tmpl";

@@ -73,7 +73,7 @@ function emitEntryTypesPlugin(): Plugin {
 
 // 是否为 debug 构建：build:debug 通过 --outDir dist-debug 触发。
 // debug 构建面向本地/独立调试，产物可被直接引入（无需消费方逐个 import 组件入口），
-// 因此入口换成全量注册入口 register（见 src/register.ts）。
+// 因此入口换成全量注册入口 all（见 src/all.ts）。
 // 生产 build:lib 走 src/index.ts + .generated/entries/*，保持 compelem 为 external、
 // 由消费方负责注册（与原行为一致）。
 //
@@ -88,25 +88,25 @@ const isDebugBuild = __outDir === 'dist-debug'
 
 // 收集入口：
 // - 生产：主入口 src/index.ts + 每个组件的自注册入口（.generated/entries/<tag>.ts），实现按需 subpath 打包
-// - debug：仅 src/register.ts（全量注册，供本地调试），不拆分 subpath
+// - debug：仅 src/all.ts（全量注册，供本地调试），不拆分 subpath
 function collectEntries() {
   if (isDebugBuild) {
-    const register = fileURLToPath(new URL('./src/register.ts', import.meta.url))
-    if (!fs.existsSync(register)) {
-      throw new Error(`[compelem-ui] debug 构建入口缺失：${register}`)
+    const all = fileURLToPath(new URL('./src/all.ts', import.meta.url))
+    if (!fs.existsSync(all)) {
+      throw new Error(`[compelem-ui] debug 构建入口缺失：${all}`)
     }
-    return { register }
+    return { all }
   }
   const entries: Record<string, string> = {
     index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
     // 全量注册入口：宿主不想逐个 import 子路径时使用（体积最大，按需选择）
-    register: fileURLToPath(new URL('./src/register.ts', import.meta.url)),
+    all: fileURLToPath(new URL('./src/all.ts', import.meta.url)),
     // 全局默认样式入口：import 'compelem-ui/theme' 设置 compelem 默认 stylesheet
     theme: fileURLToPath(new URL('./src/theme.ts', import.meta.url)),
-    // 图标独立入口：图标集约 80KB，不应无条件进入任何组件的依赖图
+    // 图标聚合入口：具名导出全部图标工厂与 IconMap，加载即全量注册
     icons: fileURLToPath(new URL('./src/icons/icons.ts', import.meta.url)),
-    // 全量图标注册入口（逃生口）：import 'compelem-ui/icons/full' 使字符串引用开箱可用
-    'icons-full': fileURLToPath(new URL('./src/icons/full.ts', import.meta.url)),
+    // 全量图标注册入口：import 'compelem-ui/icons/all' 使字符串引用开箱可用
+    'icons-all': fileURLToPath(new URL('./src/icons/all.ts', import.meta.url)),
     // 语言包独立入口：只引入单个组件子路径的宿主也要能配置内置文案
     locale: fileURLToPath(new URL('./src/locale/index.ts', import.meta.url)),
     // 按需引入辅助（Vite 插件 + 标签映射），构建期使用，不进运行时依赖图
@@ -120,6 +120,14 @@ function collectEntries() {
     if (f.endsWith('.ts') && !f.endsWith('.bak')) {
       const name = f.replace(/\.ts$/, '')
       entries[name] = path.join(entriesDir, f)
+    }
+  }
+  // 单图标自注册入口：每个图标独立成 chunk，宿主按需引入
+  const defsDir = fileURLToPath(new URL('./src/icons/defs', import.meta.url))
+  for (const f of fs.readdirSync(defsDir)) {
+    if (f.endsWith('.ts')) {
+      const name = f.replace(/\.ts$/, '')
+      entries[`icons-${name}`] = path.join(defsDir, f)
     }
   }
   return entries
@@ -174,13 +182,15 @@ export default defineConfig({
       name: 'CompelemUI',
       formats: ['es'],
       // index 保持历史文件名 compelem-ui.es.js；其余 entry 一律用自身名字，
-      // register 不能复用同一文件名，否则 rollup 会产出 compelem-ui2.es.js。
+      // all 不能复用同一文件名，否则 rollup 会产出 compelem-ui2.es.js。
       fileName: (format, entryName) =>
         entryName === 'index'
           ? `compelem-ui.${format}.js`
-          : entryName === 'icons-full'
-            ? `icons/full.${format}.js`
-            : `${entryName}.${format}.js`
+          : entryName === 'icons-all'
+            ? `icons/all.${format}.js`
+            : entryName.startsWith('icons-')
+              ? `icons/${entryName.slice('icons-'.length)}.${format}.js`
+              : `${entryName}.${format}.js`
     },
     rollupOptions: {
       external: ['compelem', 'myfx', 'uiik'],

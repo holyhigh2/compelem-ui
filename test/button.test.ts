@@ -1,5 +1,5 @@
 ﻿import { afterEach, describe, expect, it } from 'vitest'
-import { Close } from '../src/icons/icons'
+import { Close } from '../src/icons/defs/Close'
 import { getIcon } from '../src/icons/registry'
 import '../.generated/entries/ce-button'
 import '../.generated/entries/ce-button-group'
@@ -126,8 +126,9 @@ describe('ce-button 行为', () => {
     expect(plain.querySelector('ce-button')!.shadowRoot!.querySelector('[part="icon"]')).toBeNull()
   })
 
-  it('图标工厂无需注册即可渲染，字符串图标 API 保持兼容', async () => {
-    expect(getIcon('Close')).toBeUndefined()
+  it('单图标导入即自动注册，工厂直传与字符串图标 API 均可用', async () => {
+    expect(getIcon('Close')).toBe(Close)
+    expect(getIcon('Search')).toBeUndefined()
     const host = mount('<ce-button>删</ce-button>')
     const btn = host.querySelector('ce-button') as any
     btn.icon = Close

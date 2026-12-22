@@ -2,7 +2,10 @@ import { csscope, Csscope, debounced, emits, h, ifElse, ifTrue, prop, show, stat
 import { closest, findIndex, isDefined, isEmpty, isNumeric, isUndefined, kebabCase, some, walkTree } from "myfx";
 import uii, { getBox } from 'uiik';
 import { AlignType, DataType, SortType } from "../../../constants";
-import { ArrowDownSolid, ArrowUpSolid, Close, FilterListLight } from "../../../icons/icons";
+import { ArrowDownSolid } from "../../../icons/defs/ArrowDownSolid";
+import { ArrowUpSolid } from "../../../icons/defs/ArrowUpSolid";
+import { Close } from "../../../icons/defs/Close";
+import { FilterListLight } from "../../../icons/defs/FilterListLight";
 import { Field } from "../../base/Field";
 import { Table } from "./Table";
 import columnStyle from "./column.scss?tmpl";

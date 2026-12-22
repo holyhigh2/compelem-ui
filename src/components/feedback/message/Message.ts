@@ -3,7 +3,11 @@ import { classes, csscope, Csscope, emits, h, html, ifElse, ifTrue, prop, show, 
 import { appearanceStyleSheet } from "@/css/styleSheets";
 import { APPEARANCE_LAYER, AppearanceElem } from "../../../base/Appearance";
 
-import { CheckCircleFill, Close, ExclamationTriFill, InfoFill, TimesCircleFill } from '../../../icons/icons';
+import { CheckCircleFill } from '../../../icons/defs/CheckCircleFill';
+import { Close } from '../../../icons/defs/Close';
+import { ExclamationTriFill } from '../../../icons/defs/ExclamationTriFill';
+import { InfoFill } from '../../../icons/defs/InfoFill';
+import { TimesCircleFill } from '../../../icons/defs/TimesCircleFill';
 import { ICloseable } from "../../../interfaces/ICloseable";
 import { activatable } from "../../../directives/a11y/Activatable";
 import { announceRole } from "../../../directives/a11y/Announce";
