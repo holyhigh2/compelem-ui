@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { Table } from '../src/components/datadisplay/table/Table'
+import { Column } from '../src/components/datadisplay/table/Column'
 
 /**
  * `ce-table` 对外的**查询 API**（导出插件只靠这几个 + 公开字段取数），
@@ -13,13 +14,20 @@ import { Table } from '../src/components/datadisplay/table/Table'
 
 const root = process.cwd()
 
-/** 造一个 Column 节点（层级判据是 `parentComponent.constructor.name === 'Column'`） */
-const columnNode = (label: string, parent?: any) => ({
-  prop: label,
-  label,
-  parentComponent: parent ?? { constructor: { name: 'Field' } },
-  constructor: { name: 'Column' }
-})
+/**
+ * 造一个 Column 节点。层级判据已改为 `parent instanceof Column`（构建产物会压缩类名，
+ * 不能用 constructor.name），所以伪节点必须挂在 Column 原型上；用实际数据属性遮蔽
+ * @prop 的访问器，不触碰实例状态。
+ */
+const columnNode = (label: string, parent?: any) => {
+  const node: any = Object.create(Column.prototype)
+  Object.defineProperties(node, {
+    prop: { value: label, enumerable: true, configurable: true },
+    label: { value: label, enumerable: true, configurable: true },
+    parentComponent: { value: parent ?? { constructor: { name: 'Field' } }, configurable: true }
+  })
+  return node
+}
 
 describe('Table.getColumnPath', () => {
   it('返回 [叶子, 父分组, 祖父…]，由内到外', () => {

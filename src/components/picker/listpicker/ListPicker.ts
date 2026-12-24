@@ -236,9 +236,6 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     if (isNumber(this.height))
       this.renderRoot!.style.height = this.height + 'px'
   }
-  // 原 `_renderList()` / `_renderGroup()` 已就地内联到下面的 ifElse 分支：
-  // 0.30 的结构指令回调体必须是**直接书写**的唯一 h`` 模板，回调里调用
-  // 「返回 Template 的方法」会被判为「命中 0 个」而阻断编译。
   render(): Template {
     return h`
     <selection class="ce-list-picker" @resize.debounce:200="${this.onResize}">

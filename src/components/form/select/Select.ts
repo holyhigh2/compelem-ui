@@ -372,7 +372,7 @@ export class Select extends ControlBox {
   }
 
   render(): Template {
-    // 0.30 要求 render() 只有一个主视图 h`` 模板，根级三元会触发 "2 个主视图模板" 阻断
+    // 分支用结构指令表达，render() 只返回一个主视图 h`` 模板
     return h`${ifElse(
       this.plaintext,
       () => h`${this.value}`,

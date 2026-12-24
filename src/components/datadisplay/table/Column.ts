@@ -332,6 +332,8 @@ export class Column extends Field {
     const that = this;
     if (this.silent) return;
     this.initConfig()
+    // 嵌套列挂载后同步表头总高（多级表头）
+    this.tableRef?._syncHeaderRowHeight?.()
 
     this.__setColumnWidth()
     this.__setColumnAlign()
@@ -392,6 +394,10 @@ export class Column extends Field {
       this.hasChild = true;
       this.toggleAttribute('parent', true)
       this.hideHandle = true
+      // 组列挂入子列时同步单行标题高
+      if (this.tableRef) this.headerHeight = this.tableRef.headerHeight + ''
+      // 组列出现子列 ⇒ 通知表格重算表头总高
+      this.tableRef?._syncHeaderRowHeight?.()
     }
     if (!isEmpty(this.slots.default)) {
       if (this.rootCol) {

@@ -75,9 +75,7 @@ export class ListGroup extends AppearanceElem {
   //////////////////////////////////// methods
   toggleExpand() {
     if (!this.collapsable) return
-    // 组件内不能直接给 prop 赋值（E-PROP-ASSIGN）：props 由外部单向传入。
-    // 内部写回必须走 updateProps —— 它直写 __data_ 并更新对应信号，
-    // 是 0.30 里唯一真正落值的通道（`this.expanded = x` 只会被丢弃）。
+    // 内部写回走 updateProps（直写 __data_ 并更新对应信号）
     this.updateProps({ expanded: !this.expanded })
   }
 }

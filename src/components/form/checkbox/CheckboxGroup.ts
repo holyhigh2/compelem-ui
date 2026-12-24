@@ -54,8 +54,7 @@ export class CheckboxGroup extends FormControl {
   //////////////////////////////////// lifecycles
 
   render(): Template {
-    // 0.30 要求 render() 只有一个主视图 h`` 模板（根级三元返回两个模板会被判为
-    // "发现 2 个主视图模板"而阻断构建），分支一律用结构指令表达。
+    // 分支用结构指令表达，render() 只返回一个主视图 h`` 模板
     return h`${ifElse(
       this.plaintext,
       () => h`${join(this.value, ',')}`,

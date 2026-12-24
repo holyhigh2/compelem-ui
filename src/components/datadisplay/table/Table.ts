@@ -611,17 +611,21 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       })
     }
   }
-  /** 仅在表头已排版（clientHeight > 0）时回写行高；隐藏/未布局时不覆盖已有值 */
+  /** 表头已排版时同步表头总高（多级表头高度由列内容自然撑开） */
   #syncHeaderRowHeight() {
     if (this.isDestroyed || !this.isMounted || !this.tableHead) return
     const h = this.tableHead.clientHeight
     if (h > 0) this.headerRowHeight = h
   }
+  /** 列挂载 / 嵌套变化后由 Column 回调，重算表头总高 */
+  _syncHeaderRowHeight() {
+    this.#syncHeaderRowHeight()
+  }
   @watch('headerHeight', { immediate: true })
   watchHeaderH(v: number) {
     setTimeout(() => {
-      if (!this.getAllValidCols().some(c => c.parentComponent instanceof Column))
-        this.getAllValidCols().forEach(c => c.headerHeight = this.headerHeight + '')
+      // 所有列（含组列与嵌套子列）的单行标题高度统一为 headerHeight
+      this.querySelectorAll<Column>('ce-column').forEach(c => c.headerHeight = this.headerHeight + '')
       this.#syncHeaderRowHeight()
     }, 100);
 
@@ -2213,8 +2217,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         this.appendChild(this._columnFootMap.get(SCROLLER_COL_PROP)!)
     }
 
-    if (this.tableHead.clientHeight > this.headerRowHeight)
-      this.headerRowHeight = this.tableHead.clientHeight
+    // 多级表头高度由嵌套列自然撑开，列收集完成后同步实测表头高度
+    this.#syncHeaderRowHeight()
 
     this.fixedLeftColumns = this.#fxLCols
     this.scrollColumns = this.#scrollCols
@@ -3063,8 +3067,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     let cellFn = col.slotHooks.cell
     if (cellFn) {
       isHtml = true
-      // 传**回调本体**：其 DOM 结构由编译器前移到回调所属组件的 subViews，
-      // getSubViewNodes 内部按 fn.__owner + fn.__subId 取用（0.28 的 Template#getHTML 替代）
+      // 传回调本体：getSubViewNodes 按 fn.__owner + fn.__subId 取用其 subViews
       html = nodesToHTML(this.getSubViewNodes(cellFn, slotProps))
     } else if (this.enableFx && isString(html) && html[0] === '=') {
       let val = this._pushFxQueue(html, rowIndex, prop)
@@ -3163,7 +3166,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     while (node) {
       path.push(node)
       const parent = node.parentComponent
-      node = parent && parent.constructor.name === 'Column' ? parent : undefined
+      // 必须用 instanceof：构建产物里类名会被压缩，constructor.name 不再是 'Column'
+      node = parent instanceof Column ? parent : undefined
     }
     return path
   }

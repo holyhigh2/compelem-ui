@@ -19,6 +19,21 @@
 .ce-table-cell {
   height: 100%;
   width: inherit;
+  // 嵌套列（多级表头）：列头是「本列标题行 + 子列容器」的纵向结构。
+  // 组列高度 = 单行标题高 + 子列高度（由内容自然撑开）；跨多行的叶子列被表头行
+  // stretch 铺满，标题行纵向居中。以前这里是普通块布局 + .ce-table-subcolumn{flex:1}，
+  // flex:1 不生效、子列被 height:100% + overflow:hidden 裁掉（只剩第一层列头）。
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  > .ce-table-cell-content {
+    flex: 0 0 auto;
+  }
+
+  > .ce-table-subcolumn {
+    flex: 0 0 auto;
+  }
 
   .ce-table-cell-content {
     word-break: keep-all;
@@ -169,4 +184,14 @@
 
 ::slotted(ce-column) {
   border-right: var(--table-column-border-right, 1px solid var(--ce-color-border-secondary));
+}
+
+// 组列（有嵌套子列）：标题行贴顶，子列占满下方剩余空间（与 style.scss 的
+// .ce-table-subcolumn{display:flex;flex:1} 配合，使子列落在本列内部并撑开组列高度）
+:host([parent]) .ce-table-cell {
+  justify-content: flex-start;
+
+  > .ce-table-subcolumn {
+    flex: 1 0 auto;
+  }
 }

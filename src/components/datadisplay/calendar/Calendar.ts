@@ -352,8 +352,6 @@ export class Calendar extends AppearanceElem {
   }
 
   onCellClick(event: MouseEvent) {
-    // compelem 0.30-beta.17 起事件在 shadowRoot 上委托，currentTarget 是 shadowRoot
-    // 而非绑定元素；改用 target 向上找所属单元格
     if ((event.target as Element).closest(".ce-calendar-event, .ce-calendar-more")) return;
     const cell = (event.target as Element).closest(".ce-calendar-cell");
     const day = cell ? this.dayFromTarget(cell) : undefined;
