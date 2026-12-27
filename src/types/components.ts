@@ -79,11 +79,6 @@ import type { Pagination as CePagination } from '../components/nav/pagination/Pa
 import type { Panel as CePanel } from '../components/datadisplay/panel/Panel';
 import type { PanelGroup as CePanelGroup } from '../components/datadisplay/panel/PanelGroup';
 import type { Popconfirm as CePopconfirm } from '../components/overlays/popconfirm/Popconfirm';
-import type { Portal as CePortal } from '../components/datadisplay/portal/Portal';
-import type { PortalEditor as CePortalEditor } from '../components/datadisplay/portal/PortalEditor';
-import type { PortalItem as CePortalItem } from '../components/datadisplay/portal/PortalItem';
-import type { PortalWidget as CePortalWidget } from '../components/datadisplay/portal/PortalWidget';
-import type { PortalWidgetEditor as CePortalWidgetEditor } from '../components/datadisplay/portal/PortalWidgetEditor';
 import type { ProgressCircular as CeProgressCircular } from '../components/feedback/progress/ProgressCircular';
 import type { ProgressLinear as CeProgressLinear } from '../components/feedback/progress/ProgressLinear';
 import type { Prompt as CePrompt } from '../components/overlays/modals/Prompt';
@@ -200,11 +195,6 @@ declare global {
   'ce-panel': CePanel;
   'ce-panel-group': CePanelGroup;
   'ce-popconfirm': CePopconfirm;
-  'ce-portal': CePortal;
-  'ce-portal-editor': CePortalEditor;
-  'ce-portal-item': CePortalItem;
-  'ce-portal-widget': CePortalWidget;
-  'ce-portal-widget-editor': CePortalWidgetEditor;
   'ce-progress-circular': CeProgressCircular;
   'ce-progress-linear': CeProgressLinear;
   'ce-prompt': CePrompt;
@@ -610,18 +600,6 @@ export interface CePopconfirmEvents {
   'update:visible': CustomEvent<Record<string, any>>;
 }
 
-export interface CePortalEvents {
-  'append': CustomEvent<Record<string, any>>;
-  'change': CustomEvent<Record<string, any>>;
-  'edit': CustomEvent<Record<string, any>>;
-}
-
-export interface CePortalEditorEvents {
-  'append': CustomEvent<Record<string, any>>;
-  'change': CustomEvent<Record<string, any>>;
-  'config': CustomEvent<Record<string, any>>;
-}
-
 export interface CePromptEvents {
   'cancel': CustomEvent<Record<string, any>>;
   'confirm': CustomEvent<Record<string, any>>;
@@ -822,8 +800,6 @@ export interface CeEventsByTag {
   'ce-panel': CePanelEvents;
   'ce-panel-group': CePanelGroupEvents;
   'ce-popconfirm': CePopconfirmEvents;
-  'ce-portal': CePortalEvents;
-  'ce-portal-editor': CePortalEditorEvents;
   'ce-prompt': CePromptEvents;
   'ce-radio': CeRadioEvents;
   'ce-radio-group': CeRadioGroupEvents;

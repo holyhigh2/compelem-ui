@@ -201,6 +201,22 @@ export function rowHeightTypeForDensity(density?: string): RowHeightType {
       ? RowHeightType.Loose
       : RowHeightType.Medium
 }
+
+/**
+ * 把行高对齐到整数物理像素。
+ *
+ * 31.5px 在 125% 缩放下是 39.375 物理像素，虚拟行的 translateY 和单元格 1px 下边框
+ * 都会落在非整数设备像素上，边缘被抗锯齿冲淡、甚至被相邻行背景盖住，视觉上就像行线消失。
+ * 按当前 devicePixelRatio 取整后再回写 CSS px，可让 100%/125%/150%/175%/200% 等常见缩放下
+ * 每行高度都是整数物理像素，同时尽量保持原有设计高度不变。
+ */
+export function alignRowHeightToDevicePixel(
+  height: number,
+  dpr: number = typeof window !== 'undefined' && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1
+): number {
+  if (!(height > 0) || !(dpr > 0)) return height
+  return Math.max(1, Math.round(height * dpr)) / dpr
+}
 export enum ConfigType {
   Sort = 'sort',
   Group = 'group',

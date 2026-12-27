@@ -5,7 +5,7 @@ import { Column } from "./Column";
 import { ColumnConfigPane } from "./ColumnConfigPane";
 import { ColumnFoot } from "./ColumnFoot";
 import { PRIV_COL_PREF } from "./Table";
-import { ColumnType, ConfigType, Operation, RowHeightType, TableEvents } from "./types";
+import { alignRowHeightToDevicePixel, ColumnType, ConfigType, Operation, RowHeightType, TableEvents } from "./types";
 
 /**
  * table扩展混入，提供列头/列尾配置管理
@@ -109,6 +109,9 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
       if (h < 26) {
         h = 26
       }
+      // 31.5px 等小数行高在 125%/150% 缩放下会落到非整数物理像素，导致行边框被抗锯齿冲淡或盖掉；
+      // 对齐到整数设备像素后再写入虚拟列表和 --table-row-height。
+      h = alignRowHeightToDevicePixel(h)
       const heightChanged = this.vRowHeight !== h
       this.vRowHeight = h
       this.__onRowHeightChange(rowHeightType, silent)
@@ -331,7 +334,9 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
     /////////////////////////////////////////////////// fixed
     //仅供列脚调用
     _openStats(prop: string, dataType: string, btn: HTMLElement) {
-      this.TableConfigPane.open(this, prop, dataType, ColumnConfigPane.Stats, btn)
+      // 列数据类型以列源为准：手写的 ce-column-foot 不带 data-type，回落文本类型会让数字列的统计指标为空
+      const dt = this._fieldMap.get(prop)?.dataType || dataType
+      this.TableConfigPane.open(this, prop, dt, ColumnConfigPane.Stats, btn)
     }
     onStat() {
       this.TableConfigPane.onStat(this)

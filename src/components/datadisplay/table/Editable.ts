@@ -427,7 +427,6 @@ export class Editable extends Table {
       each(this.allColumns, col => {
         if (col.prop === SCROLLER_COL_PROP) return;
         let colEl = this._fieldMap.get(col.prop)
-        if (colEl && !(colEl.parentComponent instanceof Column)) colEl.renderRoot!.style.height = this.headerHeight * this.headerRows + 'px'
         colEl?.setAttribute(IndicatorAttrName.ColSn, this._getColumnChar(i++))
       })
 

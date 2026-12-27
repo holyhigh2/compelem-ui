@@ -10,8 +10,7 @@
     "src/components/form/input/style.scss": 14
   },
   "orphanVars": [
-    "--ce-portal-widget-content-h @ src/components/datadisplay/portal/portalWidget.scss",
-    "--color-text @ src/components/button/group.scss",
+        "--color-text @ src/components/button/group.scss",
     "--fixed-cell-z @ src/components/datadisplay/table/editableStyle.scss",
     "--head-z @ src/components/datadisplay/table/editableStyle.scss",
     "--menu-check-col @ src/components/nav/menu/style.scss",

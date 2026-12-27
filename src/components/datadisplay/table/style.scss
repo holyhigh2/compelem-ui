@@ -426,23 +426,10 @@
   }
 }
 
-.ce-table.is-no-render-opt .ce-table-cell {
-  content-visibility: visible;
-}
-
-.ce-table-cell.is-col-offscreen {
-  content-visibility: hidden;
-}
-
-.ce-table.is-no-render-opt .ce-table-cell.is-col-offscreen {
-  content-visibility: visible;
-}
-
 .ce-table-cell {
   position: relative;
   box-sizing: border-box;
   overflow: hidden;
-  content-visibility: auto;
 
   &.ce-table-tree-cell {
     display: flex !important;

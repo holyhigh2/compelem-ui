@@ -60,25 +60,7 @@ export { Result } from "./components/feedback/result/Result";
 export { SkeletonLoader } from "./components/feedback/skeleton/SkeletonLoader";
 
 export { Card } from "./components/datadisplay/card/Card";
-export { Portal } from "./components/datadisplay/portal/Portal";
-export { PortalEditor } from "./components/datadisplay/portal/PortalEditor";
-export { PortalWidget } from "./components/datadisplay/portal/PortalWidget";
-export { PortalWidgetEditor } from "./components/datadisplay/portal/PortalWidgetEditor";
 
-// 门户布局工具（唯一实现）：宿主若需在传给 `<ce-portal>` 之前自行清洗布局，
-// 必须复用这里的几何规整，而不是再写一份 —— 两份规则一旦分叉，就会出现
-// 「宿主认为合法、组件认为非法」的静默偏差。
-export {
-    compactItems as compactPortalItems,
-    findFreeCell as findPortalFreeCell,
-    makePortalItemId,
-    normalizeLayout as normalizePortalLayout,
-    parseWidgetSize, LAYOUT_VERSION as PORTAL_LAYOUT_VERSION,
-    MAX_ROWS as PORTAL_MAX_ROWS, widgetKey as portalWidgetKey, resolveColumns as resolvePortalColumns
-} from "./components/datadisplay/portal/layout";
-export type {
-    ColumnCountOptions as PortalColumnCountOptions, PortalLayout as PortalLayoutData, LayoutItem as PortalLayoutItem, WidgetSize as PortalWidgetSize
-} from "./components/datadisplay/portal/layout";
 export { Aside } from "./components/layout/container/Aside";
 export { Container } from "./components/layout/container/Container";
 export { Footer } from "./components/layout/container/Footer";

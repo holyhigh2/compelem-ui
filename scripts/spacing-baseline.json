@@ -19,19 +19,7 @@
     "src/components/datadisplay/panel/panelgroup.scss": {
       "literal": 3
     },
-    "src/components/datadisplay/portal/portal.scss": {
-      "literal": 18
-    },
-    "src/components/datadisplay/portal/PortalEditor.ts": {
-      "literal": 2
-    },
-    "src/components/datadisplay/portal/portalItem.scss": {
-      "literal": 9
-    },
-    "src/components/datadisplay/portal/portalWidget.scss": {
-      "literal": 6
-    },
-    "src/components/datadisplay/table/column.scss": {
+        "src/components/datadisplay/table/column.scss": {
       "literal": 3
     },
     "src/components/datadisplay/table/Column.ts": {

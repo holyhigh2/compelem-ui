@@ -1,4 +1,4 @@
-import { CompElem, computed, createRef, css, csscope, Csscope, forEach, h, ifTrue, prop, query, show, state, styles, tag, Template, watch } from "compelem";
+import { CompElem, computed, createRef, css, csscope, Csscope, forEach, h, ifTrue, model, prop, query, show, state, styles, tag, Template, watch } from "compelem";
 import { every, flatMap, identity, includes, isArray, isBoolean, isEmpty, isObject, join, last, map, parseJSON, range, remove, size, some, startsWith } from "myfx";
 import uii from "uiik";
 import { CONTROL_SIZE_TOKENS } from "../../../base/Appearance";
@@ -47,6 +47,7 @@ enum Control {
  *  controls {Array<string>|boolean} 操作条控制按钮，当值为boolean时显示/隐藏所有控制按钮，当值为字符数组时根据数组内容显示控制按钮，可选值field/group/filter/sort/fixed/rowHeight 。默认true
  * @slots
  *  - 查询框、新增按钮等内容
+ *  actions 右侧操作按钮末尾的扩展内容
  *  selection 复选记录后显示的操作按钮等内容
  *
  * @author holyhigh2
@@ -117,6 +118,7 @@ export class TableBar extends CompElem {
   fieldPane = createRef<HTMLElement>()
   fixedPane = createRef<HTMLElement>()
   rowHeightPane = createRef<HTMLElement>()
+  rowHeightList = createRef<HTMLElement>()
   sortPane = createRef<HTMLElement>()
   groupPane = createRef<HTMLElement>()
   filterPane = createRef<HTMLElement>()
@@ -231,7 +233,7 @@ export class TableBar extends CompElem {
         ${this.liteMode || this.compact ? '' : '冻结'}
         </ce-button>
         <ce-button ${show(this.showControlRowHeight)} appearance="subtle" size="${this.size}" color="var(--ce-color-text-secondary)" .icon="${RowHeight}" @click="${this.openRowHeight}" ${tooltip({ content: '行高', placement: 'top' })}></ce-button>
-    
+        <slot name="actions"></slot>
       </span>
 
       <span slot="${this.reverse ? '' : 'left'}" ${show(this.selectionSize > 0)} style="display:flex;column-gap: var(--ce-spacing-sm);align-items: center;font-size: var(--ce-font-sm);color: var(--ce-color-text-desc);">
@@ -419,17 +421,17 @@ export class TableBar extends CompElem {
       <div>
       ${ifTrue(this.overlayInitedList.includes('rowheight-panel'), () => h`
       <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);padding: var(--ce-spacing-sm);" ref="${this.rowHeightPane}" >
-        <ce-list nav gap=".2rem" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)" @select="${this.onRowHeight}">
+        <ce-list ref="${this.rowHeightList}" nav gap=".2rem" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs)" @select="${this.onRowHeight}" ${model(this.rowHeightType, 'select')}>
           <ce-list-header density="compact">设置行高</ce-list-header>
-          <ce-list-item value="compact" hoverable appearance="pale" ?active="${this.rowHeightType === RowHeightType.Compact}" style="padding-inline: var(--ce-spacing-md)">
+          <ce-list-item value="compact" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon .svg="${RowHeightS}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>紧凑
             <ce-icon slot="append" ${show(this.rowHeightType === RowHeightType.Compact)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
-          <ce-list-item value="medium" hoverable appearance="pale" ?active="${this.rowHeightType === RowHeightType.Medium}" style="padding-inline: var(--ce-spacing-md)">
+          <ce-list-item value="medium" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon .svg="${RowHeightM}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>中等
             <ce-icon slot="append" ${show(this.rowHeightType === RowHeightType.Medium)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
-          <ce-list-item value="loose" hoverable appearance="pale" ?active="${this.rowHeightType === RowHeightType.Loose}" style="padding-inline: var(--ce-spacing-md)">
+          <ce-list-item value="loose" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
             <ce-icon .svg="${RowHeightL}" size="md" style="color: var(--ce-color-text-secondary);padding-right: var(--ce-spacing-md)"></ce-icon>宽松
             <ce-icon slot="append" ${show(this.rowHeightType === RowHeightType.Loose)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
           </ce-list-item>
@@ -547,10 +549,18 @@ export class TableBar extends CompElem {
 
       this.nextTick(() => {
         this.rowHeightPanel.openBy(obj.target as Button)
+        this._syncRowHeightSelect()
       })
       return
     }
     this.rowHeightPanel.openBy(obj.target as Button)
+    this._syncRowHeightSelect()
+  }
+  /** 列表在面板首次挂载时传不到受控 select，打开后按当前档位回填选中项 */
+  _syncRowHeightSelect() {
+    this.nextTick(() => {
+      (this.rowHeightList.current as any)?.updateProps({ select: this.rowHeightType })
+    })
   }
   openFillColor(obj: Record<string, any>) {
     Overlay.closeAll()

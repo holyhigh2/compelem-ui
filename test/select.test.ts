@@ -195,6 +195,127 @@ describe('ce-select 候选面板', () => {
     expect(el.value).toEqual(['b'])
   })
 
+  it('多选 Shift 连选：区间对齐锚点选中态，跳过禁用项并只 emit 一次', async () => {
+    const el = native('<ce-select multiple></ce-select>')
+    el.updateProps({
+      data: [
+        { value: 'a', label: '甲' },
+        { value: 'b', label: '乙' },
+        { value: 'c', label: '丙', disabled: true },
+        { value: 'd', label: '丁' },
+        { value: 'e', label: '戊' },
+        { value: 'f', label: '己' }
+      ]
+    })
+    await flush()
+    const changes: any[] = []
+    el.addEventListener('change', (e: any) => { if (e.detail) changes.push(e.detail) })
+    const panel = await open(el)
+    const opts = () => [...el.shadowRoot!.querySelectorAll('.ce-picker-panel [role=option]')]
+    const click = (i: number, shiftKey = false) => {
+      opts()[i].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }))
+    }
+    click(0)
+    await flush()
+    expect(changes.length).toBe(1)
+    click(4, true)
+    await flush()
+    expect(el.value).toEqual(['a', 'b', 'd', 'e'])
+    expect(el.selectLabel).toEqual(['甲', '乙', '丁', '戊'])
+    expect(changes.length).toBe(2)
+    expect(changes[1].value).toEqual(['a', 'b', 'd', 'e'])
+  })
+
+  it('多选 Shift 连选：反向区间，锚点未选中时区间内已选项取消', async () => {
+    const el = native('<ce-select multiple></ce-select>')
+    el.updateProps({
+      data: [
+        { value: 'a', label: '甲' },
+        { value: 'b', label: '乙' },
+        { value: 'c', label: '丙' },
+        { value: 'd', label: '丁' }
+      ],
+      value: ['a', 'b', 'c', 'd']
+    })
+    await flush()
+    const panel = await open(el)
+    const opts = () => [...el.shadowRoot!.querySelectorAll('.ce-picker-panel [role=option]')]
+    // 普通点击取消 c，锚点变成未选中的 c；Shift 点 a 向上取消 a、b
+    opts()[2].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flush()
+    expect(el.value).toEqual(['a', 'b', 'd'])
+    opts()[0].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+    await flush()
+    expect(el.value).toEqual(['d'])
+    expect(panel.isConnected).toBe(true)
+  })
+
+  it('多选 Shift 连选受 limit 约束：从锚点向点击项填至上限', async () => {
+    const el = native('<ce-select multiple limit="3"></ce-select>')
+    el.updateProps({
+      data: [
+        { value: 'a', label: '甲' },
+        { value: 'b', label: '乙' },
+        { value: 'c', label: '丙' },
+        { value: 'd', label: '丁' },
+        { value: 'e', label: '戊' }
+      ]
+    })
+    await flush()
+    await open(el)
+    const opts = () => [...el.shadowRoot!.querySelectorAll('.ce-picker-panel [role=option]')]
+    opts()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flush()
+    opts()[4].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+    await flush()
+    expect(el.value).toEqual(['a', 'b', 'c'])
+  })
+
+  it('多选 Shift 连选：锚点被过滤后退化为普通点击', async () => {
+    const el = native('<ce-select multiple filterable></ce-select>')
+    el.updateProps({
+      data: [
+        { value: 'a', label: '甲' },
+        { value: 'b', label: '乙' },
+        { value: 'c', label: '丙' }
+      ]
+    })
+    await flush()
+    await open(el)
+    const opts = () => [...el.shadowRoot!.querySelectorAll('.ce-picker-panel [role=option]')]
+    opts()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flush()
+    expect(el.value).toEqual(['a'])
+    // 过滤掉锚点 a，此时对 c 的 Shift 点击只按普通点击处理
+    el.filterValue = '丙'
+    await flush()
+    opts()[0].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+    await flush()
+    expect(el.value).toEqual(['a', 'c'])
+  })
+
+  it('重新打开面板后 Shift 锚点重置，Shift 点击按普通点击处理', async () => {
+    const el = native('<ce-select multiple></ce-select>')
+    el.updateProps({
+      data: [
+        { value: 'a', label: '甲' },
+        { value: 'b', label: '乙' },
+        { value: 'c', label: '丙' }
+      ]
+    })
+    await flush()
+    await open(el)
+    const opts = () => [...el.shadowRoot!.querySelectorAll('.ce-picker-panel [role=option]')]
+    opts()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flush()
+    fire(el, 'Escape')
+    await flush()
+    await open(el)
+    opts()[2].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+    await flush()
+    expect(el.value).toEqual(['a', 'c'])
+  })
+
   it('filterable 时面板内搜索框过滤候选，组内无命中整组消失', async () => {
     const el = native('<ce-select filterable></ce-select>')
     el.updateProps({ data: GROUPED })

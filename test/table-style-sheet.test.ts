@@ -18,6 +18,7 @@ const root = process.cwd()
 const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
 
 const tableSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/Table.ts'), 'utf8'))
+const columnConfigPaneSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/ColumnConfigPane.ts'), 'utf8'))
 
 describe('ce-table 动态样式表归属', () => {
   it('不直接把 css 模板交给 insertStyleSheet（会跨实例共享）', () => {
@@ -35,5 +36,14 @@ describe('ce-table 动态样式表归属', () => {
     expect(body, '__insertOwnSheet 实现缺失').toBeTruthy()
     expect(body![1]).toContain('new CSSStyleSheet()')
     expect(body![1]).toContain('replaceSync')
+  })
+
+  it('列配置面板隐藏未激活项图标的规则限定在自带标记类的卡片内', () => {
+    // 行高面板同样使用 .config-card，裸写会误伤其选项图标；面板卡片会被 overlay 移出
+    // ce-column-config-pane 宿主，作用域只能落在卡片自带的 col-config-card 类上。
+    expect(columnConfigPaneSource).toContain(
+      '.config-card.col-config-card ce-list-item:not([active]) ce-icon',
+    )
+    expect(columnConfigPaneSource).not.toContain('ce-column-config-pane .config-card')
   })
 })

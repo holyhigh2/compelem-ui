@@ -48,33 +48,28 @@
     .ce-form-radio-box {
       width: 16px;
       height: 16px;
+      box-sizing: border-box;
       border-radius: var(--ce-round-pill);
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: outline-width var(--ce-motion-duration-fast), outline-offset var(--ce-motion-duration-base);
-      outline: 1px solid var(--ce-color-border-control);
-      outline-offset: -2px;
-      outline-width: 1px;
-
-      &::before {
-        content: "";
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        border-radius: var(--ce-round-pill);
-        transition: background-color var(--ce-motion-duration-base);
-      }
+      // 用 border 而不是内缩 outline 画环：圆点/背景不会盖住环，且选中前后外径一致
+      border: 1px solid var(--ce-color-border-control);
+      background: var(--ce-color-bg);
+      transition: border-color var(--ce-motion-duration-fast);
 
       &::after {
         pointer-events: none;
         content: "";
         position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
         background-color: var(--color);
         border-radius: var(--ce-round-pill);
-        width: 0rem;
-        height: 0rem;
-        transition: left var(--ce-motion-duration-base), transform var(--ce-motion-duration-base), width var(--ce-motion-duration-base) var(--ce-motion-ease-standard), height var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
+        width: 0;
+        height: 0;
+        transition: width var(--ce-motion-duration-base) var(--ce-motion-ease-standard), height var(--ce-motion-duration-base) var(--ce-motion-ease-standard);
       }
     }
 
@@ -94,16 +89,9 @@
     }
 
     input:checked~.ce-form-radio-box {
-      outline-offset: 0;
-
-      &::before {
-        background-color: var(--ce-color-bg);
-      }
-
       &::after {
-        width: 0.5rem;
-        height: 0.5rem;
-        border-color: var(--color);
+        width: 8px;
+        height: 8px;
       }
     }
   }
@@ -118,13 +106,8 @@
       }
 
       .ce-form-radio-box {
-        // 保留外环但改用次级色，避免 outline-width:0 直接隐藏导致原点消失
-        outline-color: fn.color(--ce-color-text-secondary-rgb);
-        outline-width: 1px;
-
-        &::before {
-          filter: opacity(0.5);
-        }
+        // 保留外环但改用次级色，避免禁用态隐藏边框导致轮廓消失
+        border-color: fn.color(--ce-color-text-secondary-rgb);
 
         // 选中态原点也使用次级色，保证禁用态下仍清晰可见
         &::after {
@@ -144,9 +127,7 @@
 
   &:not(&.is-disabled) {
     .ce-form-radio-box input:checked~.ce-form-radio-box {
-      outline: 1px solid var(--border-color);
-      border-color: transparent !important;
-      outline-offset: 0;
+      border-color: var(--color);
     }
 
     .ce-form-radio-box input:not(input:checked):focus~.ce-form-radio-box {
@@ -156,7 +137,7 @@
 
     &:hover .ce-form-radio-box input:not(input:checked)~.ce-form-radio-box,
     .ce-form-radio-box input:not(input:checked):hover~.ce-form-radio-box {
-      outline-color: var(--border-color);
+      border-color: var(--border-color);
       // border-color: fn.color(--border-color, .6);
       // border: 2px solid fn.color(--border-color, .6);
       // outline-width: 2px;

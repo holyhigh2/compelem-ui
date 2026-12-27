@@ -313,6 +313,12 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
           this.__lastEndCellPos = clone(endCellPos)
         }
       }
+      // Excel 语义：左键按下立即选中起始单元格，不等 mouseup；拖动超过阈值后由 onMove 实时扩展选区。
+      // 右键保留 mouseUp 里的“点在选区内保持多格选区”分支；填充柄（onBeforeSelect 返回专属句柄）
+      // 也不能在这里重置当前选区。
+      if (e.button === 0 && !handles) {
+        this.__locateSelector(startCellPos, endCellPos)
+      }
       this.emit(TableEvents.CellsChange, { cells: this.__selectedCells, rowCount: 1, colCount: 1 })
       if (this._reStats) {
         this._reStats(1)

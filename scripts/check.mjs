@@ -885,7 +885,6 @@ const OVERLINE_CONTRACT = {
 const GROUP_LABEL_CONSUMERS = [
   'src/components/picker/picker-panel/panel.scss',
   'src/components/nav/menu/style.scss',
-  'src/components/datadisplay/portal/portal.scss',
 ]
 
 const GROUP_LABEL_TOKENS = [

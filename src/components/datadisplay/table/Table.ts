@@ -27,7 +27,7 @@ import { TableExtensionFx } from "./TableExtensionFx";
 import { TableExtensionOperation } from "./TableExtensionOperation";
 import { TableExtensionSpan } from "./TableExtensionSpan";
 import { TableExtensionStats } from "./TableExtensionStats";
-import { ColumnProp, ColumnType, ConfigType, RowHeightType, StyleType, TableEvents, rowHeightTypeForDensity } from "./types";
+import { alignRowHeightToDevicePixel, ColumnProp, ColumnType, ConfigType, RowHeightType, StyleType, TableEvents, rowHeightTypeForDensity } from "./types";
 export const EDGE_COL = 'edge-column'
 const GROUP_STATS = 'group-stats'
 
@@ -70,24 +70,8 @@ function readRowY(el: HTMLElement) {
   return m ? parseFloat(m[1]) : 0
 }
 
-/** 列窗口左右缓冲宽度（px），覆盖半列滚动时的边缘列。 */
-const COL_WINDOW_PAD = 320
-
-/** 窗口外格子的标记类，与 `style.scss` 的 `.ce-table-cell.is-col-offscreen` 对应 */
-const COL_OFFSCREEN_CLASS = 'is-col-offscreen'
-
 /** 一步滚动超过 12 行视为甩动：只重定位、不填数据，由 scrollend 补填。 */
 const SNAP_FILL_ROWS = 12
-
-/** 列区间 `[from, to)`，元素是 `scrollColumns` 的下标 */
-type ColRange = [number, number]
-
-function inRanges(ranges: ColRange[], i: number) {
-  for (let k = 0; k < ranges.length; k++) {
-    if (i >= ranges[k][0] && i < ranges[k][1]) return true
-  }
-  return false
-}
 
 
 export const AVAILABLE_ROW_TAG = 'available'
@@ -117,9 +101,9 @@ export const AVAILABLE_ROW_TAG = 'available'
  *  striped {boolean} 是否开启条纹背景，默认false
  *  stripeColor {string} 条纹色
  *  columnLine {boolean} 是否开启垂直线，默认true
- *  borderColor {string} 内边框色，默认 #ebebeb
+ *  borderColor {string} 内边框色，默认跟随 --ce-color-border-secondary
  *  rowHeight {number} 自定义行高（px）；设置后优先于 density，不设置时由 density 决定
- *  density {string} 垂直密度档位 compact/default/loose，默认 default（行高 = 字号 ×2.0/2.25/2.75，14px 下约 28/31.5/38.5px）
+ *  density {string} 垂直密度档位 compact/default/loose，默认 default（行高 = 字号 ×2.0/2.25/2.75，14px 下约 28/31.5/38.5px，最终对齐到整数设备像素）
  *  headerHeight {number} 表头行高，默认40
  *  footerHeight {number} 表尾行高，默认32
  *  fit {boolean} 开启后，当总列宽小于table视口宽度时，自动均分未设置宽度的列
@@ -247,7 +231,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @prop enableFx = false;
   @prop highlightColor = '#f5f5f5'
   @prop highlightCurrentRow = false
-  @prop borderColor = '#ebebeb'
+  @prop borderColor = 'var(--ce-color-border-secondary)'
   @prop({ type: Boolean }) loading = false;
   @prop fit = false;
   @prop singleSort = true
@@ -264,7 +248,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @prop tree = false;
   @prop({ type: [String, Number] }) indent: string | number = '1em'
   @prop extended = true
-  /** 视口外内容跳过渲染与列窗口填充；打印、导出、整表截图需设为 false。 */
+  /** 纵向快速滚动时允许跳过数据填充（随后在 scrollend 补填）；打印、导出、整表截图等需要完整内容时可设为 false。 */
   @prop optimizeRender = true
   /** 甩动降级期间有行只重定位、没填数据，等 `scrollend` 补 */
   __snapPending = false
@@ -317,8 +301,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @state groupRootColProp = ''
   groupedRootIds: string[] = []
 
-  //由列组件修改
-  @state headerRows = 1;
   //数据展示列
   @state fixedLeftColumns: Record<string, any>[] = []
   @state fixedRightColumns: Record<string, any>[] = []
@@ -336,7 +318,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
   @state filterData: typeof this.data | undefined = undefined
   @state sortOrders: Array<{ prop: string, sort: string }> = [] //排序状态
-  @state headerRowHeight = this.headerHeight * this.headerRows
+  @state headerRowHeight = this.headerHeight
   @state currentRowIndex = -1
   @state startSelectedCellCss = ''
 
@@ -386,24 +368,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
   __dataInited = false
 
-  /** `scrollColumns` 的 prop → 索引，与 `#colX` / `#colW` 同批建立 */
-  #scrollIdx: Map<string, number> | null = null
-  /** `scrollColumns` 每列在 `.ce-table-column-scroll` 内容盒内的左缘（px） */
-  #colX: number[] | null = null
-  #colW: number[] | null = null
-  /** 几何量失败过（列还没物化），本次失效周期内不再重试 */
-  #colMeasureFailed = false
-  /** 已填充的列窗口 `[from, to)`；null 表示按全列填充 */
-  #colWin: [number, number] | null = null
-  /** 结构虚拟化已生效：`.ce-table-column-scroll` 显式定宽、格子绝对定位、窗口外格子摘出 DOM */
-  #matOn = false
-  /** 结构虚拟化的代次；行元素上的 `data-mat` 不等即表示该行需要重做一遍 */
-  #matEpoch = 0
-  /** 每行容器 → 摘出 DOM 的格子（prop → cell） */
-  #cellPark = new Map<HTMLElement, Map<string, HTMLElement>>()
-  /** 结构虚拟化的几何样式表（列偏移 + 宽度），只在几何变化时重写 */
-  #matStyleEl: HTMLStyleElement | null = null
-
 
   TableConfigPane!: ColumnConfigPane;
 
@@ -420,6 +384,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     return {
       tableRowHeight: `${this.vRowHeight}px`,
       tableBodyHeight: `${this.tableBodyHeight}px`,
+      tableHeaderCellHeight: `${this.headerHeight}px`,
       tableHeaderRowHeight: `${this.headerRowHeight}px`,
       tableFooterHeight: `${this.footerHeight}px`,
       tableHeaderRowWidth: this.vScrollWidth ? this.vScrollWidth + 'px' : '100%',
@@ -534,14 +499,11 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     this.style.setProperty('--table-tree-indent', nv)
   }
-  /** 只切根元素 class，避免 render 依赖该开关导致整表重渲染。 */
+  /** 关闭甩动降级后按全列补一次：避免之前跳过的行/内容在打印、截图时空白。 */
   @watch('optimizeRender', { immediate: true })
   watchOptimizeRender(nv: boolean) {
-    this.nextTick(() => {
-      this.renderRoot?.classList.toggle('is-no-render-opt', !nv)
-      // 关掉优化后要按全列补一次：只填可见窗口的列，打印/截图会看到空白列
-      this.#invalidateColWindow()
-      if (!nv && this._firstFilled) this.__fillCells()
+    if (!nv) this.nextTick(() => {
+      if (this._firstFilled) this.__fillCells()
     })
   }
   /** 显式设置 rowHeight 时退回 custom 档位；清零时恢复 density 档位。 */
@@ -554,6 +516,17 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     this.syncVRowHeight()
     this.#queueResetVirtualList()
+  }
+  /** 自定义 rowHeight 也按设备像素对齐（如 46px 在 125% 缩放下是 57.5 物理像素），
+   *  避免自定义行高同样触发小数像素边框发虚；非 custom 档位由 `_setRowHeightType` 写入，不覆盖。 */
+  syncVRowHeight() {
+    const rowHeightType = this.__rowHeightType
+    if (rowHeightType && rowHeightType !== 'custom') return
+    const rh = this.rowHeight
+    if (rh > 0) {
+      const aligned = alignRowHeightToDevicePixel(rh)
+      if (this.vRowHeight !== aligned) this.vRowHeight = aligned
+    }
   }
   /** density 档位变化：未设置自定义 rowHeight 时按档位切换行高；自定义 rowHeight 优先 */
   @watch('density')
@@ -612,24 +585,14 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
   }
   /** 表头已排版时同步表头总高（多级表头高度由列内容自然撑开） */
-  #syncHeaderRowHeight() {
+  syncHeaderRowHeight() {
     if (this.isDestroyed || !this.isMounted || !this.tableHead) return
     const h = this.tableHead.clientHeight
     if (h > 0) this.headerRowHeight = h
   }
-  /** 列挂载 / 嵌套变化后由 Column 回调，重算表头总高 */
-  _syncHeaderRowHeight() {
-    this.#syncHeaderRowHeight()
-  }
   @watch('headerHeight', { immediate: true })
-  watchHeaderH(v: number) {
-    setTimeout(() => {
-      // 所有列（含组列与嵌套子列）的单行标题高度统一为 headerHeight
-      this.querySelectorAll<Column>('ce-column').forEach(c => c.headerHeight = this.headerHeight + '')
-      this.#syncHeaderRowHeight()
-    }, 100);
-
-    this.#syncHeaderRowHeight()
+  watchHeaderH() {
+    this.nextTick(() => this.syncHeaderRowHeight())
   }
   @watch('paddingLeft')
   watchPadding(v: number) {
@@ -890,13 +853,12 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     const run = () => {
       (this.scroller as any).calcBounding_$__()
 
-      const win = this.__currentColWindow()
       this.scrollV(this.scroller.y, (rowEl, rowIndex) => {
         if (rowIndex < 0 || rowIndex >= this.renderList.length) return;
         rowEl.firstElementChild?.setAttribute('data-row-index', rowIndex + '')
         rowEl.firstElementChild?.setAttribute('data-row-sn', rowIndex + 1 + '')
 
-        this._fillRow(rowEl as any, rowIndex, win)
+        this._fillRow(rowEl as any, rowIndex)
       })
       //2. 刷新数据，不更新位置。树展开这轮走同步填充，内容与几何重排同帧完成。
       if (this.#treeAnimUrgent) {
@@ -937,7 +899,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       this.#applyViewUpdate(this.#treeAnimUrgent)
     }, 0)
   }
-  __updatableStyleColumn!: CSSStyleSheet | null;
   __updatableStyleLink!: CSSStyleSheet | null;
   __updatableStyleRow!: CSSStyleSheet | null;
   __updatableStyleInvisible!: CSSStyleSheet | null;
@@ -1081,9 +1042,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       this.__vRowScrollElList && this.__vRowScrollElList.forEach(rowEl => {
         rowEl.style!.transform = `translateX(${this.paddingLeft - corrected}px)`
       })
-
-      // 横向滚进来的列要补数据（窗口外的格子留着上一轮的值）
-      this.__syncColWindow()
     } else {
       if (to === this.__lastYTo) return;
       if (el) {
@@ -1117,8 +1075,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       this.emit(TableEvents.Scroll, this.__scrollPayload(to, direction, edge))
 
-      // 整个回收轮回用同一份窗口，避免每行重算一次
-      const win = this.__currentColWindow()
       // 甩动降级：先重定位，数据留给 onScrollEnd 补。
       const rowH = (this.vRowHeight + this.vRowGap) || 1
       const snap = this.optimizeRender && Math.abs(to - prevYTo) > SNAP_FILL_ROWS * rowH
@@ -1130,7 +1086,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
         if (snap) return
         //填充行数据
-        this._fillRow(rowEl as any, rowIndex, win)
+        this._fillRow(rowEl as any, rowIndex)
       })
       if (direction === 'v') this.#emitViewchange()
     }
@@ -1282,7 +1238,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       this.scroller.reposition()
     })
 
-    this.#syncHeaderRowHeight()
+    this.syncHeaderRowHeight()
 
     if (this.showFooter)
       this.TableConfigPane?.onStat(this)
@@ -1725,9 +1681,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       border-left:0 !important;
       border-top:0 !important;
       user-select:auto;
-      /* 单元格自身的 content-visibility:auto 会带来绘制包含（paint containment），
-         把溢出到行外的展开框裁回行高 —— 展开态必须关掉。 */
-      content-visibility: visible;
       ${clipCss}
     }
     .ce-table-body-container .ce-table-v-wrapper[data-row-index="${rowIndex}"] .ce-table-cell[column="${prop}"] .ce-table-cell-content{
@@ -1846,269 +1799,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     this.__vRowScrollElList && this.__vRowScrollElList.forEach(rowEl => {
       rowEl.style!.transform = `translateX(${this.paddingLeft - this.__scrollLeft}px)`
     })
-    this.#invalidateColWindow()
-    this.__syncColWindow()
-  }
-  /** 列宽、固定列或表体宽度变化后让列窗口几何缓存失效。 */
-  #invalidateColWindow() {
-    this.#dematerializeAll()
-    this.#scrollIdx = null
-    this.#colX = null
-    this.#colW = null
-    this.#colMeasureFailed = false
-  }
-  /** 测量 scrollColumns 相对滚动容器的左缘与宽度；有列未物化时返回 null。 */
-  #measureColX() {
-    const con = this.bodyCon?.querySelector<HTMLElement>('.ce-table-row > .ce-table-column-scroll')
-    const cols = this.scrollColumns
-    if (!con || !cols?.length) return
-    const idx = new Map<string, number>()
-    cols.forEach((c, i) => idx.set(c.prop, i))
-    const xs = new Array<number>(cols.length)
-    const ws = new Array<number>(cols.length)
-    const base = con.getBoundingClientRect().left
-    each(con.querySelectorAll<HTMLElement>('.ce-table-cell'), el => {
-      const i = idx.get(el.getAttribute('column') ?? '')
-      if (i == null || xs[i] != null) return
-      const rect = el.getBoundingClientRect()
-      xs[i] = rect.left - base
-      ws[i] = rect.width
-    })
-    for (let i = 0; i < cols.length; i++) {
-      if (!(ws[i] > 0)) {
-        this.#colMeasureFailed = true
-        return
-      }
-    }
-    this.#scrollIdx = idx
-    this.#colX = xs
-    this.#colW = ws
-  }
-  /** 当前视口覆盖的列窗口 [from, to)；返回 null 表示按全列处理。 */
-  #computeColWindow(): [number, number] | null {
-    if (!this.optimizeRender) return null
-    if (!this.#colX) {
-      if (this.#colMeasureFailed) return null
-      this.#measureColX()
-      if (!this.#colX) {
-        this.#colMeasureFailed = true
-        return null
-      }
-    }
-    const xs = this.#colX!
-    const ws = this.#colW!
-    const viewW = this.bodyCon?.clientWidth ?? 0
-    if (viewW <= 0) return null
-    const n = xs.length
-    const left = this.__scrollLeft - this.paddingLeft - COL_WINDOW_PAD
-    const right = left + viewW + COL_WINDOW_PAD * 2
-    let from = 0
-    while (from < n && xs[from] + ws[from] < left) from++
-    let to = from
-    while (to < n && xs[to] < right) to++
-    if (to <= from) to = Math.min(from + 1, n)
-    return [from, to]
-  }
-  /** 当前窗口；未算过就算一次并缓存（null 也缓存，表示全列填充） */
-  __currentColWindow(): [number, number] | null {
-    // 开关每次都查：`#colWin` 可能缓存着另一套配置下算出的窗口
-    if (!this.optimizeRender) {
-      this.#colWin = null
-      return null
-    }
-    if (this.#colWin === null) this.#colWin = this.#computeColWindow()
-    return this.#colWin
-  }
-  /** 给窗口外的格子打/清跳过渲染标记；win 为 null 时清空全部。 */
-  __applyColOffscreen(win: [number, number] | null) {
-    // 物化模式下窗口外的格子根本不在 DOM 里，没有要标记的对象
-    if (this.#matOn) return
-    const rows = this.vList
-    if (!rows?.length) return
-    const on = win != null && this.optimizeRender
-    // 要打标记就必须有 prop→索引：没有就补量一次，量不到就**保持现状**——
-    // 分不出窗口内外时全清会让整表重新解冻，比不改更贵。
-    if (on && !this.#scrollIdx) this.#measureColX()
-    const idx = this.#scrollIdx
-    if (on && !idx) return
-    for (const row of rows) {
-      const cells = row.querySelectorAll<HTMLElement>('.ce-table-cell')
-      for (let i = 0; i < cells.length; i++) {
-        const cell = cells[i]
-        const si = idx?.get(cell.getAttribute('column') ?? '')
-        cell.classList.toggle(COL_OFFSCREEN_CLASS, on && si != null && (si < win![0] || si >= win![1]))
-      }
-    }
-  }
-  /** 结构虚拟化：只保留窗口内列在 DOM，窗口外格子移入 #cellPark；有横向合并时关闭。 */
-  __applyMaterialize(win: [number, number] | null, prev?: [number, number] | null) {
-    const on = win != null && this.optimizeRender && !this.__hasSpan
-    if (!on) {
-      if (this.#matOn) this.#dematerializeAll()
-      return
-    }
-    const rows = this.vList
-    if (!rows?.length) return
-    if (!this.#scrollIdx) {
-      this.#measureColX()
-      if (!this.#scrollIdx) return
-    }
-    const left = this.#colX
-    const width = this.#colW
-    if (!left || !width) return
-    let total = 0
-    for (let i = 0; i < left.length; i++) total = Math.max(total, left[i] + width[i])
-    if (!(total > 0)) return
-
-    this.#matOn = true
-    const shifted = !prev || prev[0] !== win![0] || prev[1] !== win![1]
-    const epoch = String(this.#matEpoch)
-    const seen = new Set<HTMLElement>()
-    let painted = false
-    for (const row of rows) {
-      const con = row.querySelector<HTMLElement>('.ce-table-column-scroll')
-      if (!con) continue
-      seen.add(con)
-      if (con.dataset.matEpoch !== epoch) {
-        this.#materializeRow(con, win!, total, left, width)
-        painted = true
-      } else if (shifted) {
-        this.#syncRowCells(con, win!)
-      }
-    }
-    if (painted || shifted) this.#writeMatSheet(win!, left, width)
-    // 行被整体替换后旧容器的池子再也用不到，不清就是纯泄漏
-    if (this.#cellPark.size > seen.size) {
-      for (const con of Array.from(this.#cellPark.keys())) {
-        if (!seen.has(con)) this.#cellPark.delete(con)
-      }
-    }
-  }
-  /** 写结构虚拟化窗口内列的 left/width 样式；不能用内联样式，会被宿主 cellStyle 覆盖。 */
-  #writeMatSheet(win: [number, number], left: number[], width: number[]) {
-    const root = this.renderRoot
-    if (!root) return
-    if (!this.#matStyleEl) {
-      const el = document.createElement('style')
-      el.dataset.matSheet = ''
-      root.appendChild(el)
-      this.#matStyleEl = el
-    }
-    const rules = [
-      '.ce-table-column-scroll[data-mat]{position:relative;display:block;flex-shrink:0}',
-      '.ce-table-cell[data-ci]{position:absolute;top:0;height:100%;left:0;width:auto}',
-      '.ce-table-cell[data-ci]{border-right:thin solid var(--table-color-border)}'
-    ]
-    const end = Math.min(win[1], left.length)
-    for (let i = win[0]; i < end; i++) {
-      rules.push(`.ce-table-cell[data-ci="${i}"]{left:${left[i]}px;width:${width[i]}px}`)
-    }
-    // 真正的最后一列不留右边框（物化后 `:last-child` 可能是窗口内任意一列）
-    rules.push(`.ce-table-cell[data-ci="${left.length - 1}"]{border-right:0}`)
-    this.#matStyleEl.textContent = rules.join('\n')
-  }
-  /** 首次物化一行：定宽容器 + 逐格标列索引 + 摘掉窗口外的格子 */
-  #materializeRow(con: HTMLElement, win: [number, number], total: number, left: number[], width: number[]) {
-    const idx = this.#scrollIdx!
-    con.style.width = total + 'px'
-    con.dataset.mat = ''
-    const park = new Map<string, HTMLElement>()
-    const cells = Array.from(con.querySelectorAll<HTMLElement>('.ce-table-cell'))
-    for (const cell of cells) {
-      const prop = cell.getAttribute('column') ?? ''
-      const i = idx.get(prop)
-      if (i == null) continue
-      cell.dataset.ci = String(i)
-      if (i < win[0] || i >= win[1]) {
-        park.set(prop, cell)
-        cell.remove()
-      }
-    }
-    con.dataset.matEpoch = String(this.#matEpoch)
-    this.#cellPark.set(con, park)
-  }
-  /** 窗口平移：摘掉移出的、插回移入的。格子位置由绝对定位决定，不用管兄弟顺序 */
-  #syncRowCells(con: HTMLElement, win: [number, number]) {
-    const idx = this.#scrollIdx
-    if (!idx) return
-    const park = this.#cellPark.get(con) ?? new Map<string, HTMLElement>()
-    this.#cellPark.set(con, park)
-    for (const cell of Array.from(con.querySelectorAll<HTMLElement>('.ce-table-cell'))) {
-      const i = idx.get(cell.getAttribute('column') ?? '')
-      if (i == null) continue
-      if (i < win[0] || i >= win[1]) {
-        park?.set(cell.getAttribute('column')!, cell)
-        cell.remove()
-      }
-    }
-    if (!park.size) return
-    park.forEach((cell, prop) => {
-      const i = idx.get(prop)
-      if (i == null || i < win[0] || i >= win[1]) return
-      park.delete(prop)
-      con.appendChild(cell)
-    })
-  }
-  /** 退出结构虚拟化：格子全部插回并按列序排列。 */
-  #dematerializeAll() {
-    if (!this.#matOn) return
-    this.#matOn = false
-    this.#matEpoch++
-    const idx = this.#scrollIdx
-    this.#cellPark.forEach((park, con) => {
-      con.style.width = ''
-      delete con.dataset.mat
-      delete con.dataset.matEpoch
-      const all = Array.from(con.querySelectorAll<HTMLElement>('.ce-table-cell'))
-      park.forEach(cell => all.push(cell))
-      const order = (el: HTMLElement) => {
-        const i = el.dataset.ci != null ? +el.dataset.ci : idx?.get(el.getAttribute('column') ?? '')
-        return i ?? 0
-      }
-      all.sort((a, b) => order(a) - order(b))
-      for (const cell of all) {
-        cell.style.position = ''
-        cell.style.left = ''
-        cell.style.top = ''
-        cell.style.width = ''
-        cell.style.height = ''
-        con.appendChild(cell)
-      }
-    })
-    this.#cellPark.clear()
-    this.#matStyleEl?.remove()
-    this.#matStyleEl = null
-  }
-  /** 横向滚动后按新增区间补填列窗口。 */
-  __syncColWindow() {
-    const win = this.#computeColWindow()
-    if (!win) return
-    const old = this.#colWin
-    this.#colWin = win
-    if (old && old[0] === win[0] && old[1] === win[1]) {
-      // 窗口没动，但可能有新行（虚拟列表重建、模板重渲染）还是全列形态
-      this.__applyMaterialize(win, old)
-      return
-    }
-    const rows = this.vList
-    if (!rows?.length) return
-    // 先物化再填：这轮新进入窗口的列此刻还在池子里，`_fillRow` 找不到它们的格子
-    this.__applyMaterialize(win, old)
-    const ranges: ColRange[] = []
-    if (old) {
-      if (win[0] < old[0]) ranges.push([win[0], Math.min(win[1], old[0])])
-      if (win[1] > old[1]) ranges.push([Math.max(win[0], old[1]), win[1]])
-    }
-    if (old && !ranges.length) {
-      this.__applyColOffscreen(win)
-      return
-    }
-    for (const row of rows) {
-      const ri = parseInt(row.dataset.rowIndex ?? '')
-      if (isNaN(ri)) continue
-      this._fillRow(row, ri, win, ranges.length ? ranges : null)
-    }
-    this.__applyColOffscreen(win)
   }
   __lastHeight = 0
   @debounced(50)
@@ -2218,7 +1908,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
 
     // 多级表头高度由嵌套列自然撑开，列收集完成后同步实测表头高度
-    this.#syncHeaderRowHeight()
+    this.syncHeaderRowHeight()
 
     this.fixedLeftColumns = this.#fxLCols
     this.scrollColumns = this.#scrollCols
@@ -2469,8 +2159,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     })
   }
   #updateLastColProp() {
-    // 列集合/列宽变化 ⇒ 列窗口几何与 prop→索引 都可能变
-    this.#invalidateColWindow()
     if (!this.vList || this.vList.length < 1) return
     let lastProp = ''
     eachRight(this.scrollColumns, col => {
@@ -2488,32 +2176,26 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   /** 同步版本的整表填充。`onScrollEnd` 的甩动补填走这里，不要再叠一层防抖延迟。 */
   __fillCellsNow() {
-    // 整表填充是「列已经建完」的时机：清掉上一次几何测量失败的记忆，让窗口能重算。
-    // 首屏列是逐个插入的，`_updateScrollWidth` 很可能在列没建完时量过一次。
-    this.#colMeasureFailed = false
     const consuming = this.#treeAnimConsume
     this.#treeAnimConsume = false
     this.#treeAnimActive = consuming && this.#treeAnimSnapshot != null
     // vList 可能在首次填充时尚未赋值，按空数组处理。
     let rowEls = (this.vList ?? []).sort((a, b) => parseFloat(a.style.transform.replace(/translateY\((.*?)\)/, '$1')) - parseFloat(b.style.transform.replace(/translateY\((.*?)\)/, '$1')))
     let rowIndexs = rowEls.map(el => parseInt(el.dataset.rowIndex!))
-    const win = this.__currentColWindow()
-    this.__applyMaterialize(win, null)
     //填充行数据
     for (let r = 0; r < rowEls.length; r++) {
       const row = rowEls[r]
       const rowIndex = rowIndexs[r]
-      this._fillRow(row, rowIndex, win)
+      this._fillRow(row, rowIndex)
     }
     if (consuming) this.__endTreeAnim()
-    this.__applyColOffscreen(win)
     if (!this._firstFilled && this.__dataInited) {
       this._firstFilled = true
       this.emit(TableEvents.FirstFilled)
     }
   }
-  /** 填充一行；win 限定写入的列窗口，ranges 再限定新增区间。 */
-  _fillRow(row: HTMLElement, rowIndex: number, win?: ColRange | null, ranges?: ColRange[] | null) {
+  /** 填充一行。 */
+  _fillRow(row: HTMLElement, rowIndex: number) {
     const rowData = this.renderList[rowIndex]
     let rowId = rowData ? String(rowData[this.rowKey]) : ''
     if (!rowData) {
@@ -2557,15 +2239,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     for (let i = 0; i < this.allColumns.length; i++) {
       const c = this.allColumns[i];
-      // 列窗口：`scrollColumns` 里落在窗口外的列整列跳过（固定列不在 `scrollColumns` 里，
-      // 永远不会被跳过）
-      if (win) {
-        const si = this.#scrollIdx?.get(c.prop)
-        if (si != null) {
-          if (si < win[0] || si >= win[1]) continue
-          if (ranges && !inRanges(ranges, si)) continue
-        }
-      }
       const cellEl = cellMap.get(c.prop)
       const content = contentMap.get(c.prop)
       if (!cellEl || !content) continue
@@ -3129,7 +2802,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   relayout() {
     if (!this.tableHead) return
 
-    this.#syncHeaderRowHeight()
+    this.syncHeaderRowHeight()
     this._updateScrollWidth()
     this.loadingOverlay.relocate()
   }
@@ -3152,6 +2825,25 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   getData() {
     return this.innerData
+  }
+
+  /**
+   * 当前数据视图快照：与 `renderList` 同源，含筛选、排序与分组/树展平后的可见行，
+   * 以及可见列与表尾统计。供图表等下游扩展读取「当前所见」的数据；`getData()` 仍返回全量 `innerData`。
+   * 行数组为浅拷贝，行对象本身不深拷贝。
+   */
+  getViewData(): {
+    rows: Array<Record<string, any>>
+    columns: Record<string, any>[]
+    stats: Record<string, { label: string; metric: string; fn: string | null; value: string | number | null }>
+  } {
+    const columns = this.getRenderColumns()
+    const stats: Record<string, { label: string; metric: string; fn: string | null; value: string | number | null }> = {}
+    for (const col of columns) {
+      const s = this.getColumnStats(col.prop)
+      if (s) stats[col.prop] = s
+    }
+    return { rows: [...this.renderList], columns, stats }
   }
 
   /** 取列组件实例（含隐藏列）；getRenderColumns 只返回可见列。 */

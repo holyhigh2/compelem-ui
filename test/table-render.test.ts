@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import '../.generated/entries/ce-column'
 import { Table } from '../src/components/datadisplay/table/Table'
-import { ConfigType, RowHeightType, TableEvents } from '../src/components/datadisplay/table/types'
+import { alignRowHeightToDevicePixel, ConfigType, RowHeightType, TableEvents } from '../src/components/datadisplay/table/types'
 import { DataType } from '../src/constants'
 import { flush } from './helpers'
 
@@ -23,6 +23,7 @@ const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').re
 const tableSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/Table.ts'), 'utf8'))
 const spanSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/TableExtensionSpan.ts'), 'utf8'))
 const tableScss = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/style.scss'), 'utf8'))
+const operationSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/TableExtensionOperation.ts'), 'utf8'))
 
 describe('ce-table 空值占位', () => {
   it('不再提供表级 emptyValue，空值只走 Column.emptyText', () => {
@@ -43,21 +44,23 @@ describe('ce-table 列宽盒模型', () => {
 })
 
 describe('ce-table 逐格跳过渲染', () => {
-  it('格子按 content-visibility: auto 跳过视口外渲染', () => {
-    expect(tableScss).toMatch(/\.ce-table-cell\s*\{[^}]*content-visibility:\s*auto/)
-  })
-
-  it('关闭标记把 content-visibility 还原成 visible', () => {
-    expect(tableScss).toMatch(/\.ce-table\.is-no-render-opt \.ce-table-cell\s*\{[^}]*content-visibility:\s*visible/)
+  it('单元格默认保持可见，不开启 content-visibility:auto', () => {
+    // 逐格 content-visibility:auto 会引入绘制包含与跟踪开销，横向滚动应整列平移
+    expect(tableScss).not.toMatch(/\.ce-table-cell\s*\{[^}]*content-visibility:\s*auto/)
+    expect(tableScss).not.toMatch(/is-col-offscreen|is-no-render-opt/)
   })
 
   it('optimizeRender 默认开启', () => {
     expect(tableSource).toMatch(/@prop optimizeRender = true/)
   })
 
-  it('改开关只切根元素 class，不走 render', () => {
-    // 写进 render 的 `classes({...})` 会让改开关触发整表重渲染
-    expect(tableSource).toMatch(/@watch\('optimizeRender'[\s\S]{0,600}?renderRoot\?\.classList\.toggle\('is-no-render-opt'/)
+  it('optimizeRender 仅在关闭时做整表补填，不再切换列渲染模式', () => {
+    expect(tableSource).toMatch(/@watch\('optimizeRender'[\s\S]{0,240}?if \(!nv\) this\.nextTick\(\(\) => \{[\s\S]{0,160}?this\.__fillCells\(\)/)
+    expect(tableSource).not.toMatch(/@watch\('optimizeRender'[\s\S]{0,300}?classes\(/)
+  })
+
+  it('已删除列虚拟化与结构物化实现', () => {
+    expect(tableSource).not.toMatch(/__currentColWindow|__syncColWindow|__applyMaterialize|__applyColOffscreen|#computeColWindow|#invalidateColWindow|#materializeRow|#dematerializeAll|#cellPark|#matStyleEl/)
   })
 })
 
@@ -95,78 +98,6 @@ describe('ce-table 填充热路径', () => {
 
   it('合并痕迹用 SPAN_MARK 判定，不再逐格 remove 7 个 class', () => {
     expect(spanSource).toMatch(/cellEl\.hasAttribute\(SPAN_MARK\)/)
-  })
-})
-
-describe('ce-table 列窗口', () => {
-  it('窗口外的列在 _fillRow 里整列跳过', () => {
-    expect(tableSource).toMatch(/if \(win\) \{\s*const si = this\.#scrollIdx\?\.get\(c\.prop\)/)
-  })
-
-  it('横向滚动后补当前窗口的格子', () => {
-    // h 分支：行位移之后必须同步窗口，否则滚进来的列是空的
-    expect(tableSource).toMatch(/rowEl\.style!\.transform = `translateX\(\$\{this\.paddingLeft - corrected\}px\)`[\s\S]{0,400}?this\.__syncColWindow\(\)/)
-  })
-
-  it('窗口化在 optimizeRender=false 时关闭（打印/导出要整表内容）', () => {
-    expect(tableSource).toMatch(/#computeColWindow\(\)[^{]*\{\s*if \(!this\.optimizeRender\) return null/)
-  })
-
-  it('窗口外的格子被标记跳过渲染，并随关闭标记还原', () => {
-    expect(tableScss).toMatch(/\.ce-table-cell\.is-col-offscreen\s*\{[^}]*content-visibility:\s*hidden/)
-    expect(tableScss).toMatch(/\.ce-table\.is-no-render-opt \.ce-table-cell\.is-col-offscreen\s*\{[^}]*content-visibility:\s*visible/)
-  })
-})
-
-describe('ce-table 横向增量补填', () => {
-  it('窗口平移只补新进入的两截列', () => {
-    // 整窗重填会把 dragx 的 JS 从 0.2ms 抬到 4ms；两截区间是「滚进来多少就填多少」
-    expect(tableSource).toMatch(/if \(win\[0\] < old\[0\]\) ranges\.push\(\[win\[0\], Math\.min\(win\[1\], old\[0\]\)\]\)/)
-    expect(tableSource).toMatch(/if \(win\[1\] > old\[1\]\) ranges\.push\(\[Math\.max\(win\[0\], old\[1\]\), win\[1\]\]\)/)
-  })
-
-  it('窗口收缩时只更新离屏标记，不重填', () => {
-    expect(tableSource).toMatch(/if \(old && !ranges\.length\) \{\s*this\.__applyColOffscreen\(win\)\s*return\s*\}/)
-  })
-
-  it('_fillRow 的第三/第四个参数仍只做跳过判定', () => {
-    expect(tableSource).toMatch(/if \(ranges && !inRanges\(ranges, si\)\) continue/)
-  })
-})
-
-describe('ce-table 结构虚拟化', () => {
-  it('物化必须在填数据之前（新进入窗口的格子还在池子里）', () => {
-    const body = tableSource.match(/__syncColWindow\(\)\s*\{([\s\S]*?)\n  \}/)
-    expect(body).toBeTruthy()
-    const src = body![1]
-    // 两处：窗口没变的早退分支（新行补物化）+ 窗口变了的主路径
-    const calls = [...src.matchAll(/this\.__applyMaterialize\(/g)].map(m => m.index!)
-    expect(calls.length).toBeGreaterThanOrEqual(2)
-    const fill = src.indexOf('this._fillRow(')
-    expect(fill).toBeGreaterThan(-1)
-    for (const at of calls) expect(at).toBeLessThan(fill)
-  })
-
-  it('定位走样式表 + data-ci，不能用内联样式', () => {
-    // 宿主 cellStyle 通过 style.cssText 整串覆盖格子样式，内联定位会被清掉
-    expect(tableSource).toMatch(/\.ce-table-cell\[data-ci\]\{position:absolute/)
-    expect(tableSource).toMatch(/cell\.dataset\.ci = String\(i\)/)
-    expect(tableSource).not.toMatch(/cell\.style\.left = (?!'')/)
-  })
-
-  it('几何规则只写窗口内的列', () => {
-    expect(tableSource).toMatch(/for \(let i = win\[0\]; i < end; i\+\+\)/)
-  })
-
-  it('几何失效先退出物化（池子里的格子要按列序插回）', () => {
-    const body = tableSource.match(/#invalidateColWindow\(\)\s*\{([\s\S]*?)\n  \}/)
-    expect(body).toBeTruthy()
-    expect(body![1].indexOf('#dematerializeAll')).toBeGreaterThan(-1)
-    expect(body![1].indexOf('#dematerializeAll')).toBeLessThan(body![1].indexOf('#scrollIdx = null'))
-  })
-
-  it('有横向合并时不物化（合并块跨窗口算不出宽度）', () => {
-    expect(tableSource).toMatch(/const on = win != null[\s\S]{0,160}?!this\.__hasSpan/)
   })
 })
 
@@ -305,7 +236,7 @@ describe('ce-table 行高事件：内部同步静默，用户动作派发', () =
     table._setRowHeightType(RowHeightType.Medium, true)
     expect(emit).not.toHaveBeenCalled()
     expect(table.__tableBar._onRowHeightChange).toHaveBeenCalledWith(RowHeightType.Medium)
-    expect(table.vRowHeight).toBeCloseTo(31.5)
+    expect(table.vRowHeight).toBeCloseTo(alignRowHeightToDevicePixel(31.5))
   })
 
   it('用户动作（silent=false）：派发 rowheightchange 与 configchange{rowheight}', () => {
@@ -315,6 +246,45 @@ describe('ce-table 行高事件：内部同步静默，用户动作派发', () =
     expect(emit).toHaveBeenCalledWith(TableEvents.RowHeightChange, { type: RowHeightType.Loose })
     expect(emit).toHaveBeenCalledWith(TableEvents.ConfigChange, { type: ConfigType.RowHeight })
     expect(table.__tableBar._onRowHeightChange).toHaveBeenCalledWith(RowHeightType.Loose)
+  })
+})
+
+describe('ce-table 行高按设备像素对齐', () => {
+  it('100% 缩放下小数行高取整到整数 CSS 像素', () => {
+    expect(alignRowHeightToDevicePixel(31.5, 1)).toBe(32)
+    expect(alignRowHeightToDevicePixel(38.5, 1)).toBe(39)
+  })
+
+  it('125% / 150% / 175% 缩放下对齐到整数物理像素', () => {
+    for (const dpr of [1.25, 1.5, 1.75, 2]) {
+      for (const h of [28, 31.5, 38.5, 46]) {
+        const aligned = alignRowHeightToDevicePixel(h, dpr)
+        expect(aligned * dpr).toBeCloseTo(Math.round(h * dpr), 8)
+        expect(Number.isInteger(Math.round(aligned * dpr))).toBe(true)
+      }
+    }
+    expect(alignRowHeightToDevicePixel(31.5, 1.25)).toBeCloseTo(31.2, 8)
+  })
+
+  it('行高档位与自定义 rowHeight 都经过对齐', () => {
+    const configSource = readFileSync(join(root, 'src/components/datadisplay/table/TableExtensionConfig.ts'), 'utf8')
+    const tableSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/Table.ts'), 'utf8'))
+    expect(configSource).toMatch(/h = alignRowHeightToDevicePixel\(h\)/)
+    expect(tableSource).toMatch(/syncVRowHeight\(\)\s*\{[\s\S]{0,500}?alignRowHeightToDevicePixel\(rh\)/)
+  })
+})
+
+describe('ce-table 单元格 mousedown 立即选中', () => {
+  it('左键按下即定位起始单元格，且发生在建立拖拽会话之前', () => {
+    const locateIdx = operationSource.indexOf('this.__locateSelector(startCellPos, endCellPos)')
+    const dragIdx = operationSource.indexOf('beginDrag(this')
+    expect(locateIdx).toBeGreaterThan(-1)
+    expect(operationSource.slice(locateIdx - 160, locateIdx)).toMatch(/e\.button === 0 && !handles/)
+    expect(dragIdx).toBeGreaterThan(locateIdx)
+  })
+
+  it('右键与填充柄不走立即重置分区', () => {
+    expect(operationSource).toMatch(/if \(e\.button === 0 && !handles\) \{\s*this\.__locateSelector\(startCellPos, endCellPos\)/)
   })
 })
 
@@ -375,5 +345,75 @@ describe('ce-table 单元格格式化统一口径', () => {
     expect(tableSource).toMatch(/#queueResetVirtualList\(\) \{\s*if \(this\.#resetVListPending\) return/)
     const body = tableSource.match(/watchRowHeightProp\(nv: number\)\s*\{([\s\S]*?)\n  \}/)
     expect(body![1]).toMatch(/this\.#queueResetVirtualList\(\)/)
+  })
+})
+
+describe('ce-table 多级表头高度单一来源', () => {
+  const columnSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/Column.ts'), 'utf8'))
+  const columnScss = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/column.scss'), 'utf8'))
+  const editableSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/Editable.ts'), 'utf8'))
+
+  it('已删除 headerRows 与 Editable 的旧表头高度写法', () => {
+    expect(tableSource).not.toMatch(/\bheaderRows\b/)
+    expect(columnSource).not.toMatch(/\bheaderRows\b/)
+    expect(editableSource).not.toMatch(/\bheaderRows\b/)
+    expect(editableSource).not.toMatch(/headerHeight \* headerRows/)
+  })
+
+  it('单行表头高度由 Table 的 CSS 变量下发，Column 不再维护高度状态或重复写入', () => {
+    expect(tableSource).toMatch(/tableHeaderCellHeight:\s*`\$\{this\.headerHeight\}px`/)
+    expect(columnSource).not.toMatch(/@state\s+headerHeight\b/)
+    expect(columnSource).not.toContain('.headerHeight =')
+    expect(tableSource).not.toMatch(/watchHeaderH[\s\S]{0,240}?querySelectorAll<Column>\('ce-column'\)/)
+    expect(tableSource).not.toMatch(/watchHeaderH[\s\S]{0,240}?setTimeout\([\s\S]{0,80}?,\s*100\)/)
+  })
+
+  it('表头总高同步合并为公开 syncHeaderRowHeight', () => {
+    expect(tableSource).toMatch(/syncHeaderRowHeight\(\) \{\s*if \(this\.isDestroyed \|\| !this\.isMounted \|\| !this\.tableHead\) return/)
+    expect(tableSource).not.toMatch(/_syncHeaderRowHeight|#syncHeaderRowHeight/)
+    expect(columnSource).toMatch(/this\.tableRef\?\.syncHeaderRowHeight\?\.\(\)/)
+  })
+
+  it('样式变量拼写正确，高度消费 Table 下发的单行高度', () => {
+    expect(columnSource).not.toMatch(/Conent/i)
+    expect(columnScss).not.toMatch(/column-table-cell-conent/i)
+    expect(columnScss).toMatch(/height:\s*var\(--table-header-cell-height, 100%\)/)
+    expect(columnScss).toMatch(/line-height:\s*var\(--table-header-cell-height, normal\)/)
+    expect(columnScss).toMatch(/justify-content:\s*var\(--column-table-cell-content-justify\)/)
+  })
+})
+
+describe('ce-table 列统计面板数据类型', () => {
+  const extConfigSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/TableExtensionConfig.ts'), 'utf8'))
+  const paneSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/ColumnConfigPane.ts'), 'utf8'))
+
+  it('统计面板的 dataType 取自列源，手写列脚未声明 data-type 时仍能给出数字指标', () => {
+    expect(extConfigSource).toMatch(/_openStats\([\s\S]{0,240}?this\._fieldMap\.get\(prop\)\?\.dataType/)
+  })
+
+  it('统计面板打开后按当前列回填选中项，非选中项的勾选图标由卡片内的全局规则隐藏', () => {
+    expect(paneSource).toMatch(/ref="\$\{this\.statsList\}"[\s\S]{0,200}?model\(this\.statsColValue, 'select'\)/)
+    expect(paneSource).toMatch(/statsList\.current as any\)\?\.updateProps\(\{ select: this\.statsColValue \}\)/)
+    expect(paneSource).toMatch(/\.config-card\.col-config-card ce-list-item:not\(\[active\]\) ce-icon\s*\{\s*display:\s*none/)
+    expect(paneSource).not.toContain('ce-column-config-pane .config-card')
+  })
+})
+
+describe('ce-table 面板单选列表的选中态由受控 select 驱动', () => {
+  const tableBarSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/TableBar.ts'), 'utf8'))
+  const paneSource = stripComments(readFileSync(join(root, 'src/components/datadisplay/table/ColumnConfigPane.ts'), 'utf8'))
+
+  it('行高面板用受控 select 绑定当前档位，并在打开后回填，不再用 ?active 写初始激活态', () => {
+    expect(tableBarSource).toMatch(/ref="\$\{this\.rowHeightList\}"[^>]*model\(this\.rowHeightType, 'select'\)/)
+    expect(tableBarSource).not.toContain('?active="${this.rowHeightType')
+    expect(tableBarSource).toMatch(/rowHeightList\.current as any\)\?\.updateProps\(\{ select: this\.rowHeightType \}\)/)
+    expect(tableBarSource).toMatch(/openRowHeight[\s\S]{0,400}?_syncRowHeightSelect\(\)/)
+  })
+
+  it('对齐面板用受控 select 绑定当前对齐方式，并在打开后回填，不再用 ?active 写初始激活态', () => {
+    expect(paneSource).toMatch(/ref="\$\{this\.colAlignList\}"[^>]*model\(this\.colAlignType, 'select'\)/)
+    expect(paneSource).not.toContain('?active="${this.colAlignType')
+    expect(paneSource).toMatch(/colAlignList\.current as any\)\?\.updateProps\(\{ select: this\.colAlignType \}\)/)
+    expect(paneSource).toMatch(/openAlignPane[\s\S]{0,400}?_syncColAlignSelect\(\)/)
   })
 })

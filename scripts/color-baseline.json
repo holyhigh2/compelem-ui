@@ -17,23 +17,7 @@
       "hex": 1,
       "blacka": 0
     },
-    "src/components/datadisplay/portal/portal.scss": {
-      "hex": 9,
-      "blacka": 0
-    },
-    "src/components/datadisplay/portal/PortalEditor.ts": {
-      "hex": 2,
-      "blacka": 0
-    },
-    "src/components/datadisplay/portal/portalItem.scss": {
-      "hex": 6,
-      "blacka": 0
-    },
-    "src/components/datadisplay/portal/portalWidget.scss": {
-      "hex": 2,
-      "blacka": 0
-    },
-    "src/components/datadisplay/table/editableStyle.scss": {
+        "src/components/datadisplay/table/editableStyle.scss": {
       "hex": 23,
       "blacka": 10
     },

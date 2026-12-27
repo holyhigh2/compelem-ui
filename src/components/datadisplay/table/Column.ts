@@ -1,5 +1,5 @@
 import { csscope, Csscope, debounced, emits, h, ifElse, ifTrue, prop, show, state, styles, tag, Template, watch } from "compelem";
-import { closest, findIndex, isDefined, isEmpty, isNumeric, isUndefined, kebabCase, some, walkTree } from "myfx";
+import { closest, findIndex, isDefined, isEmpty, isUndefined, kebabCase, some, walkTree } from "myfx";
 import uii, { getBox } from 'uiik';
 import { AlignType, DataType, SortType } from "../../../constants";
 import { ArrowDownSolid } from "../../../icons/defs/ArrowDownSolid";
@@ -136,7 +136,6 @@ export class Column extends Field {
   @prop({ type: Object }) linkOptions: Record<string, any> = { target: '_self', defaultColor: 'var(--ce-color-primary-fg)' }
 
   @state renderWidth: number = this.width;
-  @state headerHeight = '100%';
   @state hasChild = false;
   @state rootWidth = 0;
   @state filterCondition = ''
@@ -157,9 +156,7 @@ export class Column extends Field {
     return {
       columnWidth: (isUndefined(this.renderWidth) || this.hasChild ? (this.rootWidth ? this.rootWidth + 'px' : 'auto') : (this.renderWidth ? this.renderWidth + 'px' : 'auto')),
       columnMinWidth: `${this.minWidth}px`,
-      columnTableCellConentHeight: isNumeric(this.headerHeight) ? this.headerHeight + 'px' : this.headerHeight,
-      columnTableCellConentLineHeight: isNumeric(this.headerHeight) ? this.headerHeight + 'px' : '',
-      columnTableCellConentJustify: this.type !== ColumnType.Selection ? 'unset' : ''
+      columnTableCellContentJustify: this.type !== ColumnType.Selection ? 'unset' : ''
     }
   }
 
@@ -320,10 +317,6 @@ export class Column extends Field {
   initConfig(): void {
     // slot 内容的 parentComponent 属于使用方，必须沿真实 DOM 查找宿主表格。
     const table = this.tableRef = this.closest('ce-table') as Table
-    if (some(this.children, c => c instanceof Column) || this.parentComponent instanceof Column) {
-      this.headerHeight = table.headerHeight + ''
-    }
-
     if (this.parentComponent instanceof Column) {
       this.rootCol = closest(this, node => !(node.parentComponent instanceof Column), 'parentComponent') as Column;
     }
@@ -333,7 +326,7 @@ export class Column extends Field {
     if (this.silent) return;
     this.initConfig()
     // 嵌套列挂载后同步表头总高（多级表头）
-    this.tableRef?._syncHeaderRowHeight?.()
+    this.tableRef?.syncHeaderRowHeight?.()
 
     this.__setColumnWidth()
     this.__setColumnAlign()
@@ -394,10 +387,8 @@ export class Column extends Field {
       this.hasChild = true;
       this.toggleAttribute('parent', true)
       this.hideHandle = true
-      // 组列挂入子列时同步单行标题高
-      if (this.tableRef) this.headerHeight = this.tableRef.headerHeight + ''
       // 组列出现子列 ⇒ 通知表格重算表头总高
-      this.tableRef?._syncHeaderRowHeight?.()
+      this.tableRef?.syncHeaderRowHeight?.()
     }
     if (!isEmpty(this.slots.default)) {
       if (this.rootCol) {

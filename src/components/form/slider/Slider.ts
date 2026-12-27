@@ -18,9 +18,11 @@ import style from "./style.scss?tmpl";
  * 用**文本位插值**送一个真实的不换行空格最稳（插值不进静态文本处理）。
  */
 const MARK_SPACER = "\u00A0";
+export type SliderAppearance = 'default' | 'line' | 'ring';
 /**
  * 滑杆组件
  * @attrs
+ *  appearance {string} 样式变体：default 经典粗轨道 / line 细线与药丸手柄 / ring 圆环手柄，默认default
  *  thumb-radius {number|string} 滑动按钮圆角半径，默认2
  *  thumb-size {number} 滑动按钮尺寸，默认18
  *  vertical {boolean} 是否垂直显示，默认false
@@ -53,6 +55,7 @@ const MARK_SPACER = "\u00A0";
 @tag("ce-slider")
 export class Slider extends FormControl {
   //////////////////////////////////// props
+  @prop({ type: String }) appearance: SliderAppearance = 'default';
   @prop({ type: [Boolean, String] }) tooltip: boolean | string = true;
   @prop({ type: [String, Number] }) thumbRadius: string | number = 2;
   @prop thumbSize = 18;
@@ -115,6 +118,60 @@ export class Slider extends FormControl {
     })
   }
   /////////////////////////////////// computed
+  /** 归一化样式变体，非法值回落 default */
+  get sliderAppearance(): SliderAppearance {
+    return this.appearance === 'line' || this.appearance === 'ring' ? this.appearance : 'default'
+  }
+
+  /** 当前变体下的轨道粗细；显式传入非默认 track-size 时以用户值为准 */
+  get trackThickness(): number {
+    const size = Number(this.trackSize)
+    if (size !== 5) return size
+    if (this.sliderAppearance === 'line') return 2
+    if (this.sliderAppearance === 'ring') return 6
+    return size
+  }
+
+  /** 手柄宽度：line 为竖向药丸（垂直时横置），ring 为圆形，default 跟随 thumb-size */
+  get thumbWidth(): number {
+    const size = Number(this.thumbSize)
+    if (size !== 18) return size
+    if (this.sliderAppearance === 'line') return this.vertical ? 24 : 12
+    if (this.sliderAppearance === 'ring') return 28
+    return size
+  }
+
+  /** 手柄高度：与 thumbWidth 配对，保证非方形变体在垂直模式下也保持正确朝向 */
+  get thumbHeight(): number {
+    const size = Number(this.thumbSize)
+    if (size !== 18) return size
+    if (this.sliderAppearance === 'line') return this.vertical ? 12 : 24
+    if (this.sliderAppearance === 'ring') return 28
+    return size
+  }
+
+  /** 手柄圆角：变体使用胶囊/正圆，显式 thumb-radius 优先 */
+  get thumbRadiusCss(): string {
+    if (String(this.thumbRadius) !== '2') {
+      return parseFloat(this.thumbRadius + '') == this.thumbRadius
+        ? this.thumbRadius + 'px'
+        : this.thumbRadius + ''
+    }
+    if (this.sliderAppearance === 'line') return 'var(--ce-round-pill)'
+    if (this.sliderAppearance === 'ring') return '50%'
+    return '2px'
+  }
+
+  get tickWidth(): number {
+    if (this.sliderAppearance === 'line') return this.vertical ? Math.max(Number(this.tickSize) * 2, 6) : 1
+    return Number(this.tickSize)
+  }
+
+  get tickHeight(): number {
+    if (this.sliderAppearance === 'line') return this.vertical ? 1 : Math.max(Number(this.tickSize) * 2, 6)
+    return Number(this.tickSize)
+  }
+
   @computed
   get segments(): number[] {
     let segments = (this.max - this.min) / this.step
@@ -172,10 +229,13 @@ export class Slider extends FormControl {
       () => h`${this.value}`,
       () => h`
       <div
+        part="root"
         class="ce-form-slider"
         ${classes({
       "is-disabled": this.disabled,
-      "is-vertical": this.vertical
+      "is-vertical": this.vertical,
+      "ce-form-slider-line": this.sliderAppearance === 'line',
+      "ce-form-slider-ring": this.sliderAppearance === 'ring'
     })}
         ${styles({
       color: this.color,
@@ -183,6 +243,7 @@ export class Slider extends FormControl {
     })}
       >
         <div
+          part="prepend"
           class="ce-form-slider-prepend"
           ${styles({
       'margin-inline-end': this.slots.prepend ? '1rem' : ''
@@ -191,20 +252,23 @@ export class Slider extends FormControl {
           <slot name="prepend"></slot>
         </div>
         <div
+          part="control"
           class="ce-form-slider-control"
-          ${styles({ width: this.vertical ? this.thumbSize + 'px' : '' })}
+          ${styles({ width: this.vertical ? Math.max(this.thumbWidth, this.thumbHeight) + 'px' : '' })}
           @pointerdown="${this.onMousedown}"
         >
           <div
+            part="track"
             class="ce-form-slider-track"
             ${styles({
-      height: this.vertical ? '' : this.trackSize + 'px',
-      width: this.vertical ? this.trackSize + 'px' : '',
+      height: this.vertical ? '' : this.trackThickness + 'px',
+      width: this.vertical ? this.trackThickness + 'px' : '',
       'border-radius': this.round ? 'var(--ce-round-lg)' : '',
       'background-color': getOpacityColor(this.trackColor, .5),
     })}
           >
             <div
+              part="track-filled"
               class="ce-form-slider-track-filled"
               ${styles({
       left: this.vertical ? '' : this.filled + 'px',
@@ -216,33 +280,36 @@ export class Slider extends FormControl {
             </div>
             ${forEach(this.showTicks ? this.segments : [], (p, i) => i, (p, i) => h`
               <div
+                part="tick"
                 class="ce-form-slider-tick"
                 data-perc="${p}"
                 ${styles({
       left: this.vertical ? '' : p + '%',
       bottom: this.vertical ? p + '%' : '',
-      width: this.tickSize + 'px',
-      height: this.tickSize + 'px'
+      width: this.tickWidth + 'px',
+      height: this.tickHeight + 'px'
     })}
               >
               </div>
             `)}
           </div>
           <div
+            part="thumb"
             class="ce-form-slider-thumb"
             ${tooltip({ content: this.__innerValue + '', placement: this.vertical ? 'right' : 'top', alwaysShow: this.tooltip == 'always', disabled: !this.tooltip || this.disabled, dragFollow: true })}
             ${styles({
-      'min-width': this.thumbSize + 'px',
-      'min-height': this.thumbSize + 'px',
+      'min-width': this.thumbWidth + 'px',
+      'min-height': this.thumbHeight + 'px',
       display: this.hideThumb ? 'none' : '',
       'background-color': this.thumbColor,
-      'border-radius': parseFloat(this.thumbRadius + '') == this.thumbRadius ? this.thumbRadius + 'px' : this.thumbRadius + ''
+      'border-radius': this.thumbRadiusCss
     })}
           >
-            <slot name="thumb"></slot>
+            <slot name="thumb"><span part="thumb-dot" class="ce-form-slider-thumb-dot"></span></slot>
           </div>
         </div>
         <div
+          part="append"
           class="ce-form-slider-append"
           ${styles({
       'margin-inline-start': this.slots.append ? '1rem' : ''
@@ -250,9 +317,10 @@ export class Slider extends FormControl {
         >
           <slot name="append"></slot>
         </div>
-        <div class="ce-form-slider-bottom-tip">
+        <div part="marks" class="ce-form-slider-bottom-tip">
           ${forEach(!isEmpty(this.marks) ? this.markLabels : [], (x, i) => i, ([p, label], i) => h`
             <div
+              part="mark"
               class="ce-form-slider-mark"
               data-perc="${p}"
               ${styles({

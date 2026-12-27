@@ -305,7 +305,7 @@ export class Scroller extends CompElem implements IColorable {
     if (typeof (e as PointerEvent).pointerId !== 'number') return
     this.#drag?.end(false)
     this.#drag = beginDrag(this.draggingThumb, e as PointerEvent, {
-      interval: 20,
+      raf: true,
       onMove: (ev) => this.onDrag(ev),
       onEnd: () => this.onDragEnd()
     })

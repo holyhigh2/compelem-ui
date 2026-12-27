@@ -40,9 +40,9 @@
     white-space: nowrap;
     display: flex !important;
 
-    height: var(--column-table-cell-conent-height);
-    line-height: var(--column-table-cell-conent-line-height);
-    justify-content: var(--column-table-cell-conent-justify) !important;
+    height: var(--table-header-cell-height, 100%);
+    line-height: var(--table-header-cell-height, normal);
+    justify-content: var(--column-table-cell-content-justify) !important;
   }
 
   .ce-table-trigger:not([filtering], [active]) {

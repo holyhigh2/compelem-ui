@@ -45,6 +45,7 @@ let seq = 0
  *  collapse-items {number} 折叠选项，在显示项超过数字后仅显示计数。小于1时无效，默认0
  *
  *  value {string|string[]} model属性，受控
+ *  多选（multiple）支持 Shift + 点击区间连选：以最近一次普通点击项为锚点，区间对齐锚点选中态（重开面板重置）
  * @events
  *  change({label,value})
  *  close() 选择框关闭时触发
@@ -71,6 +72,8 @@ export class Select extends ControlBox {
 
   /** 同 tick 内防止「转发 + 冒泡」把一次 × 当成两次删除 */
   private __tagClosing = false
+  /** Shift 连选锚点：最近一次普通点击的选项，每轮打开面板重置；无锚点时 Shift 点击退化为普通点击 */
+  private __rangeAnchor: { value: any } | null = null
 
   //////////////////////////////////// props
   @prop({ type: [Array, Object] }) data: Array<Record<string, any>> | Record<string, Array<Record<string, any>>> = [];
@@ -492,7 +495,7 @@ export class Select extends ControlBox {
       })}
                           @mouseenter="${() => this.onHover(r.index)}"
                           @mousedown.prevent
-                          @click="${() => this.onPick(r.option)}"
+                          @click="${(e: MouseEvent) => this.onPick(r.option, e)}"
                         >
                           ${ifElse(!!this.slotHooks.option, () => h`
                             <span class="ce-picker-option__label">${html(this.customOptionHTML(r.option))}</span>
@@ -645,12 +648,14 @@ export class Select extends ControlBox {
     this.forceUpdate()
   }
 
-  onPick(option: PickerOption): void {
+  onPick(option: PickerOption, event?: MouseEvent): void {
     if (this.disabled || this.loading || this.readonly || option.disabled) return
     if (this.multiple) {
       const cur: any[] = isArray(this.value) ? [...this.value] : (isBlank(this.value) ? [] : [this.value])
+      if (event?.shiftKey && this.__pickRange(cur, option)) return
       const hit = cur.findIndex((v: any) => toString(v) === toString(option.value))
       if (hit < 0 && this.limit > 0 && cur.length >= this.limit) return
+      this.__rangeAnchor = { value: option.value }
       const next = hit >= 0 ? cur.filter((_, i) => i !== hit) : [...cur, option.value]
       const labels = this.labelsOf(next)
       this.value = next as any
@@ -666,6 +671,50 @@ export class Select extends ControlBox {
       this.emit('change', { label: option.label, value: option.value })
     }
     this.closePanel()
+  }
+
+  /**
+   * 多选 Shift 连选：把「锚点 ↔ 点击项」在当前可见（过滤后）选项中的区间
+   * 对齐锚点选中态——锚点已选则区间全选（超 `limit` 时从锚点向点击项填至上限），
+   * 锚点未选则取消区间内已选项；跳过分组（不在 items 中）与禁用项。
+   * 返回是否消费了本次点击；锚点已被过滤掉或没有锚点时返回 false，由调用方按普通点击处理。
+   */
+  private __pickRange(cur: any[], option: PickerOption): boolean {
+    const anchor = this.__rangeAnchor
+    if (!anchor) return false
+    const items = this.panel.items
+    const to = items.findIndex((it: PickerOption) => toString(it.value) === toString(option.value))
+    const from = items.findIndex((it: PickerOption) => toString(it.value) === toString(anchor.value))
+    if (to < 0 || from < 0) return false
+    const step = to >= from ? 1 : -1
+    const next = [...cur]
+    if (this.isSelected(anchor.value)) {
+      for (let i = from + step; step > 0 ? i <= to : i >= to; i += step) {
+        const it = items[i]
+        if (!it || it.disabled) continue
+        if (next.some((v: any) => toString(v) === toString(it.value))) continue
+        if (this.limit > 0 && next.length >= this.limit) break
+        next.push(it.value)
+      }
+    } else {
+      const range = new Set<string>()
+      for (let i = from + step; step > 0 ? i <= to : i >= to; i += step) {
+        const it = items[i]
+        if (it && !it.disabled) range.add(toString(it.value))
+      }
+      for (let i = next.length - 1; i >= 0; i--) {
+        if (range.has(toString(next[i]))) next.splice(i, 1)
+      }
+    }
+    const unchanged = next.length === cur.length && next.every((v: any, i: number) => v === cur[i])
+    if (!unchanged) {
+      const labels = this.labelsOf(next)
+      this.value = next as any
+      this.selectLabel = labels
+      this.emit('change', { label: labels, value: next })
+    }
+    this.forceUpdate()
+    return true
   }
 
   onPanelScroll(e: Event): void {
@@ -703,6 +752,7 @@ export class Select extends ControlBox {
 
   openPanel(): void {
     if (this.disabled || this.loading || this.opened) return
+    this.__rangeAnchor = null
     this.syncRows()
     this.focusInitialRow()
     this.placePanel()
