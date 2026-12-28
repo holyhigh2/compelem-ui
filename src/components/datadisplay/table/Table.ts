@@ -1745,9 +1745,11 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     const hidden = this.invisibleFields
     let w = 0
     for (const meta of cols) {
-      if (!meta || meta.hidden) continue
+      if (!meta) continue
       const c = this._fieldMap.get(meta.prop)
-      if (c?.isDestroyed || c?.hidden || hidden?.includes(meta.prop)) continue
+      // 运行时可见性唯一以 invisibleFields 为准：Column.hidden/meta.hidden 只是列配置的初始默认值，
+      // 字段设置/隐藏 API 只改 _hiddenFieldList，不会回写该 prop；若按它跳过，重新显示的列不计入总宽。
+      if (c?.isDestroyed || hidden?.includes(meta.prop)) continue
       const cw = Number(c ? (c.renderWidth ?? c.width) : meta.width)
       if (!(cw > 0)) return null
       const minW = Number(c ? c.minWidth : meta.minWidth) || 0
@@ -1781,9 +1783,10 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     const modelW = this.#sumColumnWidths(list)
     if (modelW != null) return Math.round(modelW + off)
     if (head && head.clientWidth > 0) return head.clientWidth + off
+    const hidden = this.invisibleFields
     let w = 0
     for (const c of list || []) {
-      if (!c || c.hidden) continue
+      if (!c || hidden?.includes(c.prop)) continue
       w += Number(this._fieldMap.get(c.prop)?.renderWidth ?? c.width) || 0
     }
     return Math.round(w + off)
@@ -2106,7 +2109,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         pattern: c.pattern,
         hoverSelection: c.hoverSelection,
         tree: c.tree,
-        hidden: c.hidden,
+        // 记录当前运行时隐藏状态（而非初始 hidden prop），避免与 invisibleFields 双源
+        hidden: this.invisibleFields?.includes(c.prop) ?? false,
         avatarField: c.avatarField,
         avatarColor: c.avatarColor,
         tagAppearance: c.tagAppearance,

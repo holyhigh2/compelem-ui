@@ -21,7 +21,13 @@ import { t } from "../../../locale";
  */
 export function getMenuItems(table: Editable) {
     return [
-        { text: t('table.menu.paste'), iconSvg: Paste, hotKey: ["ctrl", "v"] },
+        {
+            id: 'paste',
+            cellNeed: true,
+            text: t('table.menu.paste'),
+            iconSvg: Paste,
+            hotKey: ["ctrl", "v"]
+        },
         null,
         {
             text: t('table.menu.insertRow'),
@@ -44,10 +50,12 @@ export function getMenuItems(table: Editable) {
             text: t('table.menu.deleteRow'),
             children: [
                 {
+                    id: 'deleteRow',
                     text: t('table.menu.deleteRow'),
                     iconSvg: DeleteRow,
                 },
                 {
+                    id: 'blankRow',
                     text: t('table.menu.blankRow'),
                     iconSvg: BlankRow,
                 },
@@ -55,8 +63,7 @@ export function getMenuItems(table: Editable) {
             cellNeed: true,
         },
         {
-            mode: "checkbox",
-            checked: true,
+            id: 'clearContent',
             cellNeed: true,
             text: t('table.menu.clearContent'),
             hotKey: ["delete"],

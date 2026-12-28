@@ -108,6 +108,16 @@ export class InputDate extends ControlBox implements IInputRange {
   @watch('value', { immediate: true })
   watchValue(nv: string) {
     let v = nv ?? ''
+    // 外部清空（点清除 X / 父级置空）是权威空态：同步清掉面板选中态，
+    // 不能只清显示值——残留的 selectedDate/selectedTime 会经 watchHM→__setValue
+    // 把旧日期重新写回 value，导致清空失效。
+    if (isBlank(v)) {
+      this.__innerValue = ''
+      this.__lastValue = ''
+      this.selectedDate = ''
+      this.selectedTime = ''
+      return
+    }
     // week 的值是 yyyy-Www，myfx 解析不了，直接原样显示；回填 selectedDate 让面板定位到该周
     if (this.type === DateInputType.Week) {
       this.__innerValue = v
@@ -124,7 +134,9 @@ export class InputDate extends ControlBox implements IInputRange {
     this.__innerValue = formatDate(v, fmt)
     // 外部值就是"已提交值"：失焦 / 重复选同一天时据此判断是否真的有变化
     this.__lastValue = this.__innerValue
-
+    // 面板选中态与外部值同源（须在 selectedTime 赋值之前）：否则残留的旧 selectedDate
+    // 会在 selectedTime 变化触发 watchHM→__setValue 时把值重组回旧日期。
+    this.selectedDate = formatDate(v, this.typePattern)
     if (this.type === DateInputType.DateTime) {
       this.selectedTime = formatDate(v, (this.hideSeconds ? 'HH:mm' : 'HH:mm:ss'))
     }
@@ -157,6 +169,10 @@ export class InputDate extends ControlBox implements IInputRange {
   }
   @watch('selectedTime')
   watchHM(nv: string) {
+    // 只有面板内已选日期后的时间变更才回写值：
+    // 空值或未选日期（如外部清空把 selectedTime 置空）不能触发 __setValue，
+    // 否则会用 New Date() 兜底或残留 selectedDate 把旧值写回来。
+    if (isBlank(nv) || isBlank(this.selectedDate)) return
     this.__setValue()
   }
   @watch(['min', 'max'], { immediate: true })

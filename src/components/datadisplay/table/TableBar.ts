@@ -707,8 +707,13 @@ export class TableBar extends CompElem {
   _onContainerReady() {
     this.fixedIndex = this.tableRef.fixedLeftColumns.length
     let colMap = this.tableRef._fieldMap
-    this.groupableFields = []
     let hideList = this.tableRef._hiddenFieldList
+    // 字段数组先建局部再一次性赋值：@state 数组的 push 不会进入更新队列，
+    // 分组/筛选/排序按钮的 show(...) 绑定会停在初始化时的空数组态而一直隐藏。
+    const groupableFields: Record<string, any>[] = []
+    const sortableFields: Record<string, any>[] = []
+    const filterableFields: Record<string, any>[] = []
+    const colorableFields: Record<string, any>[] = []
 
     this.tableFields = flatMap(this.tableRef.allColumns, col => {
       if (startsWith(col.prop, PRIV_COL_PREF)) {
@@ -716,30 +721,30 @@ export class TableBar extends CompElem {
       }
       let colEl = colMap.get(col.prop)
       if (colEl?.groupable) {
-        if (!this.groupableFields.some(f => f.value === col.prop))
-          this.groupableFields.push({
+        if (!groupableFields.some(f => f.value === col.prop))
+          groupableFields.push({
             value: col.prop,
             label: colEl?.label
           })
       }
       if (colEl?.sortable) {
-        if (!this.sortableFields.some(f => f.value === col.prop))
-          this.sortableFields.push({
+        if (!sortableFields.some(f => f.value === col.prop))
+          sortableFields.push({
             value: col.prop,
             label: colEl?.label
           })
       }
       if (colEl?.filterable) {
-        if (!this.filterableFields.some(f => f.value === col.prop))
-          this.filterableFields.push({
+        if (!filterableFields.some(f => f.value === col.prop))
+          filterableFields.push({
             value: col.prop,
             label: colEl?.label,
             dataType: colEl.dataType
           })
       }
       if (colEl?.colorable) {
-        if (!this.colorableFields.some(f => f.value === col.prop))
-          this.colorableFields.push({
+        if (!colorableFields.some(f => f.value === col.prop))
+          colorableFields.push({
             value: col.prop,
             label: colEl?.label
           })
@@ -752,6 +757,10 @@ export class TableBar extends CompElem {
         hidable: colEl?.hidable ?? false
       }
     })
+    this.groupableFields = groupableFields
+    this.sortableFields = sortableFields
+    this.filterableFields = filterableFields
+    this.colorableFields = colorableFields
   }
   _onColumnHideChange(columns: string[]) {
     this.hiddenList = columns//clone(this.tableRef._hiddenFieldList)

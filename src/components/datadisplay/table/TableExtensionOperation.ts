@@ -114,7 +114,7 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
     onContextMenu(e: MouseEvent) {
       if (!this.extended) return
       let t = e.target as HTMLElement
-      if (!this.tableBody.contains(t)) {
+      if (!this.tableBody.contains(t) && t !== this.tableBody) {
         e.preventDefault()
         this.contextMenu.setItems([])
         return
@@ -124,17 +124,32 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       // 合并区副本格（pointer-events:none）会让 target 落到行容器上，closest 拿不到格子
       // ⇒ 按坐标兜一层；仍拿不到才算真的按在表体外
       let cellEl = t.closest('.ce-table-cell') || this.__cellAtPoint(e)
-      if (!cellEl) {
+      // 可编辑表格在表体空白处（空表的「暂无数据」区域或有数据时的行下空白）没有单元格：
+      // 仍要能弹菜单用于插入行，无选区时插入会追加到表尾；依赖单元格的项在 _onContextMenu 里置灰。
+      const blankEditable = !cellEl
+        && typeof (this as any)._onContextMenu === 'function'
+        && (this as any).contextmenu !== false
+      if (!cellEl && !blankEditable) {
         e.preventDefault()
         return
       }
 
-      this.contextMenu.setItems(getContextMenuItems(this as any))
+      if (blankEditable) {
+        this.__clearSelector()
+        // 基础菜单（复制 / 选择等）都依赖单元格，无单元格时一并置灰
+        this.contextMenu.setItems(
+          getContextMenuItems(this as any).map((it: any) =>
+            it && typeof it === 'object' ? { ...it, disabled: true } : it
+          )
+        )
+      } else {
+        this.contextMenu.setItems(getContextMenuItems(this as any))
+      }
 
       let showMenu = true;
       this.emit('contextmenu', { items: this.contextMenu.itemList, cells: this.__selectedCells, cancel: () => { showMenu = false } }, e)
       if (showMenu) {
-        this.onStartSelect(e)
+        if (!blankEditable) this.onStartSelect(e)
         this.contextMenu.open(e)
       }
       this._onContextMenu?.({ items: this.contextMenu.itemList, cells: this.__selectedCells })
@@ -409,6 +424,13 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
     }
     __clearSelector() {
       this.__selectedCells = []
+      this.topSelectedCellRowIndex = -1
+      this.bottomSelectedCellRowIndex = -1
+      this.leftSelectedCellColIndex = -1
+      this.rightSelectedCellColIndex = -1
+      this.leftSelectedCellProp = ''
+      this.rightSelectedCellProp = ''
+      this.startSelectedCellCss = ''
       this.__renderSelector()
     }
     __getSelectDragHandles(_se: MouseEvent) {

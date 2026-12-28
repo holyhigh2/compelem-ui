@@ -112,7 +112,7 @@
   }
 
   &.is-horizontal {
-    > .ce-menu__list--root {
+    >.ce-menu__list--root {
       display: flex;
       flex-direction: row;
       align-items: center;
@@ -124,7 +124,7 @@
       box-shadow: none;
     }
 
-    > .ce-menu__list--root > .ce-menu__item {
+    >.ce-menu__list--root>.ce-menu__item {
       flex: none;
     }
   }
@@ -149,32 +149,17 @@
       --menu-bg-selected: transparent;
       --menu-root-bg-hover: transparent;
 
-      > .ce-menu__list--root
-        > .ce-menu__item
-        > .ce-menu__row
-        > .ce-menu__cell--label {
+      >.ce-menu__list--root>.ce-menu__item>.ce-menu__row>.ce-menu__cell--label {
         border-bottom: 2px solid transparent;
       }
 
-      > .ce-menu__list--root
-        > .ce-menu__item:not(.is-disabled):not(.is-section):hover
-        > .ce-menu__row
-        > .ce-menu__cell--label,
-      > .ce-menu__list--root
-        > .ce-menu__item:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected)
-        > .ce-menu__row
-        > .ce-menu__cell--label {
+      >.ce-menu__list--root>.ce-menu__item:not(.is-disabled):not(.is-section):hover>.ce-menu__row>.ce-menu__cell--label,
+      >.ce-menu__list--root>.ce-menu__item:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected)>.ce-menu__row>.ce-menu__cell--label {
         border-bottom-color: rgb(var(--ce-color-border-rgb));
       }
 
-      > .ce-menu__list--root
-        > .ce-menu__item.is-selected
-        > .ce-menu__row
-        > .ce-menu__cell--label,
-      > .ce-menu__list--root
-        > .ce-menu__item.is-active
-        > .ce-menu__row
-        > .ce-menu__cell--label {
+      >.ce-menu__list--root>.ce-menu__item.is-selected>.ce-menu__row>.ce-menu__cell--label,
+      >.ce-menu__list--root>.ce-menu__item.is-active>.ce-menu__row>.ce-menu__cell--label {
         border-bottom-color: var(--menu-active-color, var(--ce-color-primary));
       }
     }
@@ -186,7 +171,7 @@
       /* 根级行圆角走变量，避免被通用 is-rounded 规则覆盖 */
       --menu-root-radius-item: var(--ce-round-pill);
 
-      > .ce-menu__list--root > .ce-menu__item > .ce-menu__row {
+      >.ce-menu__list--root>.ce-menu__item>.ce-menu__row {
         padding-inline: 0.75rem;
         border-radius: var(--ce-round-pill);
       }
@@ -198,7 +183,7 @@
       --menu-bg-selected: var(--menu-active-color, var(--ce-color-primary));
       --menu-root-radius-item: var(--ce-round-sm);
 
-      > .ce-menu__list--root > .ce-menu__item > .ce-menu__row {
+      >.ce-menu__list--root>.ce-menu__item>.ce-menu__row {
         padding-inline: 0.75rem;
         border-radius: var(--ce-round-sm);
       }
@@ -207,21 +192,21 @@
 
   // 纵向列表（根层与子层）都按项间距分开圆角色块；横向根层保持连续（下划线/通栏外观），
   // 不能用 :not(.is-horizontal) 一刀切掉横向导航里的纵向下拉子菜单。
-  .ce-menu__list > .ce-menu__item:not(.is-section) + .ce-menu__item:not(.is-section) {
+  .ce-menu__list>.ce-menu__item:not(.is-section)+.ce-menu__item:not(.is-section):not(.is-divider) {
     margin-top: var(--menu-item-gap, 2px);
   }
 
-  &.is-horizontal > .ce-menu__list--root > .ce-menu__item:not(.is-section) + .ce-menu__item:not(.is-section) {
+  &.is-horizontal>.ce-menu__list--root>.ce-menu__item:not(.is-section)+.ce-menu__item:not(.is-section) {
     margin-top: 0;
   }
 
   &.is-collapsed:not(.is-horizontal) {
-    > .ce-menu__list--root {
+    >.ce-menu__list--root {
       width: 100%;
       padding-inline: var(--ce-space-1);
     }
 
-    > .ce-menu__list--root > .ce-menu__item.is-section {
+    >.ce-menu__list--root>.ce-menu__item.is-section {
       grid-template-rows: 0fr;
       margin-bottom: 0;
       opacity: 0;
@@ -233,22 +218,22 @@
         visibility var(--ce-motion-duration-fast) var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast));
     }
 
-    > .ce-menu__list--root > .ce-menu__item.is-section:not([data-index="0"]) {
+    >.ce-menu__list--root>.ce-menu__item.is-section:not([data-index="0"]) {
       margin-bottom: var(--menu-item-gap, 0);
     }
 
-    > .ce-menu__list--root > .ce-menu__item.is-section > .ce-menu__row {
+    >.ce-menu__list--root>.ce-menu__item.is-section>.ce-menu__row {
       min-height: 0;
       padding-top: 0;
       padding-bottom: 0;
     }
 
-    > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row {
+    >.ce-menu__list--root>.ce-menu__item:not(.is-section)>.ce-menu__row {
       grid-template-columns: 0 minmax(0, 1fr) 0 0 0 0 0;
       padding-inline: 0;
     }
 
-    > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row > .ce-menu__cell {
+    >.ce-menu__list--root>.ce-menu__item:not(.is-section)>.ce-menu__row>.ce-menu__cell {
       opacity: 0;
       visibility: hidden;
       transition:
@@ -256,18 +241,18 @@
         visibility var(--ce-motion-duration-fast) var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast));
     }
 
-    > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row > .ce-menu__cell--icon,
-    > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row > .ce-menu__cell--caret {
+    >.ce-menu__list--root>.ce-menu__item:not(.is-section)>.ce-menu__row>.ce-menu__cell--icon,
+    >.ce-menu__list--root>.ce-menu__item:not(.is-section)>.ce-menu__row>.ce-menu__cell--caret {
       opacity: 1;
       visibility: visible;
       transition-delay: var(--ce-motion-duration-fast);
     }
 
-    > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row > .ce-menu__cell--icon {
+    >.ce-menu__list--root>.ce-menu__item:not(.is-section)>.ce-menu__row>.ce-menu__cell--icon {
       padding: 0;
     }
 
-    > .ce-menu__list--root > .ce-menu__item:not(.is-section) > .ce-menu__row > .ce-menu__cell--caret {
+    >.ce-menu__list--root>.ce-menu__item:not(.is-section)>.ce-menu__row>.ce-menu__cell--caret {
       position: absolute;
       right: 2px;
     }
@@ -326,22 +311,13 @@
 }
 
 // 根级行可单独覆盖圆角与 hover 视觉（横向导航的下划线需要方角/无底色，子菜单仍保持默认）
-.ce-menu.is-horizontal.is-rounded > .ce-menu__list--root > .ce-menu__item > .ce-menu__row {
+.ce-menu.is-horizontal.is-rounded>.ce-menu__list--root>.ce-menu__item>.ce-menu__row {
   border-radius: var(--menu-root-radius-item, var(--menu-radius-item));
 }
 
-.ce-menu.is-horizontal
-  > .ce-menu__list--root
-  > .ce-menu__item:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected)
-  > .ce-menu__row,
-.ce-menu.is-horizontal
-  > .ce-menu__list--root
-  > .ce-menu__item:not(.is-disabled):not(.is-section):hover
-  > .ce-menu__row,
-.ce-menu.is-horizontal
-  > .ce-menu__list--root
-  > .ce-menu__item:not(.is-disabled):not(.is-section).is-active
-  > .ce-menu__row {
+.ce-menu.is-horizontal>.ce-menu__list--root>.ce-menu__item:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected)>.ce-menu__row,
+.ce-menu.is-horizontal>.ce-menu__list--root>.ce-menu__item:not(.is-disabled):not(.is-section):hover>.ce-menu__row,
+.ce-menu.is-horizontal>.ce-menu__list--root>.ce-menu__item:not(.is-disabled):not(.is-section).is-active>.ce-menu__row {
   background: var(--menu-root-bg-hover, var(--menu-bg-hover));
   box-shadow: var(--menu-root-hover-shadow, var(--menu-hover-shadow, none));
 }
@@ -355,10 +331,12 @@
   /**
    * 分割线挂在 null 项之后的**下一项**上（null 项本身 display:none）。
    * 线高 --menu-divider-width（默认 0.5px），上下各留 --menu-divider-margin，
-   * 让线不与下一行的 hover 背景贴边。
+   * 让线不与相邻行的 hover 背景贴边。
+   * margin-top 恒为 0（相邻项规则已排除分割线），线上方仅 padding-top、
+   * 线下方仅 ::before 的 margin-bottom，两者同为 --menu-divider-margin。
    */
   &.is-divider {
-    margin-top: var(--menu-divider-margin, 4px);
+    margin-top: 0;
     padding-top: var(--menu-divider-margin, 4px);
 
     &::before {
@@ -393,19 +371,19 @@
     cursor: pointer;
   }
 
-  &:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected) > .ce-menu__row,
-  &:not(.is-disabled):not(.is-section):hover > .ce-menu__row,
-  &:not(.is-disabled):not(.is-section).is-active > .ce-menu__row {
+  &:not(.is-disabled):not(.is-section).is-expanded:not(.is-selected)>.ce-menu__row,
+  &:not(.is-disabled):not(.is-section):hover>.ce-menu__row,
+  &:not(.is-disabled):not(.is-section).is-active>.ce-menu__row {
     background: var(--menu-bg-hover);
     box-shadow: var(--menu-hover-shadow, none);
   }
 
-  &:not(.is-section):focus > .ce-menu__row,
-  &:not(.is-section):focus-visible > .ce-menu__row {
+  &:not(.is-section):focus>.ce-menu__row,
+  &:not(.is-section):focus-visible>.ce-menu__row {
     background: var(--menu-bg-hover);
   }
 
-  &.is-selected:not(.is-disabled):not(.is-section) > .ce-menu__row {
+  &.is-selected:not(.is-disabled):not(.is-section)>.ce-menu__row {
     color: var(--menu-fg-selected, var(--ce-color-primary));
     background: var(--menu-bg-selected, rgb(var(--ce-color-primary-rgb) / 0.14));
     box-shadow: var(--menu-selected-shadow, none);
@@ -429,7 +407,7 @@
       opacity var(--menu-collapse-transition-duration, var(--ce-motion-duration-fast)) var(--menu-collapse-transition-timing-function, var(--ce-motion-ease-standard)),
       visibility var(--ce-motion-duration-fast) var(--ce-motion-duration-fast);
 
-    > .ce-menu__row {
+    >.ce-menu__row {
       display: block;
       min-height: var(--menu-section-min-height, 0);
       overflow: hidden;
@@ -442,7 +420,7 @@
       white-space: normal;
     }
 
-    > .ce-menu__row > .ce-menu__cell:not(.ce-menu__cell--label) {
+    >.ce-menu__row>.ce-menu__cell:not(.ce-menu__cell--label) {
       display: none;
     }
 
@@ -471,9 +449,7 @@
   display: grid;
   text-align: start;
   grid-template-columns:
-    var(--menu-col-check, 0) var(--menu-col-icon, 0) minmax(0, 1fr)
-    var(--menu-col-shortcut, 0) var(--menu-col-extra, 0) var(--menu-col-caret, 0)
-    var(--menu-col-check-end, 0);
+    var(--menu-col-check, 0) var(--menu-col-icon, 0) minmax(0, 1fr) var(--menu-col-shortcut, 0) var(--menu-col-extra, 0) var(--menu-col-caret, 0) var(--menu-col-check-end, 0);
   align-items: center;
   column-gap: 0;
   padding: var(--menu-row-py) var(--menu-row-px);
@@ -508,8 +484,8 @@
  * 不会被补丁更新，会把已选中的标记一起藏掉；可见性统一交给内层 `.ce-menu__check`
  *（绑定 showCheck，随行模板重绘）与 `.ce-menu__dot` 控制。
  */
-.ce-menu__item.is-custom > .ce-menu__row > .ce-menu__cell--check,
-.ce-menu__item.is-custom > .ce-menu__row > .ce-menu__cell--check-end {
+.ce-menu__item.is-custom>.ce-menu__row>.ce-menu__cell--check,
+.ce-menu__item.is-custom>.ce-menu__row>.ce-menu__cell--check-end {
   visibility: hidden;
 }
 
@@ -558,9 +534,69 @@
   align-items: center;
 }
 
-/** separate 项：整行可点击，但只有最右侧箭头负责展开子菜单 */
-.ce-menu__item.is-selectable-parent > .ce-menu__row > .ce-menu__cell--caret {
-  cursor: pointer;
+/**
+ * separate 分离式项：行体与最右侧箭头是两块独立热区，中间留 gap。
+ * - 行体：点击执行默认动作（select）；悬停只高亮左侧行体（::before 绘制，右缘退到箭头按钮 + gap 之外）。
+ * - 箭头：独立按钮（撑满行高 × 30px），悬停/展开时单独高亮并触发子菜单。
+ * 行自身不再直接上背景，改由 ::before 画「主区域」的 hover 底，两块互不串色。
+ */
+.ce-menu__item.is-selectable-parent {
+  --menu-split-gap: 4px;
+  --menu-split-arrow-w: 1.875rem;
+
+  &:not(.is-disabled):not(.is-section)>.ce-menu__row,
+  &:not(.is-disabled):not(.is-section):hover>.ce-menu__row,
+  &:not(.is-disabled):not(.is-section).is-expanded>.ce-menu__row,
+  &:not(.is-disabled):not(.is-section).is-active>.ce-menu__row,
+  &.is-selected:not(.is-disabled):not(.is-section)>.ce-menu__row,
+  &:not(.is-section):focus>.ce-menu__row,
+  &:not(.is-section):focus-visible>.ce-menu__row {
+    position: relative;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  &:not(.is-disabled):not(.is-section)>.ce-menu__row::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--menu-split-arrow-w) + var(--menu-split-gap)) 0 0;
+    border-radius: inherit;
+    background: var(--menu-bg-hover);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--ce-motion-duration-fast) var(--ce-motion-ease-standard);
+  }
+
+  // 指针在行体（不在箭头上）时高亮行体；箭头悬停时行体不亮，两块独立响应
+  &:not(.is-disabled):not(.is-section):hover:not(:has(> .ce-menu__row > .ce-menu__cell--caret:hover))>.ce-menu__row::before,
+  &.is-active>.ce-menu__row::before,
+  &:focus>.ce-menu__row::before,
+  &:focus-visible>.ce-menu__row::before {
+    opacity: 1;
+  }
+
+  &.is-selected>.ce-menu__row::before {
+    opacity: 1;
+    background: var(--menu-bg-selected, rgb(var(--ce-color-primary-rgb) / 0.14));
+  }
+
+  // 箭头按钮：独立热区，撑满行高并吃掉行右侧内边距，悬停/展开时自身高亮
+  >.ce-menu__row>.ce-menu__cell--caret {
+    justify-self: end;
+    justify-content: center;
+    align-self: stretch;
+    width: var(--menu-split-arrow-w);
+    margin-block: calc(var(--menu-row-py) * -1);
+    margin-inline-end: calc(var(--menu-row-px) * -1);
+    border-radius: inherit;
+    cursor: pointer;
+    transition: background-color var(--ce-motion-duration-fast) var(--ce-motion-ease-standard);
+  }
+
+  >.ce-menu__row>.ce-menu__cell--caret:hover,
+  &.is-expanded>.ce-menu__row>.ce-menu__cell--caret {
+    background: var(--menu-bg-hover);
+  }
 }
 
 /**

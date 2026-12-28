@@ -20,7 +20,7 @@ import style from "./item.scss?tmpl";
  *  hotKey {string} 快捷键，如 "ctrl+n"，按 + 或空格拆成按键数组
  *  description {string} 第二行说明文字（纯文本）
  *  disabled {boolean} 置灰不可选
- *  separate {boolean} 与子菜单共存时整行可点击（子菜单只由箭头触发）
+ *  separate {boolean} 分离式菜单项：整行点击执行默认动作，子菜单只由最右侧箭头按钮触发
  *  checkMode {string} radio / checkbox，声明为勾选项
  *  checked {boolean} 勾选初值
  *  section {boolean} 声明为分组标题行（不可交互）

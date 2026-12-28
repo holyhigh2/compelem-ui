@@ -268,15 +268,32 @@ export class Select extends ControlBox {
       this.calcInitValue()
     }, 0);
     this.syncRows()
-    if (this.input && !this.input.slotHooks['default']) {
-      this.input.slotHooks['default'] = (v: string, _i: number, onClose: () => void) => {
+    this.__bindInputSlot()
+  }
+
+  /**
+   * 把多选芯片的默认渲染钩子挂到内部 ce-input-tag 上。
+   * dialog / overlay 等批量搬移场景下，shadow 里的 ce-input-tag 可能在本组件 mounted 时
+   * 还没完成升级（实例仍是 HTMLElement，slotHooks 私有字段尚未初始化），直接读会抛错；
+   * 这里先主动升级，仍不可用则留到下一微任务重试（最多 3 次）。
+   */
+  private __bindInputSlot(retry = 0): void {
+    const input = this.input as InputTag | null
+    if (!input) return
+    if (!input.slotHooks) customElements.upgrade?.(input)
+    if (!input.slotHooks) {
+      if (retry < 3) queueMicrotask(() => this.__bindInputSlot(retry + 1))
+      return
+    }
+    if (!input.slotHooks['default']) {
+      input.slotHooks['default'] = (v: string, _i: number, onClose: () => void) => {
         if (this.multiple) {
           // 多选：以 <ce-tag> 芯片形式呈现选中项（保留 tag 样式）。
           return h`<ce-tag style="--ce-tag-h:1.5em" ?closable="${this.tags}" @close="${onClose}">${v}</ce-tag>`
         }
         return h`${v}`
       }
-      this.input.forceUpdate()
+      input.forceUpdate?.()
     }
   }
 

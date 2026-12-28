@@ -1,5 +1,5 @@
 import { CompElem, Csscope, Template, classes, createRef, csscope, emits, event, h, ifTrue, prop, state, styles, tag, watch } from 'compelem';
-import { isBlank, isNumeric, last, some } from "myfx";
+import { closest, isBlank, isNumeric, last, some } from "myfx";
 import { getRectInContainer } from "uiik";
 import { Direction, Side } from "../../../constants";
 import { IColorable } from "../../../interfaces/IColorable";
@@ -550,15 +550,30 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       }
 
       this.emit("open", { trigger: trigger });
-      let parentOverlay = this.triggerEl.closest('.ce-overlay')
-      if (!parentOverlay && this.triggerEl instanceof CompElem) {
-        parentOverlay = (this.triggerEl as CompElem).parentComponent?.closest('.ce-overlay')!
-      }
-      if (parentOverlay) {
-        overlay.style.setProperty('z-index', `calc(${parseInt(window.getComputedStyle(parentOverlay).zIndex)} + 1)`, 'important')
-      } else {
-        overlay.style.setProperty('z-index', `calc(var(--ce-z-index-overlay) + 1)`, 'important')
-      }
+      // 嵌套浮层（如筛选面板内的日期面板）：trigger 位于自身 shadowRoot 内，
+      // 原生 closest 跨不过 shadowRoot；沿 composed 祖先链找最近的已打开父层
+      // （.ce-overlay 是各实例 renderRoot 搬进 body 容器后的根 div，宿主本身没有 z-index）。
+      const parentOverlay = closest(
+        this.triggerEl,
+        (node: any) => node instanceof Element && node !== overlay
+          && node.classList?.contains('ce-overlay')
+          && node.classList?.contains('ce-overlay-visible'),
+        'parentNode',
+        true
+      ) as HTMLElement | null
+      const parentZIndex = parentOverlay
+        ? parseInt(window.getComputedStyle(parentOverlay).zIndex, 10)
+        : NaN
+      // parseInt('auto') 为 NaN，写入 calc(NaN + 1) 会被浏览器丢弃而回落到更低层级。
+      const triggerZIndex = getEffectiveZIndex(trigger)
+      const baseZIndex = Number.isFinite(parentZIndex) ? parentZIndex : triggerZIndex
+      overlay.style.setProperty(
+        'z-index',
+        baseZIndex > 0
+          ? `calc(${baseZIndex} + 1)`
+          : `calc(var(--ce-z-index-overlay) + 1)`,
+        'important'
+      )
     }, this.triggerMode === TriggerMode.CLICK ? 0 : this.openDelay);
 
     if (this.autoActive) {

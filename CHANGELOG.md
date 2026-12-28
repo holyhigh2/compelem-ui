@@ -61,6 +61,7 @@
 
 ### Fixed
 
+- `ce-table` 可编辑表在有数据时右键表体空白处（行下空白区域）无响应，只能精确点中单元格；现表体空白与空表「暂无数据」区域共用无选区右键分支：清空选区并显示菜单，依赖单元格的项置灰，插入行追加到表尾；`contextmenu=false` 时不弹菜单。清空选区同时重置选区行列索引与样式状态。
 - `ce-table` 列 `linkIcon` 完全不渲染：图标此前以 `svg="..."` 属性写进 innerHTML，而 `Icon.svg` 是 `attribute:false` 的 prop，属性写法不会赋值（同时违反内部图标护栏）。现渲染后按 property 写入 `.svg`（`ce-icon` 已注册即同步赋值，未注册则 `whenDefined` 后再写，避免自有属性遮蔽升级后的原型访问器），字符串图标名与图标对象均可用；`Column` 补 `link` / `linkIcon` / `linkOptions` watch，变更即触发重填，不重建格子也能更新。
 - `ce-table` 行高档位公式修正（**视觉变化**）：旧 `medium` / `loose` 误把行高算成字号的 5.15× / 8.15×（14px 下约 72 / 114px，远超正常单行行高），现归一为 `compact` 2.0× / `medium` 2.25× / `loose` 2.75×（14px 下约 28 / 31.5 / 38.5px），与控件高度同源。默认档不变（旧默认 compact 2.25× → 新默认 default→medium 2.25×）；显式选用 medium / loose 档（工具条或 `setConfig`）的现有页面行高会明显变矮，属缺陷修正而非新增能力。
 - `ce-table` 仅改 `density` 属性或清空 `rowHeight` 会误发 `rowheightchange` / `configchange{rowheight}`，被宿主当成「用户改行高」而持久化假记录。现内部同步（mounted / density 切换 / rowHeight 回退 / `setConfig` 恢复）静默，仅用户经工具条选行高时派发这两个事件。

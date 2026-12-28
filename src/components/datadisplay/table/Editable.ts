@@ -442,7 +442,15 @@ export class Editable extends Table {
     let { items } = obj
     if (!this.contextmenu) return
 
-    items.push(null, ...getMenuItems(this))
+    const editableItems = getMenuItems(this)
+    // 空表/无选区时没有可操作单元格：把依赖单元格的项置灰，只留「插入行」可用
+    if (this.__selectedCells.length < 1) {
+      editableItems.forEach((it: any) => {
+        if (it && it.cellNeed) it.disabled = true
+      })
+    }
+    if (items.length) items.push(null)
+    items.push(...editableItems)
   }
   mounted() {
     super.mounted()
@@ -798,11 +806,13 @@ export class Editable extends Table {
     if (td) this.activeInput();
   }
   onMenuSelect(item: MenuItem, el: HTMLElement) {
-    if (item.text === "清除内容") {
+    // 内置项按稳定 id 分派（菜单文案已走 t()，切语言后 text 会变，不能再比中文）
+    const action = (item as any).id
+    if (action === 'clearContent' || item.text === "清除内容") {
       let changedCells = map(this.__selectedCells, (cellPos) => {
         let rIndex = cellPos.rowIndex
         let colProp = cellPos.prop;
-        let oldValue = this.data[rIndex][colProp];
+        let oldValue = this.innerData[rIndex]?.[colProp];
         return {
           cell: cellPos,
           oldValue,
@@ -813,11 +823,12 @@ export class Editable extends Table {
         cells: changedCells,
       });
       this.emit('change', { type: ChangeType.Delete, cells: changedCells })
-    } else if (item.text === "粘贴") {
+    } else if (action === 'paste' || item.text === "粘贴") {
       this.doPaste();
     } else if (item.insert) {
-      let rowInput = el.firstElementChild!.querySelector("input");
+      let rowInput = el?.firstElementChild?.querySelector?.("input");
       let rowCount = rowInput ? parseInt(rowInput.value) : 1;
+      if (!(rowCount > 0)) rowCount = 1;
       let newRows: RowData[] = [];
       const renderColumns = this.getRenderColumns()
       // 插入行需要预置的列 prop（跳过 `__` 私有列）；`col.prop` 运行时恒为 string
@@ -848,23 +859,28 @@ export class Editable extends Table {
 
       let startCell = first(this.__selectedCells)
       let lastCell = last(this.__selectedCells)
+      // 以 innerData 为唯一数据源（常规单元格编辑也写它）。原地改 data prop 既不触发
+      // watchData → innerData 同步，也不重建虚拟列表，视图不会更新，还会污染外部数组。
+      const nextData = this.innerData.slice()
       if (startCell || lastCell) {
         if (item.insert === 'under') {
-          this.data.splice(startCell.rowIndex + 1, 0, ...newRows)
+          nextData.splice((startCell || lastCell)!.rowIndex + 1, 0, ...newRows)
         } else {
-          this.data.splice(lastCell.rowIndex, 0, ...newRows)
+          nextData.splice((lastCell || startCell)!.rowIndex, 0, ...newRows)
         }
       } else {
-        this.data.push(...newRows);
+        nextData.push(...newRows);
       }
+      this.innerData = nextData
+      this.data = nextData
       this.resetVirtualList();
       this.refreshView()
 
       this.emit('change', { type: ChangeType.Insert, cells: null })
-    } else if (item.text === "删除行") {
+    } else if (action === 'deleteRow' || item.text === "删除行") {
       this._removeRows();
       this.refreshView()
-    } else if (item.text === "空白行") {
+    } else if (action === 'blankRow' || item.text === "空白行") {
       this._removeRows(true);
       this.refreshView()
     }
@@ -1978,8 +1994,9 @@ export class Editable extends Table {
     this.emit('change', { type: ChangeType.Fill, cells: changedCells })
   }
   _removeRows(onlyBlank: boolean = false) {
+    // 无选区时 first([]) 为 undefined：空表菜单没有选中格，直接返回而不是抛错
     let startCell = first(this.__selectedCells)
-    let startRow = startCell.rowIndex
+    let startRow = startCell ? startCell.rowIndex : -1
     if (startRow < 0 && this.checkedCells.length < 1) return;
 
     let rows = new Set<number>();
@@ -1992,9 +2009,11 @@ export class Editable extends Table {
     })
     let cols = filter(this.getRenderColumns(), c => c.prop)
     let i = 0
-    let dels: typeof this.data = []
+    const current = this.innerData
+    let dels: typeof this.innerData = []
     sort(rows, (a: number, b: number) => b - a).forEach((r: number) => {
-      let rowData = this.data[r]
+      let rowData = current[r]
+      if (!rowData) return
       let isEmptyRow = every(cols, col => !trim(rowData[col.prop!]));
       if ((onlyBlank && isEmptyRow) || !onlyBlank) {
         dels.push(rowData)
@@ -2002,7 +2021,12 @@ export class Editable extends Table {
       }
     })
 
-    this.data = filter(this.data, (r) => !dels.includes(r))
+    // 与常规单元格编辑同一数据源：innerData（this.data 可能停在未同步的旧快照）
+    if (i > 0) {
+      const nextData = filter(current, (r) => !dels.includes(r))
+      this.innerData = nextData
+      this.data = nextData
+    }
 
     this.hideFocusbar();
 

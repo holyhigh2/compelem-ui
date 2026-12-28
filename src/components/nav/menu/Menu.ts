@@ -330,8 +330,9 @@ export type MenuEntry = MenuItem | null
  *    `[data-menu-extra-stop]`）上才由控件自己处理，不触发 `select`、也不向上冒泡（宿主
  *    outside-click 不会误关菜单）；纯展示内容（计数、文本、图标）点击等同点行，会触发
  *    `select`。
- *  - `separate`：与 `children` 同时存在时，该项**整行可点击**（触发 select），
- *    子菜单**只在鼠标悬浮到最右侧箭头时**展开（仅 hover 模式）。
+ *  - `separate`：与 `children` 同时存在时为**分离式菜单项**——行体与最右侧箭头是两块独立
+ *    热区：点击行体执行默认动作（触发 select），子菜单**只**由最右侧箭头按钮触发
+ *    （悬停或点击箭头展开），点击/悬停行体不展开子菜单（仅 hover 模式）。
  *  round {boolean} 圆角，默认 false
  *  density {string} 垂直密度档位 compact/default/loose，默认 default：
  *        控制纵向菜单行高（28/32/40px @16px 字号）、项间距（2/2/4px）与分组标题上下留白；
@@ -390,6 +391,8 @@ export class Menu extends CompElem {
   extraEls: Record<string, HTMLElement> = {};
   #timer_expand: any;
   #timer_hide: any;
+  /** 分离式项：指针离开箭头按钮后延迟收起子菜单（兼容移入子菜单浮层/斜穿间隙） */
+  #timer_caret_hide: any;
   /** 待展开的项（配合 `separate` 的"仅箭头触发"，避免依赖 mouseenter 派发顺序） */
   #pendingLi: HTMLElement | null = null;
   //////////////////////////////////// props
@@ -763,7 +766,7 @@ export class Menu extends CompElem {
         <span class="ce-menu__cell ce-menu__cell--extra" ${styles({ visibility: m.hasExtra && !v.custom ? "visible" : "hidden" })}>
           <span class="ce-menu__extra" ${html(extraHtml)}></span>
         </span>
-        <span class="ce-menu__cell ce-menu__cell--caret" ${styles({ visibility: m.hasSub ? "visible" : "hidden" })} @mouseenter="${this.onCaretEnter}">
+        <span class="ce-menu__cell ce-menu__cell--caret" ${styles({ visibility: m.hasSub ? "visible" : "hidden" })} @mouseenter="${this.onCaretEnter}" @mouseleave="${this.onCaretLeave}">
           <span class="ce-menu__caret" ${styles({ visibility: hasSub && !v.custom ? "visible" : "hidden" })}>
             <ce-icon .svg="${CaretRight}" size="sm"></ce-icon>
           </span>
@@ -851,22 +854,66 @@ export class Menu extends CompElem {
 
     if (this.submenuTrigger !== "hover") return;
     if (!isArray(item?.children)) return;
-    // separate 项：整行可点击，子菜单只由最右侧箭头触发（见 onCaretEnter）
-    if (item.separate) return;
+    // separate 分离式项：整行点击执行默认动作（select），子菜单只由最右侧箭头按钮触发（见 onCaretEnter）。
+    // 指针回到行体（不是从箭头进入）时，收起已展开的子菜单与箭头高亮。
+    if (item.separate) {
+      const path = li.dataset.path!;
+      const caret = li.querySelector<HTMLElement>(":scope > .ce-menu__row > .ce-menu__cell--caret");
+      if (this.expandedMap[path] && caret && !caret.matches(":hover")) {
+        this.#collapse(li);
+      }
+      return;
+    }
     this.#scheduleExpand(li);
   }
-  /** `separate` 项：鼠标悬浮到最右侧箭头单元格时才展开子菜单 */
+  /** 分离式项（separate）：鼠标悬浮到最右侧箭头按钮（独立热区）时展开子菜单（已展开则跳过） */
   onCaretEnter(e: MouseEvent) {
     if (this.submenuTrigger !== "hover") return;
+    this.#clearCaretHideTimer();
     const cell = e.currentTarget as HTMLElement;
     const li = cell.closest("li.ce-menu__item") as HTMLElement | null;
     if (!li) return;
     const item = this.#resolveItem(li);
     if (!item || item.disabled || !isArray(item.children)) return;
+    if (this.expandedMap[li.dataset.path!]) return;
     this.#scheduleExpand(li);
+  }
+  /**
+   * 分离式项（separate）：指针离开箭头按钮时收起子菜单与箭头高亮。
+   * 移入子菜单浮层不算离开（子菜单 ul 不在 li 内，按 relatedTarget / :hover 判断）；
+   * 延迟一小段，兼容指针斜穿箭头与子菜单之间间隙的中间态。
+   */
+  onCaretLeave(e: MouseEvent) {
+    if (this.submenuTrigger !== "hover") return;
+    const cell = e.currentTarget as HTMLElement;
+    const li = cell.closest("li.ce-menu__item") as HTMLElement | null;
+    if (!li) return;
+    // 仅分离式项：普通父项整行 hover 展开子菜单，指针在其箭头与行体间移动不应收起
+    if (!this.#resolveItem(li)?.separate) return;
+    const path = li.dataset.path!;
+    if (!this.expandedMap[path]) return;
+    const to = e.relatedTarget as Node | null;
+    const sub = this.renderRoot!.querySelector<HTMLElement>(
+      `ul.ce-menu__list--sub[data-path="${path}"]`
+    );
+    if (to && sub && (sub === to || sub.contains(to))) return;
+    this.#clearCaretHideTimer();
+    this.#timer_caret_hide = setTimeout(() => {
+      this.#timer_caret_hide = null;
+      if (!this.expandedMap[path]) return;
+      if (sub?.matches(":hover") || cell.matches(":hover")) return;
+      this.#collapse(li);
+    }, 120);
+  }
+  #clearCaretHideTimer() {
+    if (this.#timer_caret_hide) {
+      clearTimeout(this.#timer_caret_hide);
+      this.#timer_caret_hide = null;
+    }
   }
   onMouseLeave() {
     this.#clearExpandTimer();
+    this.#clearCaretHideTimer();
     // hover 触发时，指针离开整个菜单（子层是 .ce-menu 的后代，移进子层不触发
     // mouseleave）就收起全部子菜单。
     if (this.submenuTrigger !== "hover") return;
