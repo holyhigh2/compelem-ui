@@ -146,8 +146,10 @@ $ce-palette: (
   --ce-color-text-group-rgb: var(--ce-color-gray-500-rgb);
   --ce-color-disabled: var(--ce-color-gray-50);
   --ce-color-disabled-rgb: var(--ce-color-gray-50-rgb);
-  --ce-color-placeholder: var(--ce-color-gray-600);
-  --ce-color-placeholder-rgb: var(--ce-color-gray-600-rgb);
+  // 占位符比正文/标题（gray-600）淡一档，又保持白底 ≥4.5:1：gray-500 = 4.83:1
+  // （原 gray-600 与 --ce-color-text-desc 同色，输入框占位符看起来像已填内容）
+  --ce-color-placeholder: var(--ce-color-gray-500);
+  --ce-color-placeholder-rgb: var(--ce-color-gray-500-rgb);
   --ce-color-border: var(--ce-color-gray-300);
   --ce-color-border-rgb: var(--ce-color-gray-300-rgb);
   --ce-color-border-secondary: var(--ce-color-gray-200);

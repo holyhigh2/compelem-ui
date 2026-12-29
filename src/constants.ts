@@ -64,13 +64,22 @@ export enum TipPlacement {
     InsideEnd = 'insideend',
     Center = 'center'
 }
+/**
+ * 数值列统计口径：空值（null/undefined/空串）与非数字文本在统计阶段会被
+ * `parseFloat` 转成 NaN，直接交给 myfx 会让 sum/mean 等整列变成 NaN。
+ * 数值指标统一只统计有限数字：空值不按 0 计（0 是有效值），整列无有效值时返回 undefined。
+ */
+const numericMetric = (calc: (nums: number[]) => number) => (nums: number[]) => {
+    let valid = filter(nums, n => Number.isFinite(n))
+    return valid.length > 0 ? calc(valid) : undefined
+}
 const MetricsNumber = {
-    max: { k: '最大', v: max },
-    min: { k: '最小', v: min },
-    median: { k: '中间', v: median },
-    mean: { k: '平均', v: mean },
-    sum: { k: '求和', v: sum },
-    range: { k: '极差', v: (nums: number[]) => fx.max(nums) - fx.min(nums) }
+    max: { k: '最大', v: numericMetric(max) },
+    min: { k: '最小', v: numericMetric(min) },
+    median: { k: '中间', v: numericMetric(median) },
+    mean: { k: '平均', v: numericMetric(mean) },
+    sum: { k: '求和', v: numericMetric(sum) },
+    range: { k: '极差', v: numericMetric(nums => fx.max(nums) - fx.min(nums)) }
 }
 const MetricsDate = {
     min: {
@@ -230,7 +239,14 @@ export const FilterFunctionMap: Record<string, RowFilterFn> = {
         if (isArray(row[prop])) return includes(row[prop], v)
         return row[prop] === v
     }),
-    text: (row: Record<string, any>, prop: string, value: string | Record<string, any> | string[]) => test(row[prop], value + '', 'i'),
+    // 文本：单值为包含匹配；数组为多值 OR（任一子串命中即保留）
+    text: (row: Record<string, any>, prop: string, value: string | Record<string, any> | string[]) => {
+        if (isArray(value)) {
+            if (isEmpty(value)) return true
+            return some(value, v => !isBlank(v) && test(row[prop], v + '', 'i'))
+        }
+        return test(row[prop], value + '', 'i')
+    },
     value: (row: Record<string, any>, prop: string, target: string | Record<string, any> | string[] | null) => {
         const data = row[prop]
         if (isArray(target)) return some(target, v => data === v || (isArray(data) && includes(data, v)))

@@ -189,11 +189,25 @@
 
     //分组
     &.is-grouping {
+      .ce-table-cell.is-grouped-cell-dim {
+        .ce-table-cell-content {
+          color: var(--ce-color-text-secondary);
+        }
+      }
+
       .ce-table-group-stats {
         .ce-table-cell:not(.ce-table-tree-cell, [column^="__"]) {
           .ce-table-cell-content {
             font-size: var(--ce-font-sm);
             text-align: right;
+
+            [name="text"] {
+              display: flex;
+              align-items: center;
+              justify-content: flex-end;
+              white-space: nowrap;
+              overflow: hidden;
+            }
           }
 
           color: var(--ce-color-text-secondary);
@@ -201,6 +215,14 @@
           .ce-table-stats-label {
             margin-right: var(--ce-spacing-xs);
             color: var(--ce-color-text-secondary);
+            flex: none;
+          }
+
+          .ce-table-stats-value {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
         }
       }
@@ -597,7 +619,13 @@
           }
 
           margin-right: var(--ce-spacing-sm);
-          vertical-align: bottom;
+          // 头像与名字同在 .ce-tag-content 行盒内：头像为 overflow:hidden 的 inline-block，
+          // 基线在底边，若头像 vertical-align:bottom 会把名字基线一起压到底部；两者改中线对齐。
+          vertical-align: middle;
+        }
+
+        > span {
+          vertical-align: middle;
         }
       }
     }

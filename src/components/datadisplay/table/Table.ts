@@ -29,7 +29,7 @@ import { TableExtensionSpan } from "./TableExtensionSpan";
 import { TableExtensionStats } from "./TableExtensionStats";
 import { alignRowHeightToDevicePixel, ColumnProp, ColumnType, ConfigType, RowHeightType, StyleType, TableEvents, rowHeightTypeForDensity } from "./types";
 export const EDGE_COL = 'edge-column'
-const GROUP_STATS = 'group-stats'
+const GROUP_STATS = 'ce-table-group-stats'
 
 export const SCROLLER_COL_PROP = '__scroller'
 export const PRIV_COL_PREF = '__'
@@ -296,6 +296,15 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   @state groupOrders: Array<{ prop: string, condition?: string, name?: string }> = [] //分组状态
   @state groupedData: Record<string, any>[] | undefined = undefined
   @state grouping = false
+  /** 分组列在明细行的展示方式：hide 留空 / dim 弱化 / repeat 重复展示 */
+  @prop groupedCellMode: 'hide' | 'dim' | 'repeat' = 'hide'
+
+  @computed get groupColumnProps() {
+    return (this.groupOrders ?? []).map(g => g.prop)
+  }
+  isGroupColumn(prop: string) {
+    return this.grouping && this.groupColumnProps.includes(prop)
+  }
 
   //分组后的tree列
   @state groupRootColProp = ''
@@ -461,14 +470,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     }
     //分组
     if (size(this.groupOrders) > 0) {
-      const firstColProp = filter(this.allColumns, c => !startsWith(c.prop, PRIV_COL_PREF))[0].prop
-
-      let groupedData: typeof this.innerData = this.__groupList(this.innerData, clone(this.groupOrders), firstColProp)
-
-      this.groupRootColProp = firstColProp
-      this.groupedData = groupedData
-      this.grouping = true
-      data = data.length < 1 ? groupedData : this.flattenTreeData(groupedData)
+      this.__buildGroupedData()
+      data = data.length < 1 ? this.groupedData! : this.flattenTreeData(this.groupedData)
     }
 
     this.nextTick(() => {
@@ -498,6 +501,12 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       nv = nv + 'px'
     }
     this.style.setProperty('--table-tree-indent', nv)
+  }
+  @watch('groupedCellMode')
+  watchGroupedCellMode() {
+    this.nextTick(() => {
+      if (this.vList?.length) this.__fillCells()
+    })
   }
   /** 关闭甩动降级后按全列补一次：避免之前跳过的行/内容在打印、截图时空白。 */
   @watch('optimizeRender', { immediate: true })
@@ -617,6 +626,11 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         c.style.display = 'none'
       } else {
         c.style.display = ''
+        // hidden 属性只是列配置的初始默认值，运行时可见性以 invisibleFields 为准。
+        // compelem 的 prop 赋值不会回写 attribute，必须显式移除属性，
+        // 否则 :host(ce-column[hidden]){display:none!important} 仍会压住表头宿主。
+        if (c.hidden) c.hidden = false
+        if (c.hasAttribute('hidden')) c.removeAttribute('hidden')
       }
     })
     this.nextTick(() => {
@@ -703,7 +717,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       "is-fixed-left": this.fixedLeftColumns.length > 0,
       "is-first-filled": this._firstFilled,
       "is-ready": this._isReady
-    })} tabindex="0" @contextmenu="${this.onContextMenu}" @resize.debounce:50="${this.onResize}" @outside.mousedown="${this.onOutside}" >
+    })} tabindex="0" data-grouped-cell-mode="${this.groupedCellMode}" @contextmenu="${this.onContextMenu}" @resize.debounce:50="${this.onResize}" @outside.mousedown="${this.onOutside}" >
       <header part="header" role="rowgroup" @resize.once="${this.onHeaderFirstResize}" class="ce-table-head" ${classes({
       "ce-table-shadow": this.scrolledV
     })} @mousedown="${this.onMouseDownHeader}" @click="${this.onClickTableHead}">
@@ -743,8 +757,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
               <div role="row" class="ce-table-row" data-row-index="${i}" data-row-sn="${i + 1}">
                 <div class="ce-table-column-fixed is-left"  part="fixed-column">
                   ${forEach(this.fixedLeftColumns, c => c.prop, (c, ci) => h`
-                    <div role="cell" part="cell" class="ce-table-cell" ${classes({ "is-expandable": c.indexButton, "ce-table-tree-cell": (c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop) })} column="${c.prop}">
-                      ${ifTrue((c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop), () => h`<span class="ce-table-caret"><ce-icon style="visibility: hidden;" .svg="${ChevronRight}" size="md"></ce-icon></span>`)}
+                    <div role="cell" part="cell" class="ce-table-cell" ${classes({ "is-expandable": c.indexButton, "ce-table-tree-cell": (c.tree && this.tree) || this.isGroupColumn(c.prop) })} column="${c.prop}">
+                      ${ifTrue((c.tree && this.tree) || this.isGroupColumn(c.prop), () => h`<span class="ce-table-caret"><ce-icon style="visibility: hidden;" .svg="${ChevronRight}" size="md"></ce-icon></span>`)}
                       <div class="ce-table-cell-content" style="${c.type === ColumnType.Selection || c.type === ColumnType.Index ? 'overflow:visible;display:flex;justify-content: center;align-items:center;' : ''}">
                         ${ifTrue(c.type === ColumnType.Selection, () => h`
                           ${ifElse(c.hoverSelection, () => h`
@@ -757,17 +771,17 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
                         ${ifTrue(c.type === ColumnType.Index, () => h`<span name="selectlabel"></span>`)}
                         ${ifTrue(c.indexButton && (c.type === ColumnType.Selection || c.type === ColumnType.Index), () => h`<ce-icon title="展开详情" class="ce-table-expand" size="${c.type === ColumnType.Selection ? 'md' : 'lg'}" icon="${isString(c.indexButton) ? c.indexButton : ''}" .svg="${isString(c.indexButton) ? c.indexButton : ExpandDiagonal}"></ce-icon>`)}
                         
-                        ${ifTrue(c.dataType === DataType.Tag || this.groupRootColProp == c.prop, () => h`<div name="tags"></div>`)}
-                        ${ifTrue(c.dataType === DataType.User || this.groupRootColProp == c.prop, () => h`<div name="users"></div>`)}
-                        ${ifTrue(c.dataType === DataType.Image || this.groupRootColProp == c.prop, () => h`<div name="imgs"></div>`)}
+                        ${ifTrue(c.dataType === DataType.Tag || this.isGroupColumn(c.prop), () => h`<div name="tags"></div>`)}
+                        ${ifTrue(c.dataType === DataType.User || this.isGroupColumn(c.prop), () => h`<div name="users"></div>`)}
+                        ${ifTrue(c.dataType === DataType.Image || this.isGroupColumn(c.prop), () => h`<div name="imgs"></div>`)}
                       </div>
                     </div>
                   `)}
                 </div>
                 <div class="ce-table-column-scroll">
                   ${forEach(this.scrollColumns, c => c.prop, (c, ci) => h`
-                    <div role="cell" part="cell" class="ce-table-cell" ${classes({ "is-expandable": c.indexButton, "ce-table-tree-cell": (c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop) })} column="${c.prop}">
-                      ${ifTrue((c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop), () => h`<span class="ce-table-caret"><ce-icon style="visibility: hidden;" .svg="${ChevronRight}" size="md"></ce-icon></span>`)}
+                    <div role="cell" part="cell" class="ce-table-cell" ${classes({ "is-expandable": c.indexButton, "ce-table-tree-cell": (c.tree && this.tree) || this.isGroupColumn(c.prop) })} column="${c.prop}">
+                      ${ifTrue((c.tree && this.tree) || this.isGroupColumn(c.prop), () => h`<span class="ce-table-caret"><ce-icon style="visibility: hidden;" .svg="${ChevronRight}" size="md"></ce-icon></span>`)}
                       <div class="ce-table-cell-content" style="${c.type === ColumnType.Selection || c.type === ColumnType.Index ? 'overflow:visible;display:flex;justify-content: center;align-items:center;' : ''}">
                         ${ifTrue(c.type === ColumnType.Selection, () => h`
                             ${ifElse(c.hoverSelection, () => h`
@@ -780,9 +794,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
                         ${ifTrue(c.type === ColumnType.Index, () => h`<span name="selectlabel"></span>`)}
                         ${ifTrue(c.indexButton && (c.type === ColumnType.Selection || c.type === ColumnType.Index), () => h`<ce-icon title="展开详情" class="ce-table-expand" size="${c.type === ColumnType.Selection ? 'md' : 'lg'}" icon="${isString(c.indexButton) ? c.indexButton : ''}" .svg="${isString(c.indexButton) ? c.indexButton : ExpandDiagonal}"></ce-icon>`)}
                         
-                        ${ifTrue(c.dataType === DataType.Tag || this.groupRootColProp == c.prop, () => h`<div name="tags"></div>`)}
-                        ${ifTrue(c.dataType === DataType.User || this.groupRootColProp == c.prop, () => h`<div name="users"></div>`)}
-                        ${ifTrue(c.dataType === DataType.Image || this.groupRootColProp == c.prop, () => h`<div name="imgs"></div>`)}
+                        ${ifTrue(c.dataType === DataType.Tag || this.isGroupColumn(c.prop), () => h`<div name="tags"></div>`)}
+                        ${ifTrue(c.dataType === DataType.User || this.isGroupColumn(c.prop), () => h`<div name="users"></div>`)}
+                        ${ifTrue(c.dataType === DataType.Image || this.isGroupColumn(c.prop), () => h`<div name="imgs"></div>`)}
                       </div>
                     </div>
                   `)}
@@ -793,9 +807,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
                       <div class="ce-table-cell-content" >
                         <span name="text"></span>
                         
-                        ${ifTrue(c.dataType === DataType.Tag || this.groupRootColProp == c.prop, () => h`<div name="tags"></div>`)}
-                        ${ifTrue(c.dataType === DataType.User || this.groupRootColProp == c.prop, () => h`<div name="users"></div>`)}
-                        ${ifTrue(c.dataType === DataType.Image || this.groupRootColProp == c.prop, () => h`<div name="imgs"></div>`)}
+                        ${ifTrue(c.dataType === DataType.Tag || this.isGroupColumn(c.prop), () => h`<div name="tags"></div>`)}
+                        ${ifTrue(c.dataType === DataType.User || this.isGroupColumn(c.prop), () => h`<div name="users"></div>`)}
+                        ${ifTrue(c.dataType === DataType.Image || this.isGroupColumn(c.prop), () => h`<div name="imgs"></div>`)}
                       </div>
                     </div>
                   `)}
@@ -1495,7 +1509,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     );
 
     if (td) {
-      let isGroupRow = tr?.parentElement.classList.contains('group-stats')
+      let isGroupRow = tr?.parentElement.classList.contains(GROUP_STATS)
       rowIndex = this.getRowIndex(td as any);
       let colIndex = this.getColIndex(td as any);
       let prop = td.getAttribute('column')
@@ -2314,30 +2328,52 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         continue
       }
 
-      if ((c.tree && this.tree) || (this.grouping && this.groupRootColProp === c.prop)) {
-        let icon = cellEl.querySelector('.ce-table-caret ce-icon') as HTMLElement
-        if (!isEmpty(rowData[this.childrenKey])) {
-          icon.style.visibility = 'visible'
-        } else {
-          icon.style.visibility = 'hidden'
+      const isTreeCell = c.tree && this.tree
+      const isGroupingCell = this.isGroupColumn(c.prop)
+      const groupLabelCol = isGroupRow ? (rowData._groupCol ?? this.groupRootColProp) : ''
+      const isGroupLabelCell = isGroupingCell && isGroupRow && groupLabelCol === c.prop
+      if (content.style.visibility === 'hidden') content.style.visibility = ''
+      if (isGroupingCell) {
+        cellEl.classList.toggle('ce-table-tree-cell', isGroupLabelCell)
+        cellEl.classList.toggle('is-grouped-cell-dim', !isGroupRow && this.groupedCellMode === 'dim')
+      }
+      if (isTreeCell || isGroupingCell) {
+        const caretEl = cellEl.querySelector('.ce-table-caret') as HTMLElement
+        const icon = caretEl?.querySelector('ce-icon') as HTMLElement
+        if (caretEl && icon) {
+          if (!isTreeCell && !isGroupLabelCell) {
+            caretEl.style.display = 'none'
+          } else {
+            caretEl.style.display = ''
+            if (!isEmpty(rowData[this.childrenKey])) {
+              icon.style.visibility = 'visible'
+            } else {
+              icon.style.visibility = 'hidden'
+            }
+            // 展开态类只在**这次真的翻转**时补动画：重填与 FLIP 同一帧开始，
+            // CSS 过渡在这个渲染上下文里不一定触发，所以旋转走 WAAPI。
+            const nextExpanded = !!this.expandedIdMap[rowId]
+            const caretFlipped = caretEl.classList.contains(CLASS_EXPAND) !== nextExpanded
+            let fromTransform = ''
+            let fromPadding = ''
+            if (caretFlipped && this.#treeAnimActive) {
+              const iconStyle = getComputedStyle(icon)
+              fromTransform = iconStyle.transform
+              fromPadding = getComputedStyle(caretEl).paddingLeft
+            }
+            caretEl.classList.toggle(CLASS_EXPAND, nextExpanded)
+            caretEl.dataset.level = this.levelMap[rowId] + ''
+            if (caretFlipped && this.#treeAnimActive) {
+              this.__playCaretAnim(caretEl, icon, fromTransform, fromPadding)
+            }
+          }
         }
-        // 展开态类只在**这次真的翻转**时补动画：重填与 FLIP 同一帧开始，
-        // CSS 过渡在这个渲染上下文里不一定触发，所以旋转走 WAAPI。
-        const caretEl = icon.parentElement as HTMLElement
-        const nextExpanded = !!this.expandedIdMap[rowId]
-        const caretFlipped = caretEl.classList.contains(CLASS_EXPAND) !== nextExpanded
-        let fromTransform = ''
-        let fromPadding = ''
-        if (caretFlipped && this.#treeAnimActive) {
-          const iconStyle = getComputedStyle(icon)
-          fromTransform = iconStyle.transform
-          fromPadding = getComputedStyle(caretEl).paddingLeft
-        }
-        caretEl.classList.toggle(CLASS_EXPAND, nextExpanded)
-        caretEl.dataset.level = this.levelMap[rowId] + ''
-        if (caretFlipped && this.#treeAnimActive) {
-          this.__playCaretAnim(caretEl, icon, fromTransform, fromPadding)
-        }
+      }
+
+      // 分组列只由分组行在所属列展示；明细行默认留空（dim/repeat 保留原值）
+      if (isGroupingCell && (isGroupRow ? !isGroupLabelCell : this.groupedCellMode === 'hide')) {
+        content.style.visibility = 'hidden'
+        continue
       }
 
       let slotProps: Record<string, any> = { row: rowData, column: c, rowIndex, columnIndex: i }
@@ -2345,9 +2381,9 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       let colProp = c.prop
       let dataType = c.dataType
       let isGroupCol = false
-      if (this.groupRootColProp === c.prop) {
+      if (isGroupLabelCell) {
         isGroupCol = true
-        colProp = rowData._groupCol ?? c.prop
+        colProp = groupLabelCol
         dataType = this._fieldMap.get(colProp)?.dataType
       }
 
@@ -2775,9 +2811,12 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     if (this.grouping) {
       const rowId = rowData[this.rowKey]
       if (this.groupedRootIds.includes(rowId)) {
-        if (prop === this.groupRootColProp) return [html, isHtml]
+        if (prop === (rowData._groupCol ?? this.groupRootColProp)) return [html, isHtml]
         let label = this.statsColLabelMap[prop] ?? ''
-        return [html ? `<span class="ce-table-stats-label">${label}</span>${html}` : '', html ? true : false]
+        return [html ? `<span class="ce-table-stats-label">${label}</span><span class="ce-table-stats-value">${html}</span>` : '', html ? true : false]
+      }
+      if (this.groupedCellMode === 'hide' && this.isGroupColumn(prop)) {
+        return ['', false]
       }
     }
     return [html, isHtml]
@@ -3240,15 +3279,15 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     //update tableBar
     this.__tableBar?._onSortChange(orders)
   }
-  __onFilterChange(filters?: Record<string, any>) {
+  __onFilterChange(filters?: Record<string, any>, fills?: Record<string, string>) {
     //update column
     this._fieldMap.forEach(c => {
       if (c.filterable) {
-        c._onFilterChange(filters)
+        c._onFilterChange(filters, fills)
       }
     })
     //update tableBar
-    this.__tableBar?._onFilterChange(filters!)
+    this.__tableBar?._onFilterChange(filters ?? {}, fills ?? {})
   }
   __onFixedChange(left: string) {
     //update column

@@ -30,7 +30,7 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
      */
     declare groupOrders: Array<{ prop: string, condition?: string, name?: string }> | undefined
     declare groupedData: Record<string, any>[] | undefined
-    grouping: boolean = false
+    declare grouping: boolean
 
     declare filterTreeData: Record<string, any>[] | undefined
 
@@ -216,6 +216,16 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
       })
     }
     /////////////////////////////////////////////////// group
+    /** 按当前 innerData / groupOrders 生成分组根数据（不依赖 renderList 求值时序） */
+    __buildGroupedData() {
+      const orders = this.groupOrders
+      if (!orders?.length) return
+      const firstColProp = filter<Record<string, any>>(this.allColumns, (c: any) => !startsWith(c.prop, PRIV_COL_PREF))[0]?.prop
+      if (!firstColProp) return
+      this.groupRootColProp = firstColProp
+      this.groupedData = this.__groupList(this.innerData, clone(orders), firstColProp)
+      this.grouping = true
+    }
     __groupData() {
       if (!this.grouping || !this.groupOrders) return
 
@@ -234,7 +244,7 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
       const groupedData: typeof this.data = []
       each(grouped, (subList: typeof this.data, key) => {
         const subGroupedData = size(groupColProps) > 0 ? this.__groupList(subList, concat(groupColProps), rootColProp) : subList
-        let id = findTreeNode(this.groupedData!, row => row[rootColProp] === key)?.id
+        let id = findTreeNode(this.groupedData!, row => row._groupCol === prop && row[prop] === key)?.id
         if (!id) {
           id = uuid()
           this.groupedRootIds.push(id)
@@ -242,7 +252,7 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
         if (key == 'undefined' || key == 'null') {
           key = ''
         }
-        const root = { [rootColProp]: key, children: subGroupedData, [this.rowKey]: id, _groupRoot: true, _groupCol: prop }
+        const root = { [prop]: key, children: subGroupedData, [this.rowKey]: id, _groupRoot: true, _groupCol: prop }
         groupedData.push(root)
       })
       return groupedData
@@ -268,18 +278,17 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
       this.groupOrders = columns
       this.grouping = false
 
-      this.nextTick(() => {
-        this.__doFilterTree()
-      })
-
       if (this.showFooter)
         this.TableConfigPane.onStat(this)
 
-      setTimeout(() => {
-        this.nextTick(() => {
-          this.expandToLevel(columns.length + 1)
-        })
-      }, 50)
+      this.nextTick(() => {
+        // 显式生成分组根数据再展开：groupedData 原本只在 renderList 分组分支赋值，
+        // 且 renderList 受响应式批处理影响可能读到旧缓存，导致 expandToLevel 面对空数据、
+        // 分组根节点永远保持折叠（只显示分组行、无子记录）
+        if (columns.length > 0) this.__buildGroupedData()
+        this.__doFilterTree()
+        this.expandToLevel(columns.length + 1)
+      })
 
       this.__onGroupChange(clone(columns))
 
@@ -347,6 +356,7 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
         sortQueue: cloneDeep(this.__sortQueue),
         filterConditions: clone(this.__filterConditionMap),
         filterMap: clone(this.__filterMap),
+        filterFillMap: clone(this.__filterFillMap),
         rowHeightType: this.__rowHeightType,
         groupOrders: this.groupOrders,
         hiddenList: this._hiddenFieldList,
@@ -380,9 +390,11 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
           this.setFillColor(config.fillColorConditions, true)
         })
       }
-      if (config.filterConditions && config.filterMap) {
-        this.__filterMap = config.filterMap
-        this.__filterConditionMap = config.filterConditions
+      // 任一筛选字段出现即视为完整筛选快照：三张表统一按传入值或 {} 重置，避免旧配置缺少新字段时残留筛选
+      if (config.filterConditions != null || config.filterMap != null || config.filterFillMap != null) {
+        this.__filterConditionMap = config.filterConditions ?? {}
+        this.__filterMap = config.filterMap ?? {}
+        this.__filterFillMap = config.filterFillMap ?? {}
         this._setFilter(uuid(), null, '', true) //触发更新
       }
 

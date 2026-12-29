@@ -17,7 +17,6 @@ import { Pin } from "../../../icons/defs/Pin";
 import { Plus } from "../../../icons/defs/Plus";
 import { SortDown } from "../../../icons/defs/SortDown";
 import { SortUp } from "../../../icons/defs/SortUp";
-import { Input } from "../../form/input/Input";
 import { Overlay } from "../../overlays/overlay/Overlay";
 import { ListPicker } from "../../picker/listpicker/ListPicker";
 import { MAX_SORT_COUNT, SCROLLER_COL_PROP, Table } from "./Table";
@@ -109,6 +108,49 @@ export class ColumnConfigPane extends CompElem {
         .ce-config-tag-select{
           max-width: calc(var(--ce-space-16) * 3.75) !important;
         }
+        /* 表格弹出面板标题统一规格：14px / 500 / text-group。
+           不沿用 ce-list-header 的 12px overline（那是列表内部分组标题档），
+           弹层顶部标题与 14px 操作按钮同排，12px 会头轻脚重 */
+        .ce-table-panel-title,
+        .config-card ce-list-header{
+          --ce-list-header-font-size: var(--ce-font-sm);
+          --ce-list-header-font-weight: 500;
+          --ce-list-header-letter-spacing: 0;
+        }
+        .ce-table-panel-title{
+          font-size: var(--ce-font-sm);
+          font-weight: 500;
+          line-height: var(--ce-lineh-sm, 1.25);
+          letter-spacing: 0;
+          color: var(--ce-color-text-group);
+        }
+        /* 空值快捷条件：单个「未填写」标签按钮（选中=只看空值并禁用值输入）；已填写由值条件天然隐含，不再单列 */
+        /* 快捷条件独占一行：不与标题/清空混排，后续新增条件可继续横向扩展并换行 */
+        .ce-filter-fill-row{
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: var(--ce-space-1);
+          margin-bottom: var(--ce-card-gap);
+        }
+        .ce-filter-fill-tag{
+          cursor: pointer;
+          user-select: none;
+          --color: var(--ce-color-text-desc);
+          color: var(--ce-color-text-desc);
+          transition: color var(--ce-motion-duration-base);
+        }
+        .ce-filter-fill-tag:hover{
+          --color: var(--ce-color-text);
+          --ce-opacity-underlay: 0.16;
+          color: var(--ce-color-text);
+        }
+        .ce-filter-fill-tag.is-active,
+        .ce-filter-fill-tag.is-active:hover{
+          --color: var(--ce-color-primary);
+          --ce-opacity-underlay: 0.1;
+          color: var(--ce-color-primary);
+        }
       `
   }
 
@@ -135,7 +177,6 @@ export class ColumnConfigPane extends CompElem {
   @state filteredTags: string[] = []
   @state tagAppearance = ''
   @state colFilterFill = ''
-  __lastColFilterFill = ''
 
   @state colAlignType: string = ''
   colAlignPane = createRef<HTMLElement>()
@@ -143,7 +184,7 @@ export class ColumnConfigPane extends CompElem {
 
   @state fillColorConditions: Array<FillColorCondition> = []
 
-  @state filterText = ''
+  @state filterTextList: string[] = []
 
   fillColorTypes = [
     { value: 'row', label: '整行' },
@@ -213,6 +254,32 @@ export class ColumnConfigPane extends CompElem {
 
     this.onFilterTag(nv)
     this.#lastFTU = nv
+  }
+  #lastFT: Array<string>
+  /** 待执行的延时筛选：按 table + prop 登记，回调用发起时的快照落表，避免切列后写错列或互相覆盖 */
+  #filterTimers = new Map<object, Map<string, ReturnType<typeof setTimeout>>>()
+  private __scheduleFilter(table: Table | undefined, prop: string, filter: FilterType | null, condition: string) {
+    if (!table) return
+    let timers = this.#filterTimers.get(table)
+    if (!timers) {
+      timers = new Map()
+      this.#filterTimers.set(table, timers)
+    }
+    const pending = timers.get(prop)
+    if (pending) clearTimeout(pending)
+    timers.set(prop, setTimeout(() => {
+      timers!.delete(prop)
+      table._setFilter(prop, filter, condition)
+    }, 50))
+  }
+
+  @watch('filterTextList')
+  __watchFilterTextList(nv: Array<string>) {
+    if (isEmpty(nv) && isEmpty(this.#lastFT)) return
+    if (isEqual(nv, this.#lastFT)) return
+
+    this.onFilterText(nv)
+    this.#lastFT = nv
   }
   @watch('colFilterFill')
   __watchFilterFill(nv: string, ov: string) {
@@ -325,26 +392,31 @@ export class ColumnConfigPane extends CompElem {
     ${ifTrue(this.overlayInitedList.includes('filter-panel'), () => h`
       <ce-card class="config-card col-config-card" style="min-width: calc(var(--ce-space-16) * 3.5);" ref="${this.filterPane}" >
         <header style="display: flex;justify-content: space-between;align-items: center;">
-          <div style="color: var(--ce-color-text-desc);">快捷筛选</div>
+          <div class="ce-table-panel-title">快捷筛选</div>
           <ce-button slot="append" appearance="text" color="red" size="sm" style="padding: 0;" ripple="false" @click="${this.clearInput}">清空</ce-button>
         </header>
-        <div class="t-c-dt dt-number">
-          <ce-input-number-range class="ce-table-filter-number" style="width: calc(var(--ce-space-16) * 4)" .placeholder="${['最小值', '最大值']}" maxlength="100" @change="${this.onFilterNumber}" @clear="${this.onFilterNumber}" clearable></ce-input-number-range>
+        <div class="ce-filter-fill-row">
+          ${ifElse(this.colFilterFill === MetricType.NotFilled,
+      () => h`<ce-tag class="ce-filter-fill-tag is-active" size="sm" @click="${this.onFilterFillToggle}">${get(STATS_METRICS_BASE, [MetricType.NotFilled, 'k'])}</ce-tag>`,
+      () => h`<ce-tag class="ce-filter-fill-tag" size="sm" @click="${this.onFilterFillToggle}">${get(STATS_METRICS_BASE, [MetricType.NotFilled, 'k'])}</ce-tag>`)}
         </div>
-        <ce-input class="t-c-dt dt-text ce-table-filter-text" hide-hint density="default" maxlength="100" ${model(this.filterText)} clearable @change="${this.onFilterText}" @clear="${this.clearInput}"></ce-input>
+        <div class="t-c-dt dt-number">
+          <ce-input-number-range class="ce-table-filter-number" style="width: calc(var(--ce-space-16) * 4)" .placeholder="${['最小值', '最大值']}" maxlength="100" ?disabled="${this.colFilterFill === MetricType.NotFilled}" @change="${this.onFilterNumber}" @clear="${this.onFilterNumber}" clearable></ce-input-number-range>
+        </div>
+        <ce-input-tag class="t-c-dt dt-text ce-table-filter-text" placeholder="输入后回车添加，可多个" maxlength="100" ?disabled="${this.colFilterFill === MetricType.NotFilled}" ${model(this.filterTextList)} clearable></ce-input-tag>
         <div class="t-c-dt dt-date" >
-          <ce-input-date-range class="ce-table-filter-date" maxlength="12" @change="${this.onFilterDate}" @clear="${this.onFilterDate}" clearable></ce-input-date-range>
+          <ce-input-date-range class="ce-table-filter-date" maxlength="12" ?disabled="${this.colFilterFill === MetricType.NotFilled}" @change="${this.onFilterDate}" @clear="${this.onFilterDate}" clearable></ce-input-date-range>
         </div>
         <div class="t-c-dt dt-time">
-          <ce-input-time class="ce-table-filter-time" hide-hint density="compact" clearable maxlength="8" @change="${this.onFilterTime}" @clear="${this.onFilterTime}" ></ce-input-time>
+          <ce-input-time class="ce-table-filter-time" hide-hint density="compact" clearable maxlength="8" ?disabled="${this.colFilterFill === MetricType.NotFilled}" @change="${this.onFilterTime}" @clear="${this.onFilterTime}" ></ce-input-time>
             ~ 
-          <ce-input-time class="ce-table-filter-time" hide-hint density="compact" clearable maxlength="8" @change="${this.onFilterTime}" @clear="${this.onFilterTime}" ></ce-input-time>
+          <ce-input-time class="ce-table-filter-time" hide-hint density="compact" clearable maxlength="8" ?disabled="${this.colFilterFill === MetricType.NotFilled}" @change="${this.onFilterTime}" @clear="${this.onFilterTime}" ></ce-input-time>
         </div>
         <div class="t-c-dt dt-datetime" >
-          <ce-input-date-range type="datetime" class="ce-table-filter-datetime" maxlength="19" @change="${this.onFilterDateTime}" @clear="${this.onFilterDateTime}" clearable></ce-input-date-range>
+          <ce-input-date-range type="datetime" class="ce-table-filter-datetime" maxlength="19" ?disabled="${this.colFilterFill === MetricType.NotFilled}" @change="${this.onFilterDateTime}" @clear="${this.onFilterDateTime}" clearable></ce-input-date-range>
         </div>
         <div class="t-c-dt dt-tag dt-user">
-          <ce-list-picker multiple filterable .data="${this.tagsOrUsers}" maxHeight="300" ${model(this.filteredTagsOrUsers)} ref="${this.filterPaneSelectPanel}">
+          <ce-list-picker multiple filterable .data="${this.tagsOrUsers}" maxHeight="300" ?disabled="${this.colFilterFill === MetricType.NotFilled}" ${model(this.filteredTagsOrUsers)} ref="${this.filterPaneSelectPanel}">
             ${slot((data) => h`
               ${ifElse(this.settingsColDataType === DataType.Tag,
       () => h`<ce-tag color="${data.color}" round="pill" appearance="${this.tagAppearance ?? 'pale'}" size="sm" style="display:inline-block;max-width: 80%">${data.label}</ce-tag>`
@@ -354,17 +426,6 @@ export class ColumnConfigPane extends CompElem {
             `, 'option')}
           </ce-list-picker>
         </div>
-        <ce-divider color="Gainsboro" style="margin-top: var(--ce-spacing-sm);"></ce-divider>
-        <ce-list nav gap=".2rem" selectable style="min-width: calc(var(--ce-space-16) * 2.5);padding-top: var(--ce-spacing-xs)" @select="${this.onFilterFill}" ${model(this.colFilterFill, 'select')}>
-          <ce-list-item value="${MetricType.Filled}" hoverable appearance="pale" style="padding-inline: var(--ce-spacing-md)">
-            ${get(STATS_METRICS_BASE, [MetricType.Filled, 'k'])}
-            <ce-icon slot="append" ${show(this.colFilterFill === MetricType.Filled)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
-          </ce-list-item>
-          <ce-list-item value="${MetricType.NotFilled}" hoverable style="padding-inline: var(--ce-spacing-md)">
-            ${get(STATS_METRICS_BASE, [MetricType.NotFilled, 'k'])}
-            <ce-icon slot="append" ${show(this.colFilterFill === MetricType.NotFilled)} .svg="${Check}" size="md" style="color: var(--ce-color-primary)"></ce-icon>
-          </ce-list-item>
-        </ce-list>
       </ce-card>
     `)}
     </div>
@@ -572,7 +633,10 @@ export class ColumnConfigPane extends CompElem {
       this.statsColValue = ''
     }
 
-    this.__lastColFilterFill = ''
+    // 「已填写」不再由界面暴露：旧配置/外部残留的 filled 在打开面板时清掉，避免出现不可见的持久筛选
+    if (table.__filterFillMap[prop] && table.__filterFillMap[prop] !== MetricType.NotFilled) {
+      table._setFilterFill(prop, '')
+    }
     this.colFilterFill = table.__filterFillMap[prop] ?? ''
 
     if (ColumnConfigPane.Filter === type) {
@@ -638,7 +702,9 @@ export class ColumnConfigPane extends CompElem {
       if (dataType === DataType.Tag || dataType === DataType.User) {
         let conditions = groupBy((table.__tableBar ?? table.__cardGridBar)?.filterList ?? [], v => v.prop)
         if (conditions[prop]) {
-          this.filteredTagsOrUsers = compact(split(conditions[prop][0].search, ','))
+          // 摘要是值条件与空值条件的合集，回显标签选择器时只取值条件（kind !== 'fill'）
+          const valueCond = conditions[prop].find((c: any) => c.kind !== 'fill')
+          this.filteredTagsOrUsers = valueCond ? compact(split(valueCond.search, ',')) : []
         } else {
           this.filteredTagsOrUsers = []
         }
@@ -654,8 +720,12 @@ export class ColumnConfigPane extends CompElem {
 
         if (input?.classList.contains('dt-tag')) {
           this.filteredTags = parseJSON<string[]>((filterCondition + '') || '[]')
-        } else if (input instanceof Input) {
-          this.filterText = filterCondition ?? ''
+        } else if (input?.classList.contains('dt-text')) {
+          const cond = (filterCondition ?? '') + ''
+          const parsed = parseJSON<any>(cond)
+          const list = isArray(parsed) ? map(parsed, (v: any) => v + '') : (isBlank(cond) ? [] : [cond])
+          this.#lastFT = list
+          this.filterTextList = list
         } else {
           let inputRangeEl = input?.querySelector('ce-input-number-range,ce-input-date-range') as any
           if (inputRangeEl) {
@@ -744,14 +814,40 @@ export class ColumnConfigPane extends CompElem {
     }
   }
   /////////////////////////////////////////////////// filters
+  /** 「未填写」标签按钮：点击切换，选中时清空该列值条件并禁用值输入；再次点击取消 */
+  onFilterFillToggle() {
+    let active = this.colFilterFill === MetricType.NotFilled
+    if (!active) this.clearFilterValue()
+    this.colFilterFill = active ? '' : MetricType.NotFilled
+    this.onFilterFill()
+  }
   onFilterFill() {
     let table = this.currentTable
-    let val = this.colFilterFill
-    if (val === this.__lastColFilterFill) {
-      val = this.colFilterFill = ''
+    table?._setFilterFill(this.settingsColProp, this.colFilterFill ?? '')
+  }
+  /** 值条件生效时清掉空值 chip 高亮（底层 __filterFillMap 由 FieldContainer 互斥清理） */
+  resetFillChip() {
+    if (this.colFilterFill) this.colFilterFill = ''
+  }
+  /** 清空当前列的值条件（不动空值条件），供空值 chip 互斥切换使用 */
+  clearFilterValue() {
+    let inputs = this.filterPane.current?.querySelectorAll<ControlBox>(`
+      .t-c-dt.dt-${this.settingsColDataType} ce-input-number-range,
+      .t-c-dt.dt-${this.settingsColDataType} ce-input,
+      .t-c-dt.dt-${this.settingsColDataType} ce-input-date-range,
+      .t-c-dt.dt-${this.settingsColDataType} ce-input-time`)
+    inputs?.forEach(el => {
+      el.clear()
+    })
+    this.filterCondition = ''
+    if (this.settingsColDataType === DataType.Tag || this.settingsColDataType === DataType.User) {
+      this.filteredTags = []
+      this.filteredTagsOrUsers = []
     }
-    this.__lastColFilterFill = val
-    table?._setFilterFill(this.settingsColProp, val)
+    if (this.settingsColDataType === DataType.Text) {
+      this.#lastFT = []
+      this.filterTextList = []
+    }
   }
   onFilterDate(obj: Record<string, any>) {
     return this._onFilterDateTime('d', obj)
@@ -763,48 +859,50 @@ export class ColumnConfigPane extends CompElem {
     let inputs = this.filterPane.current?.querySelectorAll<HTMLInputElement>('ce-input.filter-time')!
     let minV = first<HTMLInputElement>(inputs)!.value
     let maxV = last<HTMLInputElement>(inputs)!.value
-    this.filterCondition = `{ min: "${minV}", max: "${maxV}" } `
+    const empty = isBlank(minV) && isBlank(maxV)
+    this.filterCondition = empty ? '' : `{ min: "${minV}", max: "${maxV}" } `
     let table = this.currentTable
-    table?._setFilter(this.settingsColProp, FilterType.Time, this.filterCondition)
+    this.resetFillChip()
+    table?._setFilter(this.settingsColProp, empty ? null : FilterType.Time, this.filterCondition)
   }
   _onFilterDateTime(type: string, obj: Record<string, any>) {
     let { value } = obj
     let minV = formatDate(value[0], type === 'd' ? 'yyyy/MM/dd' : 'yyyy/MM/dd HH:mm')
     let maxV = formatDate(value[1], type === 'd' ? 'yyyy/MM/dd' : 'yyyy/MM/dd HH:mm')
-    if (isBlank(minV) && isBlank(maxV)) {
-      this.filterCondition = ''
-    } else {
-      this.filterCondition = `{ min: "${minV}", max: "${maxV}", type: "${type}" } `
-    }
+    const empty = isBlank(minV) && isBlank(maxV)
+    this.filterCondition = empty ? '' : `{ min: "${minV}", max: "${maxV}", type: "${type}" } `
 
     let table = this.currentTable
-    table?._setFilter(this.settingsColProp, FilterType.DateTime, this.filterCondition)
+    this.resetFillChip()
+    table?._setFilter(this.settingsColProp, empty ? null : FilterType.DateTime, this.filterCondition)
   }
   onFilterNumber(obj: Record<string, any>) {
     let { value } = obj
     let minV = value[0]
     let maxV = value[1]
-    this.filterCondition = isNaN(minV) && isNaN(maxV) ? '' : `{ min:${minV || '""'}, max:${maxV || '""'} } `
+    const empty = isNaN(minV) && isNaN(maxV)
+    this.filterCondition = empty ? '' : `{ min:${minV || '""'}, max:${maxV || '""'} } `
     let table = this.currentTable
-    table?._setFilter(this.settingsColProp, FilterType.Number, this.filterCondition)
+    this.resetFillChip()
+    table?._setFilter(this.settingsColProp, empty ? null : FilterType.Number, this.filterCondition)
   }
-  onFilterText(obj: Record<string, any>) {
-    let { value } = obj
-    this.filterCondition = value
-    let table = this.currentTable
-    this.filterPanel?.close()
-    setTimeout(() => {
-      table?._setFilter(this.settingsColProp, FilterType.Text, this.filterCondition)
-    }, 50)
+  onFilterText(values: string[]) {
+    const list = compact(values ?? [])
+    this.filterCondition = isEmpty(list) ? '' : JSON.stringify(list)
+    const prop = this.settingsColProp
+    const condition = this.filterCondition
+    this.resetFillChip()
+    // 多值标签输入不关闭面板，便于连续添加/删除多个值后实时看到过滤结果
+    this.__scheduleFilter(this.currentTable, prop, isEmpty(list) ? null : FilterType.Text, condition)
   }
   onFilterTag(selection: string[]) {
     this.filterCondition = isEmpty(selection) ? '' : JSON.stringify(selection)
-    let table = this.currentTable
+    const prop = this.settingsColProp
+    const condition = this.filterCondition
+    const filter = isEmpty(selection) ? null : this.settingsColDataType as any
     this.filteredTags = selection
-
-    setTimeout(() => {
-      table?._setFilter(this.settingsColProp, this.settingsColDataType as any, this.filterCondition)
-    }, 50)
+    this.resetFillChip()
+    this.__scheduleFilter(this.currentTable, prop, filter, condition)
   }
   clearInput() {
     let inputs = this.filterPane.current?.querySelectorAll<ControlBox>(`
@@ -823,12 +921,15 @@ export class ColumnConfigPane extends CompElem {
       this.filteredTags = []
       this.filteredTagsOrUsers = []
     }
+    if (this.settingsColDataType === DataType.Text) {
+      this.#lastFT = []
+      this.filterTextList = []
+    }
     let table = this.currentTable
+    const prop = this.settingsColProp
 
     this.filterPanel?.close()
-    setTimeout(() => {
-      table?._setFilter(this.settingsColProp, null, '')
-    }, 50)
+    this.__scheduleFilter(table, prop, null, '')
   }
   /////////////////////////////////////////////////// configs
   onSort(obj: Record<string, any>) {
@@ -836,14 +937,15 @@ export class ColumnConfigPane extends CompElem {
 
     let { item } = obj
     let table = this.currentTable
+    const prop = this.settingsColProp
 
     setTimeout(() => {
-      if (this.configSortedMap[this.settingsColProp] != item.value) {
-        this.configSortedMap[this.settingsColProp] = item.value
-        table._setSort(this.settingsColProp, item.value)
+      if (this.configSortedMap[prop] != item.value) {
+        this.configSortedMap[prop] = item.value
+        table._setSort(prop, item.value)
       } else {
-        this.configSortedMap[this.settingsColProp] = ''
-        table._setSort(this.settingsColProp, null)
+        this.configSortedMap[prop] = ''
+        table._setSort(prop, null)
       }
     }, 100);
   }

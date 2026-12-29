@@ -16,7 +16,7 @@ import { Plus } from "../../../icons/defs/Plus";
 import { Sort } from "../../../icons/defs/Sort";
 import { SortDown } from "../../../icons/defs/SortDown";
 import { SortUp } from "../../../icons/defs/SortUp";
-import { SortType } from "../../../constants";
+import { STATS_METRICS_BASE, SortType } from "../../../constants";
 import { CardGrid } from "./CardGrid";
 enum Control {
   Field = 'field',
@@ -339,16 +339,29 @@ export class CardGridBar extends BarActions {
       }
     })
   }
-  _onFilterChange(filters: Record<string, any>) {
-    this.filterList = map(filters, (v, k) => {
-      let obj = parseJSON<{ min: string, max: string }>(v)
-      let str = isArray(obj) ? join(obj) : isObject(obj) ? `${obj.min || ''} ~ ${obj.max || ''}` : v
-      return {
-        prop: k,
-        name: this.allFields.find(f => f.prop === k)?.label,
-        search: str
-      }
-    })
+  _onFilterChange(filters: Record<string, any> = {}, fills: Record<string, string> = {}) {
+    this.filterList = [
+      ...flatMap(filters, (v, k) => {
+        let obj = parseJSON<{ min: string, max: string }>(v)
+        let str = isArray(obj) ? join(obj) : isObject(obj) ? `${obj.min || ''} ~ ${obj.max || ''}` : v
+        return [{
+          prop: k,
+          name: this.allFields.find(f => f.prop === k)?.label,
+          search: str
+        }]
+      }),
+      ...flatMap(fills, (v, k) => {
+        if (!v) {
+          return []
+        }
+        return {
+          prop: k,
+          name: this.allFields.find(f => f.prop === k)?.label,
+          search: (STATS_METRICS_BASE as any)[v]?.k ?? v,
+          kind: 'fill'
+        }
+      })
+    ]
   }
 
 }

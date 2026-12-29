@@ -476,6 +476,8 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       each(this.__selectedCells, (cell: CellPos) => {
         let el = this.bodyCon.querySelector('.ce-table-row[data-row-index="' + cell.rowIndex + '"] .ce-table-cell[column="' + cell.prop + '"]') as HTMLElement
         if (!el) return
+        // 分组统计行不是明细选区，不套用选区高亮/边框
+        if (el.closest('.ce-table-group-stats')) return
 
         el.classList.add(CELL_CLASS_SELECTED)
         if (cell.rowIndex === this.topSelectedCellRowIndex) {
@@ -496,6 +498,7 @@ export function TableExtensionOperation<T extends Constructor<any>>(spuerClass: 
       if (cellEl.classList.contains(CELL_CLASS_SELECTED)) {
         cellEl.classList.remove(CELL_CLASS_SELECTED, CELL_CLASS_SELECTED_TOP, CELL_CLASS_SELECTED_BOTTOM, CELL_CLASS_SELECTED_LEFT, CELL_CLASS_SELECTED_RIGHT)
       }
+      if (cellEl.closest('.ce-table-group-stats')) return
       let sc = find(this.__selectedCells, (sc: CellPos) => sc.rowIndex === rowIndex && sc.prop === prop)
       if (sc) {
         cellEl.classList.add(CELL_CLASS_SELECTED)

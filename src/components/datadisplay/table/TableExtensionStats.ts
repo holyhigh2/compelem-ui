@@ -59,7 +59,8 @@ export function TableExtensionStats<T extends Constructor<any>>(spuerClass: T) {
         let rowGroup = groupBy(this.__selectedCells.filter((sc: CellPos) => sc.prop === this.__selectedCells[0].prop), (c: CellPos) => c.rowIndex)
         keys(rowGroup).forEach(rk => {
           let rowData = this.renderList[Number(rk)]
-          dataList.push(rowData)
+          // 分组行只是汇总展示，不参与选中区域统计，避免与明细重复计数
+          if (rowData && !rowData._groupRoot) dataList.push(rowData)
         })
 
         this.__calcStat(dataList, statsColData as any, this._calcFn, statsColStatMap, STATS_METRICS_BASE, STATS_METRICS)
@@ -72,11 +73,22 @@ export function TableExtensionStats<T extends Constructor<any>>(spuerClass: T) {
 
       if (this.grouping) {
         const level = this.groupOrders.length
+        // 分组可能多层嵌套：上级分组不能直接统计子分组节点，需递归收集所有叶子明细行
+        const collectLeaves = (nodes: Record<string, any>[], acc: Record<string, any>[] = []) => {
+          each(nodes, (n: Record<string, any>) => {
+            if (n._groupRoot) {
+              if (n.children) collectLeaves(n.children, acc)
+            } else {
+              acc.push(n)
+            }
+          })
+          return acc
+        }
         walkTree(this.filterTreeData || this.groupedData!, (node, pNode, chain, l) => {
           if (l > level) return false
           let statsColValueMap: Record<string, string | number> = {}
           if (node.children && node._groupRoot) {
-            this.__calcStat(node.children, statsColValueMap, this._calcFn, statsColStatMap, metricsBase, metrics)
+            this.__calcStat(collectLeaves(node.children), statsColValueMap, this._calcFn, statsColStatMap, metricsBase, metrics)
             each(statsColValueMap, (v, k) => {
               let statType = statsColStatMap[k]
               if (isDefined(statType)) {
@@ -167,7 +179,8 @@ export function TableExtensionStats<T extends Constructor<any>>(spuerClass: T) {
         let rowGroup = groupBy(this.__selectedCells.filter((sc: CellPos) => sc.prop === this.__selectedCells[0].prop), (c: CellPos) => c.rowIndex)
         keys(rowGroup).forEach(rk => {
           let rowData = this.renderList[Number(rk)]
-          dataList.push(rowData)
+          // 分组行只是汇总展示，不参与选中区域统计，避免与明细重复计数
+          if (rowData && !rowData._groupRoot) dataList.push(rowData)
         })
         each(this.__selectedCells, (c: CellPos) => {
           let col = this._columnFootMap.get(c.prop)

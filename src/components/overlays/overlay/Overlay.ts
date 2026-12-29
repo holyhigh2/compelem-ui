@@ -211,6 +211,11 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     }
   }
 
+  /** 登记进统一层栈；已存在时先移除再追加，重开的浮层排到栈顶（z-index 与 ESC 顶层一致） */
+  private __stackPush() {
+    STACK.delete(this)
+    STACK.add(this)
+  }
   /** 打开：共享容器进 top-layer + 本实例登记进统一层栈（幂等） */
   private __pushLayer() {
     if (this.__layerOn) return
@@ -502,6 +507,42 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       BodyEl.appendChild(overlay)
     }
   }
+
+  /**
+   * 统一 open() / openBy() 的层级计算：
+   * 1. 触发节点位于已打开的父浮层内（沿 composed 祖先链跨 shadowRoot）→ 父层 z-index + 1；
+   * 2. 否则触发节点所在祖先链有显式 z-index → 该值 + 1；
+   * 3. 否则回落到浮层默认层级，并按当前实例在共享层栈中的顺序递增。
+   */
+  private __applyZIndex(overlay: HTMLElement, trigger?: HTMLElement | null) {
+    const parentOverlay = trigger
+      ? closest(
+        trigger,
+        (node: any) => node instanceof Element && node !== overlay
+          && node.classList?.contains('ce-overlay')
+          && node.classList?.contains('ce-overlay-visible'),
+        'parentNode',
+        true
+      ) as HTMLElement | null
+      : null
+    const parentZIndex = parentOverlay
+      ? parseInt(window.getComputedStyle(parentOverlay).zIndex, 10)
+      : NaN
+    const triggerZIndex = trigger ? getEffectiveZIndex(trigger) : 0
+    const baseZIndex = Number.isFinite(parentZIndex) ? parentZIndex : triggerZIndex
+    if (baseZIndex > 0) {
+      overlay.style.setProperty('z-index', `calc(${baseZIndex} + 1)`, 'important')
+      return
+    }
+    // 按实例在栈中的实际位置编号；同一 tick 连续打开或重开旧浮层时，不能再用 STACK.size 推算
+    const stackIndex = Math.max(0, Array.from(STACK).indexOf(this))
+    overlay.style.setProperty(
+      'z-index',
+      `calc(var(--ce-z-index-overlay) + ${stackIndex})`,
+      'important'
+    )
+  }
+
   openBy(trigger: HTMLElement, placement?: string) {
     // placement 为临时覆盖值：不能直接写 placement（prop 直写会被丢弃），
     // 故按与 @watch('placement') 相同的规则刷新内部方位状态。
@@ -533,7 +574,7 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       this.closeTimer = null
     }
     let overlay = this.renderRoot!;
-    STACK.add(this);
+    this.__stackPush();
 
 
     this.openTimer = setTimeout(() => {
@@ -550,30 +591,7 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
       }
 
       this.emit("open", { trigger: trigger });
-      // 嵌套浮层（如筛选面板内的日期面板）：trigger 位于自身 shadowRoot 内，
-      // 原生 closest 跨不过 shadowRoot；沿 composed 祖先链找最近的已打开父层
-      // （.ce-overlay 是各实例 renderRoot 搬进 body 容器后的根 div，宿主本身没有 z-index）。
-      const parentOverlay = closest(
-        this.triggerEl,
-        (node: any) => node instanceof Element && node !== overlay
-          && node.classList?.contains('ce-overlay')
-          && node.classList?.contains('ce-overlay-visible'),
-        'parentNode',
-        true
-      ) as HTMLElement | null
-      const parentZIndex = parentOverlay
-        ? parseInt(window.getComputedStyle(parentOverlay).zIndex, 10)
-        : NaN
-      // parseInt('auto') 为 NaN，写入 calc(NaN + 1) 会被浏览器丢弃而回落到更低层级。
-      const triggerZIndex = getEffectiveZIndex(trigger)
-      const baseZIndex = Number.isFinite(parentZIndex) ? parentZIndex : triggerZIndex
-      overlay.style.setProperty(
-        'z-index',
-        baseZIndex > 0
-          ? `calc(${baseZIndex} + 1)`
-          : `calc(var(--ce-z-index-overlay) + 1)`,
-        'important'
-      )
+      this.__applyZIndex(overlay, trigger)
     }, this.triggerMode === TriggerMode.CLICK ? 0 : this.openDelay);
 
     if (this.autoActive) {
@@ -596,16 +614,9 @@ export class Overlay extends CompElem implements IPlacement, IColorable {
     }
 
     let overlay = this.renderRoot!;
-    let triggerIndex = this.triggerEl ? getEffectiveZIndex(this.triggerEl) : 0
-    let rootIndex = getEffectiveZIndex(overlay)
+    this.__stackPush();
 
-    if (this.triggerEl && rootIndex <= triggerIndex && triggerIndex > 0) {
-      overlay.style.setProperty('z-index', `calc(${triggerIndex} + 1)`, 'important')
-    } else {
-      overlay.style.setProperty('z-index', `calc(var(--ce-z-index-overlay) + ${STACK.size})`, 'important')
-    }
-
-    STACK.add(this);
+    this.__applyZIndex(overlay, this.triggerEl)
 
     this.openTimer = setTimeout(() => {
       if (!this.__visible) return

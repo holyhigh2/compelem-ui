@@ -15,7 +15,7 @@ import { inputStyleSheet } from "./styleSheets";
  * @attrs
  *  max {number} 最大可输入标签数
  *  maxlength {number} 每个标签最大可输入字符数
- *  placeholder {string} 提示符
+ *  placeholder {string|string[]} 提示符
  *  trigger {string} 创建标签的触发按键，可选Enter/Space/Comma，默认 Enter
  *  clearable {boolean} 支持清除，默认false
  *  max-collapse-tags {number} 最大显示tag数，超过时会折叠标签并仅显示个数，默认0，小于1无效
@@ -93,7 +93,7 @@ export class InputTag extends BaseInput {
   }
   render(): Template {
     return h`
-      <ce-input class="ce-input-tag ce-input-floating-icon ${this.hideInput ? 'ce-input-tag-hideinput' : ''}" clearable align="${this.align}" size="${this.size}" appearance="${this.appearance}" ?active="${this.active}" .maxlength="${this.maxlength}" ?disabled="${this.disabled}" ?readonly="${this.readonly}" ${bind(this.ariaAttrs)} @keyup="${this.onKeyup}" @keydown="${this.onKeydown}" @input="${this.onInput}" @focus="${this.onFocus}" @blur="${this.onBlur}">
+      <ce-input class="ce-input-tag ce-input-floating-icon ${this.hideInput ? 'ce-input-tag-hideinput' : ''}" clearable align="${this.align}" size="${this.size}" appearance="${this.appearance}" placeholder="${this.placeholder}" ?active="${this.active}" .maxlength="${this.maxlength}" ?disabled="${this.disabled}" ?readonly="${this.readonly}" ${bind(this.ariaAttrs)} @keyup="${this.onKeyup}" @keydown="${this.onKeydown}" @input="${this.onInput}" @focus="${this.onFocus}" @blur="${this.onBlur}">
         <div slot="prepend" class="ce-input-tags" style="display: contents;">
           ${forEach(this.eachValue, (v: string, _key: string | number, i: number) => v + " " + i + " " + (this.displayValues[i] ?? ''), (v: string, _key: string | number, i: number) => h`${ifElse(
       !!this.slotHooks.default,
@@ -144,6 +144,8 @@ export class InputTag extends BaseInput {
   }
   onKeyup({ event, value }: Record<string, any>) {
     if (this.disabled || this.readonly) return
+    // 输入法组合态（如中文拼音选词的回车确认）不应创建标签
+    if (event?.isComposing || (event as any)?.keyCode === 229) return
     if (event.key === this.trigger && this.trigger === InputTag.TriggerType.Enter ||
       event.key === " " && this.trigger === InputTag.TriggerType.Space ||
       (event.key === "," || event.key === "，") && this.trigger === InputTag.TriggerType.Comma

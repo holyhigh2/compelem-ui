@@ -3,7 +3,7 @@ import { every, flatMap, identity, includes, isArray, isBoolean, isEmpty, isObje
 import uii from "uiik";
 import { CONTROL_SIZE_TOKENS } from "../../../base/Appearance";
 import { syncFilterPaneActive } from "../../../base/BarActions";
-import { SortType } from "../../../constants";
+import { STATS_METRICS_BASE, SortType } from "../../../constants";
 import { tooltip } from "../../../directives/tooltip/Tooltip";
 import { Check } from "../../../icons/defs/Check";
 import { ChevronRight } from "../../../icons/defs/ChevronRight";
@@ -252,8 +252,8 @@ export class TableBar extends CompElem {
       <div>
       ${ifTrue(this.overlayInitedList.includes('field-panel'), () => h`
       <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);max-width: calc(var(--ce-space-16) * 4.5);padding: var(--ce-spacing-sm);height: calc(var(--ce-space-16) * 4.5);overflow: hidden;resize: both;max-height: 50vh;" ref="${this.fieldPane}" >
-        <header style="display: flex;justify-content: space-between;align-items: center;margin-bottom: var(--ce-spacing-sm)">
-          <div style="color: var(--ce-color-text-desc);">字段设置</div>
+        <header style="display: flex;justify-content: space-between;align-items: center;margin-bottom: var(--ce-spacing-sm);padding-inline: var(--ce-spacing-xs);">
+          <div class="ce-table-panel-title">字段设置</div>
           <ce-toggle size="sm" style="color: var(--ce-color-primary);--ce-toggle-track-font-size:var(--ce-font-md)" active-text="隐藏全部" inactive-text="显示全部" .value="${this.isAllChecked}" @change="${this.toggleAllField}"></ce-toggle>
         </header>
         <div style="overflow:hidden;flex:1;">
@@ -370,8 +370,8 @@ export class TableBar extends CompElem {
       <div>
       ${ifTrue(this.overlayInitedList.includes('filter-panel'), () => h`
       <ce-card class="config-card" style="overflow: hidden;height: calc(var(--ce-space-16) * 4.5);resize: both;max-height: 50vh;min-width: calc(var(--ce-space-16) * 3.5);padding: var(--ce-spacing-sm);" ref="${this.filterPane}" >
-        <header style="display: flex;justify-content: space-between;align-items: center;margin-bottom: var(--ce-spacing-sm)">
-          <div style="color: var(--ce-color-text-desc);">筛选设置</div>
+        <header style="display: flex;justify-content: space-between;align-items: center;margin-bottom: var(--ce-spacing-sm);padding-inline: calc(var(--ce-spacing-xs) + var(--ce-spacing-md));">
+          <div class="ce-table-panel-title">筛选设置</div>
           <ce-button appearance="text" color="red" size="sm" style="padding: 0;float: right;" ripple="false" @click="${this.cancelFilter}">取消</ce-button>
         </header>
         <div style="overflow:hidden;flex:1;">
@@ -788,19 +788,33 @@ export class TableBar extends CompElem {
       }
     })
   }
-  _onFilterChange(filters: Record<string, any>) {
-    this.filterList = flatMap(filters, (v, k) => {
-      if (!v) {
-        return []
-      }
-      let obj = parseJSON<{ min: string, max: string }>(v)
-      let str = isArray(obj) ? join(obj) : isObject(obj) ? `${obj.min || ''} ~ ${obj.max || ''}` : (obj == null ? v : String(obj))
-      return {
-        prop: k,
-        name: this.tableFields.find(f => f.prop === k)?.name,
-        search: str
-      }
-    })
+  _onFilterChange(filters: Record<string, any> = {}, fills: Record<string, string> = {}) {
+    this.filterList = [
+      ...flatMap(filters, (v, k) => {
+        if (!v) {
+          return []
+        }
+        let obj = parseJSON<{ min: string, max: string }>(v)
+        let str = isArray(obj) ? join(obj) : isObject(obj) ? `${obj.min || ''} ~ ${obj.max || ''}` : (obj == null ? v : String(obj))
+        return {
+          prop: k,
+          name: this.tableFields.find(f => f.prop === k)?.name,
+          search: str
+        }
+      }),
+      // 空值条件（已填写/未填写）与值条件互斥，单独以 kind:'fill' 进入摘要，让按钮高亮与字段列表可回显
+      ...flatMap(fills, (v, k) => {
+        if (!v) {
+          return []
+        }
+        return {
+          prop: k,
+          name: this.tableFields.find(f => f.prop === k)?.name,
+          search: (STATS_METRICS_BASE as any)[v]?.k ?? v,
+          kind: 'fill'
+        }
+      })
+    ]
   }
   _onSelectionChange(selection: Record<string, any>) {
     this.selectionSize = size(selection)

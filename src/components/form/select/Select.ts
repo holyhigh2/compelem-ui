@@ -262,6 +262,12 @@ export class Select extends ControlBox {
   }
 
   //////////////////////////////////// lifecycles
+  connectedCallback(): void {
+    super.connectedCallback()
+    // setup() 只执行一次，mounted 不会在重连时重跑；whenDefined 回调若在断开期间返回，
+    // 需要在重新连接时补一次 slotHooks 绑定（已安装时 __installInputSlot 幂等）
+    this.__bindInputSlot()
+  }
   mounted(): void {
     this.shadowRoot?.addEventListener("click", this.__onChipClose)
     setTimeout(() => {
@@ -273,28 +279,40 @@ export class Select extends ControlBox {
 
   /**
    * 把多选芯片的默认渲染钩子挂到内部 ce-input-tag 上。
-   * dialog / overlay 等批量搬移场景下，shadow 里的 ce-input-tag 可能在本组件 mounted 时
-   * 还没完成升级（实例仍是 HTMLElement，slotHooks 私有字段尚未初始化），直接读会抛错；
-   * 这里先主动升级，仍不可用则留到下一微任务重试（最多 3 次）。
+   * dialog / overlay 等批量搬移场景下，shadow 里的 ce-input-tag 可能在本组件 mounted
+   * 时尚未升级；定义已注册时 customElements.upgrade() 会同步补齐，定义尚未注册时
+   * 等待 whenDefined，避免微任务重试在异步加载完成前耗尽。
    */
-  private __bindInputSlot(retry = 0): void {
+  private __bindInputSlot(): void {
     const input = this.input as InputTag | null
     if (!input) return
     if (!input.slotHooks) customElements.upgrade?.(input)
-    if (!input.slotHooks) {
-      if (retry < 3) queueMicrotask(() => this.__bindInputSlot(retry + 1))
+    if (input.slotHooks) {
+      this.__installInputSlot(input)
       return
     }
-    if (!input.slotHooks['default']) {
-      input.slotHooks['default'] = (v: string, _i: number, onClose: () => void) => {
-        if (this.multiple) {
-          // 多选：以 <ce-tag> 芯片形式呈现选中项（保留 tag 样式）。
-          return h`<ce-tag style="--ce-tag-h:1.5em" ?closable="${this.tags}" @close="${onClose}">${v}</ce-tag>`
-        }
-        return h`${v}`
+    const tagName = input.localName || 'ce-input-tag'
+    const whenDefined = customElements.whenDefined
+    if (typeof whenDefined !== 'function') return
+    whenDefined.call(customElements, tagName).then(() => {
+      if (!this.isConnected) return
+      const current = this.input as InputTag | null
+      if (!current) return
+      if (!current.slotHooks) customElements.upgrade?.(current)
+      if (current.slotHooks) this.__installInputSlot(current)
+    })
+  }
+
+  private __installInputSlot(input: InputTag): void {
+    if (!input.slotHooks || input.slotHooks['default']) return
+    input.slotHooks['default'] = (v: string, _i: number, onClose: () => void) => {
+      if (this.multiple) {
+        // 多选：以 <ce-tag> 芯片形式呈现选中项（保留 tag 样式）。
+        return h`<ce-tag style="--ce-tag-h:1.5em" ?closable="${this.tags}" @close="${onClose}">${v}</ce-tag>`
       }
-      input.forceUpdate?.()
+      return h`${v}`
     }
+    input.forceUpdate?.()
   }
 
   disconnectedCallback(): void {

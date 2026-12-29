@@ -545,7 +545,7 @@ export class CardGrid extends FieldContainer(CompElem) {
   __onSortChange(orders: { prop: string; sort: string; }[]) {
     this.__cardGridBar?._onSortChange(orders)
   }
-  __onFilterChange(filters?: Record<string, any>) {
-    this.__cardGridBar?._onFilterChange(filters!)
+  __onFilterChange(filters?: Record<string, any>, fills?: Record<string, string>) {
+    this.__cardGridBar?._onFilterChange(filters ?? {}, fills ?? {})
   }
 }

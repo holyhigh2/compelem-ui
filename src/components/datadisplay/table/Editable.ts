@@ -873,7 +873,7 @@ export class Editable extends Table {
       }
       this.innerData = nextData
       this.data = nextData
-      this.resetVirtualList();
+      // innerData 的 watch 已排队 resetVirtualList，这里只需刷新视图
       this.refreshView()
 
       this.emit('change', { type: ChangeType.Insert, cells: null })
@@ -1157,35 +1157,40 @@ export class Editable extends Table {
         if (dir == 'left' || dir == 'right') return
 
         let moveCell
-        endRowIndex = endCellPos.rowIndex;
-        endColIndex = endCellPos.colIndex;
-
-        startCellPos = { rowIndex: startRowIndex, colIndex: startColIndex, prop: ltCell.getAttribute('column')! };
+        // 每一帧都基于初始选区边界 lt/rb 重新归一当前方向的起止索引：
+        // 之前只在 top 分支改写 startRowIndex 且不复位，鼠标移到表外再反向时
+        // startRowIndex 仍残留上一方向的值，min~max 会同时覆盖选区上方和下方
         switch (dir) {
           case "right":
-            endRowIndex = rbRowIndex;
+            startRowIndex = ltRowIndex
+            endRowIndex = rbRowIndex
+            startColIndex = ltColIndex
+            endColIndex = endCellPos.colIndex
             break;
           case "bottom":
+            startRowIndex = ltRowIndex
+            endRowIndex = endCellPos.rowIndex
+            startColIndex = ltColIndex
             endColIndex = rbColIndex;
             break;
           case "top":
-            endRowIndex = rbRowIndex;
-            endColIndex = rbColIndex;
             startRowIndex = endCellPos.rowIndex
+            endRowIndex = rbRowIndex
             startColIndex = ltColIndex
+            endColIndex = rbColIndex;
 
             moveCell = that._getCellDom(startRowIndex, startColIndex)
-            startCellPos.prop = moveCell.getAttribute('column')!;
+            startCellPos = { rowIndex: startRowIndex, colIndex: startColIndex, prop: moveCell.getAttribute('column')! };
 
             break;
           case "left":
-            startColIndex = endCellPos.colIndex
             startRowIndex = ltRowIndex
-            endColIndex = rbColIndex
             endRowIndex = rbRowIndex
+            startColIndex = endCellPos.colIndex
+            endColIndex = rbColIndex
 
             moveCell = that._getCellDom(ltRowIndex, endCellPos.colIndex)
-            startCellPos.prop = moveCell.getAttribute('column')!;
+            startCellPos = { rowIndex: startRowIndex, colIndex: startColIndex, prop: moveCell.getAttribute('column')! };
 
             break;
         }
@@ -1215,18 +1220,22 @@ export class Editable extends Table {
       mouseUp: function (e: MouseEvent, checking: boolean, moved: boolean) {
         if (!moved) return;
         let fillLength = 0;
+        // 鼠标移动时 startRowIndex/endRowIndex/startColIndex/endColIndex 已按方向
+        // 归一为「起点→终点」；外层 startCellPos/endCellPos 是按下时的初始选区，
+        // 不会被 mouseMove 的参数遮蔽项更新，这里不能用它们计算拖动长度/选区
         switch (dir) {
           case "right":
-            fillLength = endCellPos.colIndex - startCellPos.colIndex
+            // 向右/向下只计算「越过原选区右下边界」的新增格数
+            fillLength = endColIndex - rbColIndex
             break;
           case "bottom":
-            fillLength = endCellPos.rowIndex - startCellPos.rowIndex
+            fillLength = endRowIndex - rbRowIndex
             break;
           case "top":
-            fillLength = endCellPos.rowIndex - startCellPos.rowIndex
+            fillLength = ltRowIndex - startRowIndex
             break;
           case "left":
-            fillLength = endCellPos.colIndex - startCellPos.colIndex
+            fillLength = ltColIndex - startColIndex
             break;
         }
         that.doFill(dir, tlCellPos, brCellPos, startColIndex, endColIndex, fillLength);
@@ -1234,7 +1243,7 @@ export class Editable extends Table {
         let endPos = { colIndex: endColIndex, rowIndex: endRowIndex, prop: endProp }
         that.__renderSelectorFiller([])
         that.__locateSelector(sPos, endPos)
-        that._selectedCells(startCellPos, endCellPos);
+        that._selectedCells(sPos, endPos);
       },
     };
   }
@@ -2026,6 +2035,9 @@ export class Editable extends Table {
       const nextData = filter(current, (r) => !dels.includes(r))
       this.innerData = nextData
       this.data = nextData
+      // 行已删除，选区里的 rowIndex 与勾选行均已失效，必须一起清掉
+      this.checkedCells = []
+      this.__clearSelector()
     }
 
     this.hideFocusbar();

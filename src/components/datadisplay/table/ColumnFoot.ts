@@ -94,7 +94,7 @@ export class ColumnFoot extends CompElem {
               <div
                 ${show(!!this.currentStat)}
                 title="${this.statValue}"
-                style="text-align: right;width: 100%;overflow: hidden;text-overflow: ellipsis;"
+                style="text-align: right;width: 100%;overflow: hidden;text-overflow: ellipsis;white-space: nowrap;"
               >
                 <span class="ce-table-stats-label">${this.statLabel}</span>
                 <span>${this.statValue}</span>

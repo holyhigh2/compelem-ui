@@ -339,12 +339,16 @@ export class List extends AppearanceElem {
           firstItem.toggleAttribute('active', true)
       }
     } else {
-      each(this.children, c => {
-        if (c instanceof ListItem) {
-          c.toggleAttribute('active', false)
-        }
-      })
-      this.selection.clear()
+      // 未传受控 select 且列表自身也没有选中记录时，active 由使用方声明（ce-list-item ?active）控制，
+      // 这里不能清空，否则槽分发后声明式选中项的底色会被抹掉（勾选图标仍在，仅背景消失）
+      if (this.selection.size > 0) {
+        each(this.children, c => {
+          if (c instanceof ListItem) {
+            c.toggleAttribute('active', false)
+          }
+        })
+        this.selection.clear()
+      }
     }
   }
   _removeSelect(item: ListItem) {

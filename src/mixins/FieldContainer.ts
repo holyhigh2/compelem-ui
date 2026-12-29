@@ -1,5 +1,5 @@
 import { Constructor } from "compelem";
-import { clone, every, flatMap, isArray, isNil, parseJSON, remove, toObject } from "myfx";
+import { clone, every, flatMap, isArray, isBlank, isNil, parseJSON, remove, toObject } from "myfx";
 import { DataType, FilterFunctionMap, FilterType, SortType } from "../constants";
 
 enum FieldConfigType {
@@ -100,16 +100,26 @@ export function FieldContainer<T extends Constructor<any>>(spuerClass: T) {
     ////////////////////////////////////////// 字段过滤控制
     __filterFillMap: Record<string, string> = {}
     _setFilterFill(prop: string, filledOrNot: string) {
-      this.__filterFillMap[prop] = filledOrNot
+      if (filledOrNot) {
+        this.__filterFillMap[prop] = filledOrNot
+        // 空值条件与值条件互斥：选中已填写/未填写时清掉该列的值条件
+        delete this.__filterMap[prop]
+        delete this.__filterConditionMap[prop]
+      } else {
+        delete this.__filterFillMap[prop]
+      }
 
-      this._setFilter(prop, this.__filterMap[prop], this.__filterConditionMap[prop])
+      this._setFilter(prop, null, '')
     }
     __filterMap: Record<string, FilterType> = {}
     __filterConditionMap: Record<string, string> = {}
     _setFilter(prop: string, filter: null | FilterType, filterCondition: string, cancelEmit = false, customFilter?: (baseFilter?: () => void) => void) {
-      if (filter) {
+      // 空条件视为「无值条件」，避免把空字符串当成有效条件残留
+      if (filter && !isBlank(filterCondition)) {
         this.__filterMap[prop] = filter
         this.__filterConditionMap[prop] = filterCondition
+        // 值条件与空值条件互斥
+        delete this.__filterFillMap[prop]
       } else if (this.__filterMap[prop]) {
         delete this.__filterMap[prop]
         delete this.__filterConditionMap[prop]
@@ -117,8 +127,9 @@ export function FieldContainer<T extends Constructor<any>>(spuerClass: T) {
 
       let autoFilter = true;
       let filters = toObject(this.__filterConditionMap)
-      this.emit(FieldContainerEvents.FilterChange, { filters, cancel() { autoFilter = false } })
-      this.__onFilterChange?.(filters)
+      let fills = toObject(this.__filterFillMap)
+      this.emit(FieldContainerEvents.FilterChange, { filters, fills, cancel() { autoFilter = false } })
+      this.__onFilterChange?.(filters, fills)
       if (autoFilter) {
         if (customFilter) {
           customFilter.call(this, this.__baseFilter)
@@ -158,8 +169,8 @@ export function FieldContainer<T extends Constructor<any>>(spuerClass: T) {
     }
     _clearFilter() {
       this._clearFilterData()
-      this.emit(FieldContainerEvents.FilterChange, { filters: {}, cancel() { } })
-      this.__onFilterChange?.()
+      this.emit(FieldContainerEvents.FilterChange, { filters: {}, fills: {}, cancel() { } })
+      this.__onFilterChange?.({}, {})
       if (this.groupedData) {
         //更新分组数据
         this.__groupData()

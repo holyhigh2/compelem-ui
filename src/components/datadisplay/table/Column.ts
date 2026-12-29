@@ -139,6 +139,7 @@ export class Column extends Field {
   @state hasChild = false;
   @state rootWidth = 0;
   @state filterCondition = ''
+  @state filterFill = ''
   @state sorted = ''
   @state sortedOrder: number
 
@@ -187,6 +188,9 @@ export class Column extends Field {
   watchHidden(hidden: boolean) {
     if (!this.tableRef || !this.prop) return;
     const hiddenFields = this.tableRef._hiddenFieldList || [];
+    const isHidden = hiddenFields.includes(this.prop);
+    // 幂等：Table 同步运行时可见性时会回写 hidden，状态一致时直接返回，避免回环
+    if (hidden === isHidden) return;
     this.tableRef.hideColumns(hidden
       ? [...new Set([...hiddenFields, this.prop])]
       : hiddenFields.filter(prop => prop !== this.prop), true);
@@ -292,7 +296,7 @@ export class Column extends Field {
           </ce-tag>
         `)}
         ${ifTrue(this.filterable && !this.hasChild && !!this.prop && this.type !== ColumnType.Index && this.type !== ColumnType.Selection, () => h`
-            <ce-button data-action="filter" class="ce-table-filter ce-table-trigger" color="text" ?filtering="${!!this.filterCondition}" style="padding: 0;" size="md" appearance="subtle" .icon="${FilterListLight}"></ce-button>
+            <ce-button data-action="filter" class="ce-table-filter ce-table-trigger" color="text" ?filtering="${!!(this.filterCondition || this.filterFill)}" round="sm" size="md" appearance="subtle" .icon="${FilterListLight}"></ce-button>
         `)}
       </div>
       <div class="ce-table-subcolumn" ${show(!isEmpty(this.slots.default))}>
@@ -443,8 +447,9 @@ export class Column extends Field {
       }
     }
   }
-  _onFilterChange(filters?: Record<string, any>) {
+  _onFilterChange(filters?: Record<string, any>, fills?: Record<string, string>) {
     this.filterCondition = filters ? filters[this.prop] ?? '' : ''
+    this.filterFill = fills ? fills[this.prop] ?? '' : ''
   }
   _onFixedChange(left: string) {
     if (left !== this.prop) {
