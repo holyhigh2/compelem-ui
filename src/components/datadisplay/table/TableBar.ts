@@ -641,7 +641,7 @@ export class TableBar extends CompElem {
     }, 50)
   }
   toggleGroupedCellMode(obj: Record<string, any>) {
-    let mode = obj.value === 'repeat' ? 'repeat' : 'hide'
+    const mode: 'repeat' | 'hide' = obj.value === 'repeat' ? 'repeat' : 'hide'
     this.groupedCellMode = mode
     if (this.tableRef) this.tableRef.groupedCellMode = mode
   }
