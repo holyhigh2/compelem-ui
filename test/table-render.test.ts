@@ -394,7 +394,7 @@ describe('ce-table 列统计面板数据类型', () => {
   it('统计面板打开后按当前列回填选中项，非选中项的勾选图标由卡片内的全局规则隐藏', () => {
     expect(paneSource).toMatch(/ref="\$\{this\.statsList\}"[\s\S]{0,200}?model\(this\.statsColValue, 'select'\)/)
     expect(paneSource).toMatch(/statsList\.current as any\)\?\.updateProps\(\{ select: this\.statsColValue \}\)/)
-    expect(paneSource).toMatch(/\.config-card\.col-config-card ce-list-item:not\(\[active\]\) ce-icon\s*\{\s*display:\s*none/)
+    expect(paneSource).toMatch(/\.config-card\.col-config-card ce-list-item:not\(\[active\]\) > ce-icon\[slot="append"\]\s*\{\s*display:\s*none/)
     expect(paneSource).not.toContain('ce-column-config-pane .config-card')
   })
 })

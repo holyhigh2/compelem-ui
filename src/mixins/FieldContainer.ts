@@ -211,6 +211,7 @@ export function FieldContainer<T extends Constructor<any>>(spuerClass: T) {
       this.sortOrders = []
       this.__sortQueue = []
       this.emit(FieldContainerEvents.SortChange, { orders: [], cancel() { } })
+      this.__onSortChange?.([], '')
       this.emit(FieldContainerEvents.ConfigChange, { type: FieldConfigType.Sort })
     }
     _sortFields(data: Record<string, any>[]) {
@@ -225,7 +226,9 @@ export function FieldContainer<T extends Constructor<any>>(spuerClass: T) {
           }
         })
         if (autoSort)
-          this.sortOrders.forEach(s => {
+          // 稳定排序需要从次要条件到主要条件依次排：sortOrders[0] 是一级排序，
+          // 正序逐项 sort 会让最后一项变成主排序，前面的条件只在末尾项相同时才起作用。
+          this.sortOrders.slice().reverse().forEach(s => {
             let dt = this._fieldMap.get(s.prop)?.dataType
             let isDateTime = dt === DataType.Date || dt === DataType.DateTime
             let isNumber = dt === DataType.Number

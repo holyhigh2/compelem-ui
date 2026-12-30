@@ -42,7 +42,7 @@ describe('ce-table 动态样式表归属', () => {
     // 行高面板同样使用 .config-card，裸写会误伤其选项图标；面板卡片会被 overlay 移出
     // ce-column-config-pane 宿主，作用域只能落在卡片自带的 col-config-card 类上。
     expect(columnConfigPaneSource).toContain(
-      '.config-card.col-config-card ce-list-item:not([active]) ce-icon',
+      '.config-card.col-config-card ce-list-item:not([active]) > ce-icon[slot="append"]',
     )
     expect(columnConfigPaneSource).not.toContain('ce-column-config-pane .config-card')
   })

@@ -434,7 +434,8 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       if (this.sortOrders && this.sortOrders.length > 0) {
         data = clone<Record<string, any>[]>(data)
-        this.sortOrders.forEach(s => {
+        // 同普通表格：从次要条件到主要条件倒序依次稳定排序，保证 sortOrders[0] 为主排序
+        this.sortOrders.slice().reverse().forEach(s => {
           let dt = this._fieldMap.get(s.prop)?.dataType
           let isDateTime = dt === DataType.Date || dt === DataType.DateTime
           let isNumber = dt === DataType.Number
@@ -848,6 +849,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         </ce-progress-circular>
       </ce-overlay>
       <ce-context-menu @select="${this.onContextMenuSelect}" theme="light" .size="${this.size}" items="[]"></ce-context-menu>
+      <div class="ce-table-fullview" hidden></div>
       ${ifTrue(this.showEditableExtras, () => h`
         <ce-menu round="false" items="[]" theme="light" radio-style="check" @select="${this.onSelectOption}"></ce-menu>
         <ce-alert></ce-alert>
@@ -918,7 +920,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   __updatableStyleInvisible!: CSSStyleSheet | null;
   __updatableStyleScrollColumn!: CSSStyleSheet | null;
   __updatableStyleSelected!: CSSStyleSheet | null;
-  __updatableFullView!: CSSStyleSheet | null;
   __updatableFillColor!: CSSStyleSheet | null;
   /** 插入本实例独占的样式表；按模板调用点缓存的样式表会跨实例共享。 */
   __insertOwnSheet(cssText: string | { getCssText(): string }) {
@@ -956,7 +957,6 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       `
     )
     this.__updatableStyleSpan = this.__insertOwnSheet(css`${this.__getSpanCellStyle()}`)
-    this.__updatableFullView = this.__insertOwnSheet(css`${this.getFullViewStyle('', -1)}`)
     this.__updatableFillColor = this.__insertOwnSheet(css`${this.__getFillColorStyle()}`)
 
     if (this.scrollerWidth > 0) {
@@ -997,6 +997,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   //////////////////////////////////// hooks
   onResize() {
+    this._closeFullView()
     if (!isVisible(this)) return
     if (!this.vList) return
     if (!this._isReady) return
@@ -1039,6 +1040,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
       this._scrolled = true
       this.__lastXTo = to
+      this._closeFullView()
 
       this.emit(TableEvents.Scroll, this.__scrollPayload(to, direction, edge))
 
@@ -1074,6 +1076,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
       }
 
       if (event) event.preventDefault()
+      this._closeFullView()
 
       if (to > 0) {
         this.scrolledV = true;
@@ -1556,7 +1559,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         if (test(afterContent, '#@#')) {
           return
         }
-        if (!cancelFullView && contentEl && contentEl.clientWidth !== contentEl.scrollWidth) {
+        if (!cancelFullView && contentEl && (contentEl.clientWidth !== contentEl.scrollWidth || contentEl.scrollHeight > contentEl.clientHeight + 1)) {
           this.#applyFullViewStyle(prop!, rowIndex)
         } else {
           this.#applyFullViewStyle('', -1)
@@ -1635,110 +1638,60 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
     })
     return styles
   }
-  // 展开态样式重算的时序令牌：连续点击不同单元格时，旧的 rAF 重算不得覆盖新样式
-  #fvStyleToken = 0
-  // clickView 当前展开的单元格（无展开为 null），用于滚轮放行判定
+  // clickView 当前展开的源单元格（用于关闭时清理 show-all）
   #fullViewCell: HTMLElement | null = null
-  /** 应用 clickView 展开态样式；展开可能改变行宽，下一帧按新几何重算 clip-path。 */
-  #applyFullViewStyle(prop: string, rowIndex: number) {
-    this.#fvStyleToken++
-    const token = this.#fvStyleToken
-    // 先清掉上一次的展开标记：行池会复用单元格，残留会带到别的行上
-    this.bodyCon?.querySelectorAll('.ce-table-cell.show-all').forEach(el => el.classList.remove('show-all'))
-    // 记住当前展开的单元格：滚轮落在它内部时要放行给框内滚动（见 onScroll）。
-    this.#fullViewCell = (prop && rowIndex >= 0)
-      ? this.bodyCon?.querySelector<HTMLElement>(`.ce-table-v-wrapper[data-row-index="${rowIndex}"] .ce-table-cell[column="${prop}"]`) ?? null
-      : null
-    // 展开态由内容框自己画边框，单元格的选区框（0.5px primary + 10% 底色）会和它错位 1px
-    // 变成双层边。`show-all` 是 style.scss 里 `:not(.show-all)` 的现成闸门，用它关掉选区装饰。
-    this.#fullViewCell?.classList.add('show-all')
-    this.__updatableFullView?.replaceSync(this.getFullViewStyle(prop, rowIndex))
-    requestAnimationFrame(() => {
-      if (this.isDestroyed || token !== this.#fvStyleToken) return
-      this.__updatableFullView?.replaceSync(this.getFullViewStyle(prop, rowIndex))
-    })
+  /** 关闭 clickView 全量展示浮层。 */
+  _closeFullView() {
+    this.#fullViewCell?.classList.remove('show-all')
+    this.#fullViewCell = null
+    const overlay = this.renderRoot?.querySelector<HTMLElement>('.ce-table-fullview')
+    if (overlay) {
+      overlay.hidden = true
+      overlay.classList.remove('show')
+      overlay.replaceChildren()
+    }
   }
-  getFullViewStyle(prop: string, rowIndex: number) {
-    let clipCss = ''
-    let fvCell: HTMLElement | null = null
-    if (rowIndex >= 0 && prop) {
-      const row = this.bodyCon?.querySelector<HTMLElement>(`.ce-table-v-wrapper[data-row-index="${rowIndex}"]`)
-      const cell = row?.querySelector<HTMLElement>(`.ce-table-cell[column="${prop}"]`)
-      fvCell = cell ?? null
-      const leftFixed = row?.querySelector<HTMLElement>('.ce-table-column-fixed.is-left')
-      const rightFixed = row?.querySelector<HTMLElement>('.ce-table-column-fixed.is-right')
-      if (row && cell && (leftFixed || rightFixed)) {
-        // 几何基准必须用内层 .ce-table-row：v-wrapper 自带 padding-right，
-        // 用它算出的右边界会偏大一个 padding，裁剪线越过固定列边界。
-        const rowEl = row.querySelector<HTMLElement>('.ce-table-row') ?? row
-        const rowRect = rowEl.getBoundingClientRect()
-        const cellRect = cell.getBoundingClientRect()
-        const winLeft = rowRect.left + (leftFixed?.offsetWidth ?? 0)
-        const winRight = rowRect.right - (rightFixed?.offsetWidth ?? 0)
-        const clipLeft = Math.max(0, winLeft - cellRect.left)
-        const clipRight = Math.max(0, cellRect.right - winRight)
-        if (clipLeft > 0 || clipRight > 0) {
-          // 上边 0：以单元格顶为界；底边负 inset：允许向下延伸（全量展示的本意）
-          clipCss = `clip-path: inset(0 ${clipRight}px -9999px ${clipLeft}px);`
-        }
-      }
+  /** 在表格根节点浮层中展开单元格内容，脱离行内滚动容器层叠上下文与固定列遮挡。 */
+  #applyFullViewStyle(prop: string, rowIndex: number) {
+    this._closeFullView()
+    if (!prop || rowIndex < 0) return
+    const overlay = this.renderRoot?.querySelector<HTMLElement>('.ce-table-fullview')
+    const host = (this.renderRoot?.classList.contains('ce-table')
+      ? this.renderRoot
+      : this.renderRoot?.querySelector<HTMLElement>('.ce-table')) as HTMLElement | undefined
+    const row = this.bodyCon?.querySelector<HTMLElement>(`.ce-table-v-wrapper[data-row-index="${rowIndex}"]`)
+    const cell = row?.querySelector<HTMLElement>(`.ce-table-cell[column="${prop}"]`)
+    if (!overlay || !host || !cell) return
+
+    const hostRect = host.getBoundingClientRect()
+    const cellRect = cell.getBoundingClientRect()
+    const rowHeight = Math.round(cellRect.height || this.vRowHeight || 46)
+    // 宽度最多 2 个单元格宽，并限制在表格可视范围内，避免浮层被根节点 overflow 裁掉
+    const maxWidth = Math.max(cellRect.width, Math.min(cellRect.width * 2, hostRect.right - cellRect.left - 2))
+    const maxHeight = Math.max(rowHeight, Math.min(rowHeight * 6, hostRect.bottom - cellRect.top - 2))
+
+    overlay.style.left = `${cellRect.left - hostRect.left}px`
+    overlay.style.top = `${cellRect.top - hostRect.top}px`
+    overlay.style.minWidth = `${cellRect.width}px`
+    overlay.style.maxWidth = `${maxWidth}px`
+    overlay.style.minHeight = `${cellRect.height}px`
+    overlay.style.maxHeight = `${maxHeight}px`
+
+    const clone = cell.cloneNode(true) as HTMLElement
+    clone.classList.add('ce-table-fullview-cell')
+    clone.classList.remove('show-all')
+    clone.removeAttribute('id')
+    const originContent = cell.querySelector<HTMLElement>('.ce-table-cell-content')
+    const cloneContent = clone.querySelector<HTMLElement>('.ce-table-cell-content')
+    if (originContent && cloneContent) {
+      cloneContent.style.textAlign = getComputedStyle(originContent).textAlign
     }
-    // 展开框的高度上限按“行高 × 6”算：行高取单元格实测值（含 row-height 自定义），
-    // 量不到时退回虚拟列表的行高口径。
-    const fvRowHeight = Math.round(fvCell?.getBoundingClientRect().height || this.vRowHeight || 46)
-    let styles = `
-    .ce-table-body-container .ce-table-v-wrapper[data-row-index="${rowIndex}"]{
-      z-index: 9;
-    }
-    .ce-table-body-container .ce-table-v-wrapper[data-row-index="${rowIndex}"] .ce-table-cell[column="${prop}"]{
-      overflow: visible;
-      border-left:0 !important;
-      border-top:0 !important;
-      user-select:auto;
-      ${clipCss}
-    }
-    .ce-table-body-container .ce-table-v-wrapper[data-row-index="${rowIndex}"] .ce-table-cell[column="${prop}"] .ce-table-cell-content{
-      overflow: auto;
-      height: initial;
-      line-height: normal;
-      position: absolute;
-      word-break: break-all;
-      white-space: normal;
-      /* 宽度必须显式接管：基础规则是 width:inherit（= 单元格宽），只接管高度会让
-         长文本折成一条又窄又高的竖条，看着和单元格一样大、也没有可滚动的余量。
-         宽度口径：max-content 自然展开，下限一个单元格宽、上限列宽的 2 倍。 */
-      width: max-content;
-      min-width: 100%;
-      max-width: 200%;
-      box-sizing: border-box;
-      /* 高度口径：不低于一个行高，最多 6 个行高，超出部分框内滚动。 */
-      min-height: 100%;
-      max-height: ${fvRowHeight * 6}px;
-      background: var(--ce-color-bg-elevated);
-      padding: var(--ce-spacing-sm);
-      border: 2px solid var(--ce-color-primary) !important;
-      z-index: 9;
-      background-color: var(--ce-color-bg-elevated);
-      user-select:auto;
-      /* 单元格正文节点是 display:grid 且靠单元格宽度撑开：展开后必须还原成普通块，
-         否则文本按 max-content 排一行，横向溢出框外（框变宽也照样溢）。 */
-      [name="text"]{
-        display: block;
-        height: initial;
-        white-space: normal;
-        word-break: break-all;
-      }
-      &:after{
-        content:'#@#';
-        position:absolute;
-        width:0;
-        height:0;
-        left:-9999px;
-        overflow:hidden;
-      }
-    }
-    `
-    return styles
+    overlay.replaceChildren(clone)
+    overlay.hidden = false
+    overlay.classList.add('show')
+
+    cell.classList.add('show-all')
+    this.#fullViewCell = cell
   }
   getInvisibleStyle(invisibleFields: typeof this.invisibleFields) {
     let invisibleColStyles = ''
@@ -1824,6 +1777,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
   }
   /** 同步版虚拟列表重置，跳过 50ms 防抖。 */
   __resetVirtualListNow() {
+    this._closeFullView()
     let oh = this.tableBody.offsetHeight
     // 供 --table-body-height 使用；cssVars 不能直接读非信号 query。
     if (this.tableBodyHeight !== oh) this.tableBodyHeight = oh
@@ -2123,8 +2077,10 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
         pattern: c.pattern,
         hoverSelection: c.hoverSelection,
         tree: c.tree,
-        // 记录当前运行时隐藏状态（而非初始 hidden prop），避免与 invisibleFields 双源
-        hidden: this.invisibleFields?.includes(c.prop) ?? false,
+        // 运行时隐藏状态以 invisibleFields 为准，但首次初始化时 invisibleFields 还是空数组，
+        // 需并入列自身的 hidden 默认值（如 VTable 默认隐藏的审计列），否则表头宿主按
+        // [hidden] 隐藏、表体却按可见列渲染，出现“表头空白但表体有数据”的错位。
+        hidden: (this.invisibleFields?.includes(c.prop) ?? false) || c.hidden,
         avatarField: c.avatarField,
         avatarColor: c.avatarColor,
         tagAppearance: c.tagAppearance,
@@ -2551,7 +2507,7 @@ export class Table extends TableExtensionFillColor(TableExtensionFx(TableExtensi
 
     let tagsContainerEl = content.querySelector('[name="tags"]') as HTMLElement
     tagsContainerEl.style.display = 'flex'
-    if (isGroupRow) {
+    if (isGroupRow && !isGroupCol) {
       tagsContainerEl.style.display = 'none'
     }
 

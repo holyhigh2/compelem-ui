@@ -72,7 +72,7 @@ export class ColumnConfigPane extends CompElem {
           width: calc(var(--ce-space-16) * 6);
           display:block;
         }
-        .config-card.col-config-card ce-list-item:not([active]) ce-icon{
+        .config-card.col-config-card ce-list-item:not([active]) > ce-icon[slot="append"]{
           display:none;
         }
         .config-card.dt-not-tag-text .dt-not-tag-text,
@@ -403,7 +403,7 @@ export class ColumnConfigPane extends CompElem {
         <div class="t-c-dt dt-number">
           <ce-input-number-range class="ce-table-filter-number" style="width: calc(var(--ce-space-16) * 4)" .placeholder="${['最小值', '最大值']}" maxlength="100" ?disabled="${this.colFilterFill === MetricType.NotFilled}" @change="${this.onFilterNumber}" @clear="${this.onFilterNumber}" clearable></ce-input-number-range>
         </div>
-        <ce-input-tag class="t-c-dt dt-text ce-table-filter-text" placeholder="输入后回车添加，可多个" maxlength="100" ?disabled="${this.colFilterFill === MetricType.NotFilled}" ${model(this.filterTextList)} clearable></ce-input-tag>
+        <ce-input-tag class="t-c-dt dt-text ce-table-filter-text" placeholder="输入后回车添加，可多个" maxlength="100" ?disabled="${this.colFilterFill === MetricType.NotFilled}" ${model(this.filterTextList)} @blur="${this.onFilterTextBlur}" clearable></ce-input-tag>
         <div class="t-c-dt dt-date" >
           <ce-input-date-range class="ce-table-filter-date" maxlength="12" ?disabled="${this.colFilterFill === MetricType.NotFilled}" @change="${this.onFilterDate}" @clear="${this.onFilterDate}" clearable></ce-input-date-range>
         </div>
@@ -834,6 +834,7 @@ export class ColumnConfigPane extends CompElem {
     let inputs = this.filterPane.current?.querySelectorAll<ControlBox>(`
       .t-c-dt.dt-${this.settingsColDataType} ce-input-number-range,
       .t-c-dt.dt-${this.settingsColDataType} ce-input,
+      .t-c-dt.dt-${this.settingsColDataType} ce-input-tag,
       .t-c-dt.dt-${this.settingsColDataType} ce-input-date-range,
       .t-c-dt.dt-${this.settingsColDataType} ce-input-time`)
     inputs?.forEach(el => {
@@ -856,9 +857,9 @@ export class ColumnConfigPane extends CompElem {
     return this._onFilterDateTime('m', obj)
   }
   onFilterTime() {
-    let inputs = this.filterPane.current?.querySelectorAll<HTMLInputElement>('ce-input.filter-time')!
-    let minV = first<HTMLInputElement>(inputs)!.value
-    let maxV = last<HTMLInputElement>(inputs)!.value
+    let inputs = this.filterPane.current?.querySelectorAll<any>('ce-input-time.ce-table-filter-time')
+    let minV = inputs?.[0]?.value ?? ''
+    let maxV = inputs?.[1]?.value ?? ''
     const empty = isBlank(minV) && isBlank(maxV)
     this.filterCondition = empty ? '' : `{ min: "${minV}", max: "${maxV}" } `
     let table = this.currentTable
@@ -877,11 +878,15 @@ export class ColumnConfigPane extends CompElem {
     table?._setFilter(this.settingsColProp, empty ? null : FilterType.DateTime, this.filterCondition)
   }
   onFilterNumber(obj: Record<string, any>) {
-    let { value } = obj
+    let value = obj?.value ?? obj?.detail?.value ?? []
     let minV = value[0]
     let maxV = value[1]
-    const empty = isNaN(minV) && isNaN(maxV)
-    this.filterCondition = empty ? '' : `{ min:${minV || '""'}, max:${maxV || '""'} } `
+    // 不能直接用 isNaN 判空：isNaN(null)/isNaN('') 都会把空值转成 0 从而判成非空，
+    // 导致清空数字范围后仍残留一条空条件，筛选按钮保持选中态。
+    const minEmpty = minV === null || minV === undefined || (typeof minV === 'string' && isBlank(minV)) || isNaN(minV)
+    const maxEmpty = maxV === null || maxV === undefined || (typeof maxV === 'string' && isBlank(maxV)) || isNaN(maxV)
+    const empty = minEmpty && maxEmpty
+    this.filterCondition = empty ? '' : `{ min:${minEmpty ? '""' : minV}, max:${maxEmpty ? '""' : maxV} } `
     let table = this.currentTable
     this.resetFillChip()
     table?._setFilter(this.settingsColProp, empty ? null : FilterType.Number, this.filterCondition)
@@ -894,6 +899,16 @@ export class ColumnConfigPane extends CompElem {
     this.resetFillChip()
     // 多值标签输入不关闭面板，便于连续添加/删除多个值后实时看到过滤结果
     this.__scheduleFilter(this.currentTable, prop, isEmpty(list) ? null : FilterType.Text, condition)
+  }
+  onFilterTextBlur(obj: Record<string, any>) {
+    if (this.colFilterFill === MetricType.NotFilled) return
+    const value = String(obj?.value ?? '').trim()
+    if (isBlank(value)) return
+
+    const inputTag = this.filterPane.current?.querySelector('ce-input-tag.ce-table-filter-text') as any
+    inputTag?.inputEl?.clear()
+    if (this.filterTextList.includes(value)) return
+    this.filterTextList = [...this.filterTextList, value]
   }
   onFilterTag(selection: string[]) {
     this.filterCondition = isEmpty(selection) ? '' : JSON.stringify(selection)
@@ -908,6 +923,7 @@ export class ColumnConfigPane extends CompElem {
     let inputs = this.filterPane.current?.querySelectorAll<ControlBox>(`
       .t-c-dt.dt-${this.settingsColDataType} ce-input-number-range,
       .t-c-dt.dt-${this.settingsColDataType} ce-input,
+      .t-c-dt.dt-${this.settingsColDataType} ce-input-tag,
       .t-c-dt.dt-${this.settingsColDataType} ce-input-date-range,
       .t-c-dt.dt-${this.settingsColDataType} ce-input-time`)
 

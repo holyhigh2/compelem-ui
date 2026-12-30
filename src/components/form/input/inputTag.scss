@@ -110,6 +110,25 @@
   max-width: 100%;
 }
 
+// Backspace 第一次按下只高亮最后一个 tag，提示再次按下将删除。
+// 动画作用在整颗 tag 的 appearance underlay 上而不是内容 root，覆盖含内边距的完整胶囊区域。
+:host(ce-input-tag) ce-tag.ce-input-tag-armed::part(ce-appearance-underlay) {
+  animation: ce-input-tag-armed-fade 1.5s ease-out both;
+}
+
+@keyframes ce-input-tag-armed-fade {
+  0% {
+    background-color: var(--ce-color-error-bg);
+    opacity: 1;
+    box-shadow: inset 0 0 0 1px var(--ce-color-error-fg);
+  }
+  100% {
+    background-color: var(--color, var(--ce-color-text-desc));
+    opacity: var(--ce-opacity-underlay, 0.1);
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
 /* ------------------------------------------------------------------
    InputTag 多选标签的内边距与排布
    ------------------------------------------------------------------ */

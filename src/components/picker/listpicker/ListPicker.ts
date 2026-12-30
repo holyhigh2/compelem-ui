@@ -1,15 +1,15 @@
 import { computed, csscope, Csscope, debounced, emits, forEach, h, ifElse, ifTrue, model, prop, query, QueryCache, show, state, styles, tag, Template, watch } from "compelem";
 import { clone, cloneDeep, compact, concat, each, filter, find, first, flatMap, get, isArray, isDefined, isEmpty, isEqual, isNumber, isObject, isString, isUndefined, map, range, reject, size, some, test, values } from "myfx";
 import { AppearanceElem } from "../../../base/Appearance";
+import { FADE_CSS } from "../../../css/transition";
 import { Check } from "../../../icons/defs/Check";
 import { Question } from "../../../icons/defs/Question";
 import { Virtualized } from "../../../mixins/Virtualized";
+import { nodesToHTML } from "../../../utils/utils";
 import { Scroller } from "../../datadisplay/scroller/Scroller";
 import { Input } from "../../form/input/Input";
 import { List } from "../../layout/list/List";
 import style from "./style.scss?tmpl";
-import { FADE_CSS } from "../../../css/transition";
-import { nodesToHTML } from "../../../utils/utils";
 export const AVAILABLE_ROW_TAG = 'available'
 interface Option {
   value: any;
@@ -236,6 +236,15 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     if (isNumber(this.height))
       this.renderRoot!.style.height = this.height + 'px'
   }
+  /**
+   * 模板重渲染会把复用行的 style 重写为 virtualRowStyle（只含高度/内边距），
+   * 抹掉 initV 写入的 translateY；且行元素未增删时不会触发 mutate.child，
+   * onListReady 不会再执行，导致所有虚拟行重叠在顶部（多选选中项看起来挤成一行）。
+   * 在视图落盘后再按当前滚动位置重铺虚拟行。
+   */
+  afterUpdate(): void {
+    this.onListReady()
+  }
   render(): Template {
     return h`
     <selection class="ce-list-picker" @resize.debounce:200="${this.onResize}">
@@ -352,12 +361,14 @@ export class ListPicker extends Virtualized(AppearanceElem) {
   __fillCells(rows: HTMLElement[], rowIndexs: number[]) {
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r]
-      const rowIndex = rowIndexs[r]
-      this._fillRow(row, rowIndex)
+      const rowIndex = parseInt(row.dataset.rowIndex ?? '', 10)
+      this._fillRow(row, isNaN(rowIndex) ? rowIndexs[r] : rowIndex)
     }
   }
   _fillRow(rowEl: HTMLElement, rowIndex: number) {
-    const labelEl = rowEl.querySelector('.ce-list-picker-label')!
+    const labelEl = rowEl.querySelector('.ce-list-picker-label')
+    // 列表切到空态/模板重渲染后，vList 可能还引用已被清理的旧行（内部 label 已不存在），跳过即可
+    if (!labelEl) return
     const rowData = values<Option>(this.filteredData)[rowIndex]
 
     if (this.multiple) {
@@ -512,7 +523,7 @@ export class ListPicker extends Virtualized(AppearanceElem) {
     this.scroller.scrollYTo(target)
   }
   refreshView() {
-    if (isEmpty(this.vList)) return;
+    if (isEmpty(this.vList) || isEmpty(this.filteredData)) return;
     this.scrollV(this.scroller.y, (rowEl, rowIndex) => {
       if (rowIndex < 0 || rowIndex >= size(this.filteredData)) return;
       rowEl.firstElementChild?.setAttribute('data-row-index', rowIndex + '')

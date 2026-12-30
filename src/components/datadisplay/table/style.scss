@@ -41,6 +41,7 @@
     // overflow: hidden;
     position: absolute;
     display: inline-flex;
+    white-space: nowrap;
     z-index: 1;
     background-color: var(--ce-color-bg);
 
@@ -722,6 +723,67 @@
 
     .ce-table-column-fixed .ce-table-cell {
       background-color: var(--table-color-stripe);
+    }
+  }
+}
+
+.ce-table-fullview {
+  position: absolute;
+  z-index: 10;
+  display: none;
+  box-sizing: border-box;
+  width: max-content;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--ce-color-bg-elevated);
+  border: 2px solid var(--ce-color-primary);
+  user-select: auto;
+
+  &.show {
+    display: block;
+  }
+
+  .ce-table-caret {
+    display: none !important;
+  }
+
+  .ce-table-fullview-cell {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    box-sizing: border-box;
+
+    .ce-table-cell-content {
+      position: static;
+      width: auto !important;
+      height: auto !important;
+      min-height: 0;
+      padding: var(--ce-spacing-sm);
+      overflow: visible !important;
+      line-height: normal;
+      white-space: normal;
+      word-break: break-all;
+      text-overflow: clip;
+
+      [name="text"] {
+        display: block !important;
+        height: auto !important;
+        white-space: normal;
+        word-break: break-all;
+      }
+
+      [name="tags"],
+      [name="users"],
+      [name="imgs"] {
+        height: auto;
+        max-height: none;
+      }
     }
   }
 }

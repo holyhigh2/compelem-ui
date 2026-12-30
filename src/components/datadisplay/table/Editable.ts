@@ -1504,7 +1504,7 @@ export class Editable extends Table {
     cell.classList.add("active-input");
     this.renderRoot?.classList.add("__in-input");
     //编辑框出现时隐藏全量信息浮层(clickView)：编辑态本身可完整显示内容，浮层冗余且会遮挡输入框
-    this.__updatableFullView?.replaceSync(this.getFullViewStyle("", -1))
+    this._closeFullView()
     this.activeCell = cell;
     let input = this.inputCell
 

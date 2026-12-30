@@ -289,7 +289,7 @@ export class Column extends Field {
           <slot name="header" style="pointer-events:all"></slot>
         </div>
         ${ifTrue(this.sortable, () => h`
-          <ce-tag class="ce-table-sort-tag" ${show(!!this.sorted)} appearance="flat" color="rgb(156 163 175)" pill data-action="clear">
+          <ce-tag class="ce-table-sort-tag" ${show(!!this.sorted)} appearance="flat" color="rgb(156 163 175)" pill size="sm" data-action="clear">
             ${ifElse(this.sorted === SortType.Asc, () => h`<ce-icon class="ce-table-order" .svg="${ArrowUpSolid}" ></ce-icon>`, () => h`<ce-icon class="ce-table-order" .svg="${ArrowDownSolid}" ></ce-icon>`)}
             <span class="ce-table-order" style="margin-right: var(--ce-space-1);">${this.sortedOrder}</span>
             <ce-icon class="ce-table-close" .svg="${Close}"></ce-icon>

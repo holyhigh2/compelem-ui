@@ -61,6 +61,9 @@ export class InputTag extends BaseInput {
 
   @state __innerValue: string[] = this.value;
   @state __plusCount: number = 0;
+  /** 待删除标签下标：空输入时首次 Backspace 只高亮最后一个 tag，再次 Backspace 才真正删除 */
+  @state __armedIndex: number = -1;
+  __armedTimer: ReturnType<typeof setTimeout> | undefined;
 
   @csscope(Csscope.GLOBAL)
   static get globalCss() {
@@ -75,6 +78,7 @@ export class InputTag extends BaseInput {
   @watch('value')
   watchValue(nv: string[]) {
     this.__innerValue = nv ?? []
+    this.__disarmTag()
   }
   /////////////////////////////////// computed
   @computed
@@ -97,8 +101,8 @@ export class InputTag extends BaseInput {
         <div slot="prepend" class="ce-input-tags" style="display: contents;">
           ${forEach(this.eachValue, (v: string, _key: string | number, i: number) => v + " " + i + " " + (this.displayValues[i] ?? ''), (v: string, _key: string | number, i: number) => h`${ifElse(
       !!this.slotHooks.default,
-      () => h`<span class="ce-input-tag-display">${html(this.customTagHTML(v, i))}</span>`,
-      () => h`<ce-tag content="${v}" closable style="--ce-tag-h:1.5em" @close="${this.onClose}">${this.displayValues[i] ?? v}</ce-tag>`
+      () => h`<span class="ce-input-tag-display ${i === this.__armedIndex ? 'ce-input-tag-armed' : ''}">${html(this.customTagHTML(v, i))}</span>`,
+      () => h`<ce-tag content="${v}" closable class="${i === this.__armedIndex ? 'ce-input-tag-armed' : ''}" style="--ce-tag-h:1.5em" @close="${this.onClose}">${this.displayValues[i] ?? v}</ce-tag>`
     )}`)}
           ${ifTrue(this.maxCollapseTags > 0 && this.__plusCount > 0, () => h`
               <ce-tag style="--ce-tag-h:1.5em">+${this.__plusCount}</ce-tag>
@@ -127,15 +131,57 @@ export class InputTag extends BaseInput {
   //////////////////////////////////// methods
   /** 原样转发原生输入事件；标签值仍只由 Enter/空格等 trigger 提交。 */
   onInput(obj: Record<string, any>) {
+    this.__disarmTag()
     this.emit('input', obj)
   }
   onKeydown(obj: Record<string, any>) {
     this.emit('keydown', obj, obj.event)
+    if (this.disabled || this.readonly) return
+    const event = obj.event as KeyboardEvent | undefined
+    if (!event || event.isComposing || event.keyCode === 229) return
+
+    // 光标在文本中间/末尾时 Backspace 仍走原生删字；只有没有可删文本时（输入为空，
+    // 或光标停在输入框最开头、紧挨最后一个 tag 后面）才操作末尾 tag。
+    const inputValue = String(obj.value ?? this.inputEl?.value ?? '')
+    const atInputStart = (obj.selectionStart ?? 0) === 0 && (obj.selectionEnd ?? 0) === 0
+    if (event.key === 'Backspace' && (!inputValue || atInputStart)) {
+      if (this.__armedIndex >= 0) {
+        event.preventDefault()
+        this.__removeArmedTag()
+      } else if (!isEmpty(this.eachValue)) {
+        // 第一次 Backspace 只进入待删除态，避免光标在 tag 后误删；短时间内再按一次才删除
+        event.preventDefault()
+        this.__armedIndex = this.eachValue.length - 1
+        clearTimeout(this.__armedTimer)
+        this.__armedTimer = setTimeout(() => {
+          this.__armedIndex = -1
+        }, 1500)
+      }
+      return
+    }
+    this.__disarmTag()
+  }
+  __disarmTag() {
+    clearTimeout(this.__armedTimer)
+    this.__armedTimer = undefined
+    if (this.__armedIndex >= 0) this.__armedIndex = -1
+  }
+  __removeArmedTag() {
+    const index = this.__armedIndex
+    this.__disarmTag()
+    if (index < 0 || index >= this.__innerValue.length) return
+    const value = this.__innerValue[index]
+    this.__innerValue = this.__innerValue.filter((_, i) => i !== index)
+    this.__checkMax()
+    this.inputEl?.focus()
+    this.emit('update:value', { value: this.__innerValue })
+    this.emit('close', { value, index })
   }
   onFocus(obj: Record<string, any>, event?: Event) {
     this.emit('focus', obj, event)
   }
   onBlur(obj: Record<string, any>, event?: Event) {
+    this.__disarmTag()
     this.emit('blur', obj, event)
   }
   __checkMax() {
@@ -174,7 +220,9 @@ export class InputTag extends BaseInput {
   }
   clear() {
     if (this.disabled) return
-    this.inputEl.toggleAttribute('readonly', false)
+    this.__disarmTag()
+    this.inputEl?.clear()
+    this.inputEl?.toggleAttribute('readonly', false)
     this.__innerValue = []
     this.__checkMax()
     this.emit('update:value', { value: [] })
@@ -187,6 +235,7 @@ export class InputTag extends BaseInput {
   }
   onClose(ev: string | Record<string, any>) {
     if (this.disabled || this.readonly) return
+    this.__disarmTag()
     let v = isString(ev) ? ev : (ev.value ?? ev.detail?.value ?? ev.target?.getAttribute('content'))
     // 同名标签会重复（例如两位同名同事），indexOf 只能定位到第一个；把实际位置一并抛给外层
     const index = this.__innerValue.indexOf(v)

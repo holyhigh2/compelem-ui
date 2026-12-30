@@ -169,9 +169,12 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
       })
     }
     __doFilterTree() {
-      if (size(this.__filterMap) > 0) {
+      if (size(this.__filterMap) > 0 || size(this.__filterFillMap) > 0) {
         const pidMap: Record<string, any> = []
         let filterTreeData = filterTree(this.groupedData || this.innerData, (node, parentNode, chain) => {
+          // 分组根节点由匹配到的明细行链式带入，不能直接参与条件判断：
+          // 否则空值条件（如「未填写」）会因根节点缺少业务字段而命中，保留整组/空组。
+          if (this.grouping && node._groupRoot) return false
           let rs = every(this.__filterMap, (fType: string, k: string) => {
             const f = FilterFunctionMap[fType]
             let value: string | Record<string, any> = this.__filterConditionMap[k]!
@@ -180,6 +183,12 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
             } catch (error) { }
             return f(node, k, value!)
           })
+          if (rs) {
+            rs = every(this.__filterFillMap as any, (fType: FilterType, k: string) => {
+              const f = FilterFunctionMap[fType]
+              return f ? f(node, k, '') : true
+            })
+          }
           if (rs) {
             let p = chain[0]
             if (p) {
@@ -285,8 +294,16 @@ export function TableExtensionConfig<T extends Constructor<any>>(spuerClass: T) 
         // 显式生成分组根数据再展开：groupedData 原本只在 renderList 分组分支赋值，
         // 且 renderList 受响应式批处理影响可能读到旧缓存，导致 expandToLevel 面对空数据、
         // 分组根节点永远保持折叠（只显示分组行、无子记录）
-        if (columns.length > 0) this.__buildGroupedData()
-        this.__doFilterTree()
+        if (columns.length > 0) {
+          this.__buildGroupedData()
+          this.__doFilterTree()
+        } else {
+          // 取消分组后 renderList 走 filterData 分支，不再读取 filterTreeData；
+          // 若继续只调 __doFilterTree，分组期间建立的筛选不会回写到 filterData，条件就“失效”了
+          this.filterTreeData = undefined
+          this.groupedData = undefined
+          this.__baseFilter()
+        }
         this.expandToLevel(columns.length + 1)
       })
 

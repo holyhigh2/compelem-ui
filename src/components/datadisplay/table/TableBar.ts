@@ -98,6 +98,8 @@ export class TableBar extends CompElem {
   @state rowHeightType = 'medium'
   @state sortList: Record<string, any>[] = []
   @state groupList: Array<{ prop: string, condition?: string, name: string }> = []
+  /** 分组列在明细行是否展示（默认隐藏，仅分组行显示分组值） */
+  @state groupedCellMode: 'hide' | 'repeat' = 'hide'
   @state filterList: Record<string, any>[] = []
   // 可填色字段列表
   @state fillColorList: Record<string, any>[] = []
@@ -290,6 +292,7 @@ export class TableBar extends CompElem {
             </ce-list-item>
           `)}
         </ce-list>
+        <ce-toggle slot="actions" title="明细行显示分组列" size="sm" active-value="repeat" inactive-value="hide" .value="${this.groupedCellMode}" style="margin-right:auto;margin-top:var(--ce-spacing-sm);color:var(--ce-color-primary)" ${show(this.groupList.length > 0)} @change="${this.toggleGroupedCellMode}"></ce-toggle>
         <ce-button slot="actions" appearance="pale" color="gray" ${show(this.groupList.length < MAX_GROUP_COUNT)} size="sm" style="margin-top: var(--ce-spacing-sm);" .icon="${Plus}" @click="${this.openGroupFieldPanel}">字段</ce-button>
       </ce-card>
       `)}
@@ -301,7 +304,7 @@ export class TableBar extends CompElem {
       <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);max-width: calc(var(--ce-space-16) * 4);padding: var(--ce-spacing-sm);" >
         <div style="height: calc(var(--ce-space-16) * 3.25);overflow:hidden">
           <ce-scroller style="display: block;height: 100%" show-track="false">
-            <ce-list gap=".2rem" selectable multiple style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs);" @select="${this.addGroupField}">
+            <ce-list gap=".2rem" selectable multiple .select="${map(this.groupList, (x: any) => x.prop)}" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs);" @select="${this.addGroupField}">
               ${forEach(this.groupableFields, f => f.value, f => h`
               <ce-list-item ripple="false" ?active="${this.groupList.some(x => x.prop == f.value)}" hoverable appearance="pale" value="${f.value}">
                 <span style="text-overflow: ellipsis;overflow: hidden;line-height: 1.5;">${f.label} </span>
@@ -331,7 +334,7 @@ export class TableBar extends CompElem {
                 <span style="text-overflow: ellipsis;overflow: hidden;line-height: 1.5;">
                   ${this.sortList.indexOf(s) + 1}.&nbsp;${s.name} &nbsp;&nbsp;
                 </span>
-                <ce-toggle .value="${s.sort === SortType.Asc}" data-prop="${s.prop}" active-value="asc" inactive-value="desc" size="sm" style="color: var(--ce-color-primary);width: var(--ce-space-16);" @change="${this.toggleSortType}">
+                <ce-toggle .value="${s.sort}" data-prop="${s.prop}" active-value="asc" inactive-value="desc" size="sm" style="color: var(--ce-color-primary);width: var(--ce-space-16);" @change="${this.toggleSortType}">
                   <ce-icon slot="active" .svg="${SortUp}" size="lg" style="color: #fff;"></ce-icon>
                   <ce-icon slot="inactive" .svg="${SortDown}" size="lg" style="color: var(--ce-color-text-desc);"></ce-icon>
                 </ce-toggle>
@@ -351,7 +354,7 @@ export class TableBar extends CompElem {
       <ce-card class="config-card" style="min-width: calc(var(--ce-space-16) * 3.5);padding: var(--ce-spacing-sm);" >
         <div style="height: calc(var(--ce-space-16) * 3.25);overflow:hidden">
           <ce-scroller style="display: block;height: 100%" show-track="false">
-            <ce-list gap=".2rem" selectable multiple style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs);" @select="${this.addSortField}">
+            <ce-list gap=".2rem" selectable multiple .select="${map(this.sortList, (x: any) => x.prop)}" style="min-width: calc(var(--ce-space-16) * 2.5);padding: var(--ce-spacing-xs);" @select="${this.addSortField}">
               ${forEach(this.sortableFields, f => f.value, f => h`
               <ce-list-item ripple="false" ?active="${this.sortList.some(x => x.prop == f.value)}" hoverable appearance="pale" value="${f.value}">
                 <span style="text-overflow: ellipsis;overflow: hidden;">${f.label}</span>
@@ -598,6 +601,7 @@ export class TableBar extends CompElem {
   //////////////////////////////////////////////////////////////  分组相关
   openGroup(obj: Record<string, any>) {
     Overlay.closeAll()
+    this.groupedCellMode = this.tableRef?.groupedCellMode === 'hide' ? 'hide' : 'repeat'
     if (!this.overlayInitedList.includes('group-panel')) {
       this.overlayInitedList = [...this.overlayInitedList, 'group-panel']
 
@@ -635,6 +639,11 @@ export class TableBar extends CompElem {
     setTimeout(() => {
       this.tableRef.setGroup(this.groupList)
     }, 50)
+  }
+  toggleGroupedCellMode(obj: Record<string, any>) {
+    let mode = obj.value === 'repeat' ? 'repeat' : 'hide'
+    this.groupedCellMode = mode
+    if (this.tableRef) this.tableRef.groupedCellMode = mode
   }
   openGroupFieldPanel(obj: Record<string, any>) {
     if (!this.overlayInitedList.includes('group-field-panel')) {
@@ -706,6 +715,7 @@ export class TableBar extends CompElem {
   }
   _onContainerReady() {
     this.fixedIndex = this.tableRef.fixedLeftColumns.length
+    this.groupedCellMode = this.tableRef.groupedCellMode === 'hide' ? 'hide' : 'repeat'
     let colMap = this.tableRef._fieldMap
     let hideList = this.tableRef._hiddenFieldList
     // 字段数组先建局部再一次性赋值：@state 数组的 push 不会进入更新队列，
